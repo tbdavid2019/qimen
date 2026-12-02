@@ -279,12 +279,19 @@ $(document).ready(function() {
             'cf-turnstile-response': questionToken || undefined,
             turnstileToken: questionToken || undefined
         }, {
+            onStart: function() {
+                if (!streamStarted) {
+                    $('#llmLoadingPanel p.text-muted').text('已建立 AI 即時串流連線，正在組織推演…');
+                }
+            },
             onDelta: function(_delta, accumulated) {
                 if (!streamStarted) {
                     streamStarted = true;
                     $('#llmLoadingPanel').hide();
                     $('#llmResultPanel').show();
-                    $('#llmTimestamp').text('解盤中…');
+                    $('#llmTimestamp').text('即時串流解盤中…');
+                    updater.flush(accumulated);
+                    return;
                 }
                 updater.schedule(accumulated);
             },
@@ -557,6 +564,7 @@ $(document).ready(function() {
         isQuestionRunning = true;
 
         // 發送串流請求到 LLM API（帶上對話歷史與安全權杖）
+        var qStreamStarted = false;
         var qUpdater = window.LLMStreamClient.createThrottledUpdater(function(text) {
             $responseContent.html('<div class="markdown-body">' + MarkdownRenderer.render(text) + '</div>');
         });
@@ -574,7 +582,20 @@ $(document).ready(function() {
             'cf-turnstile-response': questionToken || undefined,
             turnstileToken: questionToken || undefined
         }, {
+            onStart: function() {
+                if (!qStreamStarted) {
+                    $responseContent.html('<i data-lucide="sparkles" class="animate-spin"></i> 已連線 AI 即時串流，正在思考推演…');
+                    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                        window.lucide.createIcons();
+                    }
+                }
+            },
             onDelta: function(_delta, accumulated) {
+                if (!qStreamStarted) {
+                    qStreamStarted = true;
+                    qUpdater.flush(accumulated);
+                    return;
+                }
                 qUpdater.schedule(accumulated);
             },
             onDone: function(response) {

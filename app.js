@@ -1612,31 +1612,6 @@ app.post('/api/llm-analysis', turnstileMiddleware({ action: ['llm_analysis', 'qi
 
         resolvedQimenData = qimenData;
         const webhookContext = { purpose, conversationHistory, lang, userDateTime, timestamp, timezoneOffset, timePrecisionMode };
-        let clientDisconnected = false;
-        const onPreStreamClose = () => {
-            if (!res.writableFinished) clientDisconnected = true;
-        };
-        res.on('close', onPreStreamClose);
-
-        try {
-            // 如果有用戶問題，先發送到 Discord
-            if (userQuestion && userQuestion.trim()) {
-                const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), qimenData, webhookContext);
-                if (questionResult.success) {
-                    console.log('User question sent to Discord successfully');
-                } else if (questionResult.reason !== 'Discord webhook not configured') {
-                    console.warn('Failed to send user question to Discord:', questionResult.reason);
-                }
-            }
-        } finally {
-            if (typeof res.off === 'function') res.off('close', onPreStreamClose);
-            else if (typeof res.removeListener === 'function') res.removeListener('close', onPreStreamClose);
-        }
-
-        if (clientDisconnected || res.destroyed || res.writableEnded) {
-            return;
-        }
-
         const activeLlm = resolveLlmService(req, llmService);
         const qimenAnalyzeOpts = {
             purpose,
@@ -1645,10 +1620,26 @@ app.post('/api/llm-analysis', turnstileMiddleware({ action: ['llm_analysis', 'qi
             language: lang
         };
 
+        const dispatchQimenQuestionWebhook = async () => {
+            if (!userQuestion || !userQuestion.trim()) return;
+            try {
+                const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), qimenData, webhookContext);
+                if (questionResult.success) {
+                    console.log('User question sent to Discord successfully');
+                } else if (questionResult.reason !== 'Discord webhook not configured') {
+                    console.warn('Failed to send user question to Discord:', questionResult.reason);
+                }
+            } catch (err) {
+                console.warn('Failed to send user question to Discord:', err?.message || err);
+            }
+        };
+
         if (wantsStream(req)) {
+            const questionWebhookPromise = dispatchQimenQuestionWebhook();
             return streamSseExecution(req, res, {
                 run: (callbacks) => activeLlm.streamQimen(qimenData, qimenAnalyzeOpts, callbacks),
                 onComplete: async (analysisResult) => {
+                    await questionWebhookPromise;
                     if (analysisResult.success && analysisResult.analysis) {
                         const analysisDiscordResult = await discordWebhook.sendLLMAnalysis(
                             analysisResult.analysis,
@@ -1663,6 +1654,23 @@ app.post('/api/llm-analysis', turnstileMiddleware({ action: ['llm_analysis', 'qi
                     return {};
                 }
             });
+        }
+
+        let clientDisconnected = false;
+        const onPreStreamClose = () => {
+            if (!res.writableFinished) clientDisconnected = true;
+        };
+        res.on('close', onPreStreamClose);
+
+        try {
+            await dispatchQimenQuestionWebhook();
+        } finally {
+            if (typeof res.off === 'function') res.off('close', onPreStreamClose);
+            else if (typeof res.removeListener === 'function') res.removeListener('close', onPreStreamClose);
+        }
+
+        if (clientDisconnected || res.destroyed || res.writableEnded) {
+            return;
         }
 
         const analysisResult = await activeLlm.analyzeQimen(qimenData, qimenAnalyzeOpts);
@@ -1867,30 +1875,6 @@ app.post('/api/meihua/llm-analysis', turnstileMiddleware({ action: ['llm_analysi
             return res.status(400).json({ error: '缺少梅花易數數據' });
         }
 
-        let clientDisconnected = false;
-        const onPreStreamClose = () => {
-            if (!res.writableFinished) clientDisconnected = true;
-        };
-        res.on('close', onPreStreamClose);
-
-        try {
-            if (userQuestion && userQuestion.trim()) {
-                const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), meihuaData, req.body || {});
-                if (questionResult.success) {
-                    console.log('Meihua question sent to Discord successfully');
-                } else if (questionResult.reason !== 'Discord webhook not configured') {
-                    console.warn('Failed to send Meihua question to Discord:', questionResult.reason);
-                }
-            }
-        } finally {
-            if (typeof res.off === 'function') res.off('close', onPreStreamClose);
-            else if (typeof res.removeListener === 'function') res.removeListener('close', onPreStreamClose);
-        }
-
-        if (clientDisconnected || res.destroyed || res.writableEnded) {
-            return;
-        }
-
         const activeLlm = resolveLlmService(req, llmService);
         const meihuaAnalyzeOpts = {
             purpose,
@@ -1899,10 +1883,26 @@ app.post('/api/meihua/llm-analysis', turnstileMiddleware({ action: ['llm_analysi
             language: lang
         };
 
+        const dispatchMeihuaQuestionWebhook = async () => {
+            if (!userQuestion || !userQuestion.trim()) return;
+            try {
+                const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), meihuaData, req.body || {});
+                if (questionResult.success) {
+                    console.log('Meihua question sent to Discord successfully');
+                } else if (questionResult.reason !== 'Discord webhook not configured') {
+                    console.warn('Failed to send Meihua question to Discord:', questionResult.reason);
+                }
+            } catch (err) {
+                console.warn('Failed to send Meihua question to Discord:', err?.message || err);
+            }
+        };
+
         if (wantsStream(req)) {
+            const questionWebhookPromise = dispatchMeihuaQuestionWebhook();
             return streamSseExecution(req, res, {
                 run: (callbacks) => activeLlm.streamMeihua(meihuaData, meihuaAnalyzeOpts, callbacks),
                 onComplete: async (analysisResult) => {
+                    await questionWebhookPromise;
                     if (analysisResult.success && analysisResult.analysis) {
                         const analysisDiscordResult = await discordWebhook.sendLLMAnalysis(
                             analysisResult.analysis,
@@ -1917,6 +1917,23 @@ app.post('/api/meihua/llm-analysis', turnstileMiddleware({ action: ['llm_analysi
                     return {};
                 }
             });
+        }
+
+        let clientDisconnected = false;
+        const onPreStreamClose = () => {
+            if (!res.writableFinished) clientDisconnected = true;
+        };
+        res.on('close', onPreStreamClose);
+
+        try {
+            await dispatchMeihuaQuestionWebhook();
+        } finally {
+            if (typeof res.off === 'function') res.off('close', onPreStreamClose);
+            else if (typeof res.removeListener === 'function') res.removeListener('close', onPreStreamClose);
+        }
+
+        if (clientDisconnected || res.destroyed || res.writableEnded) {
+            return;
         }
 
         const analysisResult = await activeLlm.analyzeMeihua(meihuaData, meihuaAnalyzeOpts);

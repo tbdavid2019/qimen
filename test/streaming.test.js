@@ -199,7 +199,7 @@ test('前端 LLMStreamClient 正確解析分段 SSE frame 並支援全站頁面�
     assert.equal(frames[2].data.analysis, '一句提醒');
 
     const footerHtml = fs.readFileSync(path.join(__dirname, '..', 'views', 'partials', 'site-footer.html'), 'utf8');
-    assert.match(footerHtml, /src="\/js\/llm-stream\.js"/);
+    assert.match(footerHtml, /src="\/js\/llm-stream\.js(\?v=[^"]+)?"/);
 
     for (const jsFile of ['app.js', 'divination-suite.js', 'meihua.js', 'liuyao.js', 'answerbook.js', 'cezi.js', 'name-analysis.js', 'wellness.js']) {
         const code = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', jsFile), 'utf8');
