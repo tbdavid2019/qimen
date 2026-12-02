@@ -177,6 +177,7 @@
       <div id="ceziSection" class="cezi-results-wrapper" style="display:none;" aria-live="polite"></div>
       <form id="nameQuestionForm" class="name-question" hidden>
         <div class="name-question-heading"><span>✦</span><div><h2>想再多了解一點？</h2><p>可請 AI 解釋姓名資料與八字五行參考。</p></div></div>
+        <div id="nameQuestionAnswer" class="name-question-answer suite-conversation-stream" role="status" aria-live="polite"></div>
         <label for="nameQuestion">你的問題</label>
         <textarea id="nameQuestion" class="form-control" rows="2" maxlength="1000" placeholder="例如：這個名字有哪些優點和需要確認的地方？"></textarea>
         <div id="nameTurnstileWrapper" class="name-turnstile-wrap" hidden>
@@ -187,7 +188,6 @@
           <button class="btn name-question-btn" type="submit">取得補充解讀 ➔</button>
           <button class="btn suite-btn-email-inline js-open-result-email" type="button">✉️ 寄送完整報告與問答至信箱</button>
         </div>
-        <div id="nameQuestionAnswer" class="name-question-answer" role="status" aria-live="polite"></div>
       </form>
       <p class="name-source-note">資料來源與算法限制：<a href="/data/name-analysis/method-profiles.json">查看方法檔</a>。生肖部首喜忌未納入，避免套用來源不明的規則。</p>
     </section>

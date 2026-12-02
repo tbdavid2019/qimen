@@ -2,6 +2,19 @@
 
 所有本專案的重要更新都將記錄在此文件中。
 
+## [2026-12-02]
+
+- **全站 LLM 解盤全面升級為即時流式輸出 (SSE Streaming)**：
+  - **後端串流引擎與模型備援 ([lib/llm-analysis.js](lib/llm-analysis.js)、[lib/sse-helper.js](lib/sse-helper.js))**：新增 `streamLLMWithHistory`、`consumeSseStream`、`streamQimen`、`streamMeihua`、`streamService` 與共用 `streamSseExecution`；支援 OpenAI 相容（含預設 `https://llm.aiurl.tw/v1`）、Anthropic 與 Qwen 串流格式，並以 `StringDecoder('utf8')` 防止中文多位元組跨 chunk 亂碼、於首個 token 吐出前保留多模型自動 fallback、支援 client 中斷連線自動 abort 上游請求，以及 `X-Accel-Buffering: no` 防代理緩衝。
+  - **全 API 路由無縫擴充 ([app.js](app.js)、[lib/service-question.js](lib/service-question.js))**：`/api/llm-analysis`、`/api/meihua/llm-analysis`、`/api/:module/llm-analysis`（含 `/api/tarot/llm-analysis`、`/api/saju/llm-analysis`）、`/api/name-analysis-question` 及 `createServiceQuestionHandler`（含 `/api/wellness/question` 等）於帶入 `stream: true` 或 `Accept: text/event-stream` 時自動以 `text/event-stream` 串流輸出；未帶入時 100% 保留原有 `application/json` 回應格式。
+  - **全站前端即時逐字渲染 ([public/js/llm-stream.js](public/js/llm-stream.js)、[views/partials/site-footer.html](views/partials/site-footer.html))**：新增共用 `LLMStreamClient`（支援 SSE frame 解析、`requestAnimationFrame` 節流 Markdown 渲染與 JSON fallback），並全面接入奇門 ([public/js/app.js](public/js/app.js))、Suite 全系列 ([public/js/divination-suite.js](public/js/divination-suite.js))、梅花 ([public/js/meihua.js](public/js/meihua.js))、六爻 ([public/js/liuyao.js](public/js/liuyao.js))、解答之書 ([public/js/answerbook.js](public/js/answerbook.js))、測字 ([public/js/cezi.js](public/js/cezi.js))、姓名分析 ([public/js/name-analysis.js](public/js/name-analysis.js)) 與養生顧問 ([public/js/wellness.js](public/js/wellness.js))。
+  - **全站對話 UX 一致性對齊（統一「盤面結果 → 對話串流在上 → 輸入框永遠在下」）**：
+    - 奇門遁甲 ([views/index.html](views/index.html)、[public/js/app.js](public/js/app.js))：將「全盤解讀快速通道」置頂、全盤解讀與對話歷史移至上方、將問題輸入表單統一固定在對話流下方。
+    - 姓名分析 ([views/name-analysis.html](views/name-analysis.html)、[public/js/name-analysis.js](public/js/name-analysis.js))：修正輸出區 `#nameQuestionAnswer` 原本倒置於輸入框下方的問題，對齊標準氣泡樣式並支援 Enter 送出（含 IME 防誤觸）。
+    - 測字占事 ([views/cezi.html](views/cezi.html)、[public/js/cezi.js](public/js/cezi.js)) 與五運六氣養生 ([views/wellness.html](views/wellness.html)、[public/js/wellness.js](public/js/wellness.js))：主表單排算完成後直接自動串流啟動首輪 AI 解讀，無須再另找下方追問框重問，並統一 Turnstile `action: 'llm_analysis'` 與單行追問輸入框。
+    - 梅花易數 ([views/meihua.html](views/meihua.html)、[public/js/meihua.js](public/js/meihua.js))、六爻神卦 ([views/liuyao.html](views/liuyao.html)、[public/js/liuyao.js](public/js/liuyao.js)) 與解答之書 ([views/answerbook.html](views/answerbook.html)、[public/js/answerbook.js](public/js/answerbook.js))：統一 `.suite-conversation-stream` 氣泡流、支援 IME 保護的 Enter 送出、梅花起卦帶題自動接續解卦，並為解答之書補齊多輪流式追問對話區。
+  - **新增單元與整合測試 ([test/streaming.test.js](test/streaming.test.js))** 與 [README.md](README.md) 說明。
+
 ## [2026-11-20]
 
 - **新增全站右下角「功能錯誤通報」浮動按鈕 ([views/partials/bug-report.html](views/partials/bug-report.html)、[views/partials/site-footer.html](views/partials/site-footer.html)、[public/css/theme-atelier.css](public/css/theme-atelier.css))**：

@@ -467,6 +467,13 @@ npm start
   - 獨立 Rate Limiter 限流：保護測試與清單端點，防止連線池遭惡意濫用。
 - **全站所有模組無縫支援**：奇門遁甲、梅花易數、六爻神卦、紫微斗數、生辰八字、易經風水、韋特塔羅、月老姻緣、解答之書、姓名分析全面打通。
 
+### ⚡ 即時流式輸出 (SSE Streaming)
+
+全站網頁 AI 解盤與續問介面預設啟用 **Server-Sent Events (`text/event-stream`)** 即時串流輸出：
+- **啟用方式**：向既有解盤端點（`/api/llm-analysis`、`/api/meihua/llm-analysis`、`/api/:module/llm-analysis`、`/api/name-analysis-question`、`/api/wellness/question` 等）傳入 `stream: true`（或帶上 `Accept: text/event-stream`），即可收到 `event: start`、`event: delta`（逐字增量）、`event: done`（完整文本與 Discord 紀錄狀態）與 `event: error`。
+- **完整向後相容**：未帶 `stream: true` 的請求（CLI、MCP、WebMCP 及既定自動化腳本）維持原 `application/json` 單包回應契約不變。
+- **跨供應商與安全對齊**：後端 [lib/llm-analysis.js](lib/llm-analysis.js) 與 [lib/sse-helper.js](lib/sse-helper.js) 支援 OpenAI 相容端點（含 `https://llm.aiurl.tw/v1`）、Anthropic 與 Qwen 串流格式，並完整保留首包前自動模型備援、UTF-8 多位元組切片安全重組、BYOK SSRF 防護及 Turnstile 權杖保護；前端透過共用 [public/js/llm-stream.js](public/js/llm-stream.js) 搭配節流 Markdown 渲染即時更新畫面。
+
 ### 📊 網站分析與流量統計 (Flow Analytics)
 
 全站 10 大產品（奇門遁甲、梅花易數、紫微斗數、六爻神卦、生辰八字、易經風水、韋特塔羅、月老姻緣、解答之書、姓名分析）均於 `<head>` 區塊部署 **Flow Analytics** 統計追蹤碼：

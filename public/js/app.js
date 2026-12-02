@@ -224,10 +224,17 @@ $(document).ready(function() {
     });
 
     // 執行 LLM 解盤的核心函數
+    var isOverviewRunning = false;
+    var isQuestionRunning = false;
+    function setOverviewActionsDisabled(disabled) {
+        $('#reAnalyzeButton, #copyAnalysisBtn, #copyAnalysisBtnBottom, #emailAnalysisBtn, #emailAnalysisBtnBottom').prop('disabled', disabled);
+    }
+
     function performLLMAnalysis() {
+        if (isOverviewRunning) return;
         // 隱藏所有面板
         $('#llmInitialPanel, #llmResultPanel, #llmErrorPanel').hide();
-        
+
         // 顯示載入狀態
         $('#llmLoadingPanel').show();
 
@@ -250,62 +257,72 @@ $(document).ready(function() {
             return;
         }
 
-        // 發送請求到 LLM API
-        $.ajax({
-            url: '/api/llm-analysis',
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({
-                qimenData: qimenData,
-                userDateTime: timeParams.userDateTime,
-                timestamp: timeParams.timestamp,
-                timezoneOffset: timeParams.timezoneOffset,
-                timePrecisionMode: timeParams.timePrecisionMode,
-                userQuestion: '',
-                purpose: '綜合',
-                lang: $('html').attr('lang') || 'zh-tw',
-                'cf-turnstile-response': questionToken || undefined,
-                turnstileToken: questionToken || undefined
-            }),
-            success: function(response) {
+        isOverviewRunning = true;
+        window.lastQimenAnalysisText = '';
+        setOverviewActionsDisabled(true);
+
+        // 發送串流請求到 LLM API
+        var streamStarted = false;
+        var updater = window.LLMStreamClient.createThrottledUpdater(function(text) {
+            $('#llmAnalysisContent').html(MarkdownRenderer.render(text));
+        });
+
+        window.LLMStreamClient.postStream('/api/llm-analysis', {
+            qimenData: qimenData,
+            userDateTime: timeParams.userDateTime,
+            timestamp: timeParams.timestamp,
+            timezoneOffset: timeParams.timezoneOffset,
+            timePrecisionMode: timeParams.timePrecisionMode,
+            userQuestion: '',
+            purpose: '綜合',
+            lang: $('html').attr('lang') || 'zh-tw',
+            'cf-turnstile-response': questionToken || undefined,
+            turnstileToken: questionToken || undefined
+        }, {
+            onDelta: function(_delta, accumulated) {
+                if (!streamStarted) {
+                    streamStarted = true;
+                    $('#llmLoadingPanel').hide();
+                    $('#llmResultPanel').show();
+                    $('#llmTimestamp').text('解盤中…');
+                }
+                updater.schedule(accumulated);
+            },
+            onDone: function(response) {
+                updater.cancel();
                 $('#llmLoadingPanel').hide();
-                
-                if (response.success) {
-                    // 顯示成功結果
+                if (response && response.success) {
                     window.lastQimenAnalysisText = response.analysis;
                     var cleanContent = MarkdownRenderer.render(response.analysis);
-                    
                     $('#llmAnalysisContent').html(cleanContent);
                     $('#llmTimestamp').text('解盤時間：' + new Date().toLocaleString('zh-TW'));
-                    
                     if (response.provider && response.model) {
                         $('#llmProviderInfo').text(response.provider + ' / ' + response.model);
                     }
-                    
                     $('#llmResultPanel').show();
                     if ($('#emailConversation').length) $('#emailConversation').show();
                     if (window.lucide && typeof window.lucide.createIcons === 'function') {
                         window.lucide.createIcons();
                     }
                 } else {
-                    // 顯示錯誤狀態
-                    var fallbackContent = MarkdownRenderer.render(response.fallback || '請稍後再試。');
+                    var fallbackContent = MarkdownRenderer.render((response && response.fallback) || '請稍後再試。');
                     $('#llmErrorContent').html(fallbackContent);
                     $('#llmErrorPanel').show();
                 }
-            },
-            error: function(xhr, status, error) {
-                $('#llmLoadingPanel').hide();
-                var errorMsg = error;
-                if (xhr.responseJSON && xhr.responseJSON.error) {
-                    errorMsg = xhr.responseJSON.error;
-                }
-                $('#llmErrorContent').html('解盤失敗：' + errorMsg);
-                $('#llmErrorPanel').show();
-            },
-            complete: function() {
-                resetQuestionTurnstile();
             }
+        }).catch(function(err) {
+            updater.cancel();
+            $('#llmLoadingPanel').hide();
+            if (err && err.fallback) {
+                $('#llmErrorContent').html(MarkdownRenderer.render(err.fallback));
+            } else {
+                $('#llmErrorContent').html('解盤失敗：' + MarkdownRenderer.escapeHtml((err && err.message) || '連線異常'));
+            }
+            $('#llmErrorPanel').show();
+        }).finally(function() {
+            isOverviewRunning = false;
+            setOverviewActionsDisabled(false);
+            resetQuestionTurnstile();
         });
     }
 
@@ -480,6 +497,7 @@ $(document).ready(function() {
 
     // LLM 問答功能（支援續問）
     $('#askLLMQuestion').click(function() {
+        if (isQuestionRunning) return;
         var $qInput = $('#userQuestion');
         var question = ($qInput.val() || '').trim();
         if (!question) {
@@ -536,65 +554,65 @@ $(document).ready(function() {
             return;
         }
 
-        // 發送請求到 LLM API（帶上對話歷史與安全權杖）
-        $.ajax({
-            url: '/api/llm-analysis',
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({
-                qimenData: qimenData,
-                userDateTime: timeParams.userDateTime,
-                timestamp: timeParams.timestamp,
-                timezoneOffset: timeParams.timezoneOffset,
-                timePrecisionMode: timeParams.timePrecisionMode,
-                userQuestion: question,
-                conversationHistory: conversationHistory,
-                purpose: selectedPurpose,
-                lang: $('html').attr('lang') || 'zh-tw',
-                'cf-turnstile-response': questionToken || undefined,
-                turnstileToken: questionToken || undefined
-            }),
-            success: function(response) {
-                if (response.success) {
-                    // 將問答加入歷史
+        isQuestionRunning = true;
+
+        // 發送串流請求到 LLM API（帶上對話歷史與安全權杖）
+        var qUpdater = window.LLMStreamClient.createThrottledUpdater(function(text) {
+            $responseContent.html('<div class="markdown-body">' + MarkdownRenderer.render(text) + '</div>');
+        });
+
+        window.LLMStreamClient.postStream('/api/llm-analysis', {
+            qimenData: qimenData,
+            userDateTime: timeParams.userDateTime,
+            timestamp: timeParams.timestamp,
+            timezoneOffset: timeParams.timezoneOffset,
+            timePrecisionMode: timeParams.timePrecisionMode,
+            userQuestion: question,
+            conversationHistory: conversationHistory,
+            purpose: selectedPurpose,
+            lang: $('html').attr('lang') || 'zh-tw',
+            'cf-turnstile-response': questionToken || undefined,
+            turnstileToken: questionToken || undefined
+        }, {
+            onDelta: function(_delta, accumulated) {
+                qUpdater.schedule(accumulated);
+            },
+            onDone: function(response) {
+                qUpdater.cancel();
+                if (response && response.success) {
                     conversationHistory.push({ role: 'user', content: question });
                     conversationHistory.push({ role: 'assistant', content: response.analysis });
-                    
-                    // 限制歷史長度
+
                     while (conversationHistory.length > MAX_HISTORY_LENGTH * 2) {
                         conversationHistory.shift();
                         conversationHistory.shift();
                     }
-                    
-                    // 渲染對話歷史
+
                     renderConversationHistory();
-                    
-                    // 清空輸入框
                     $('#userQuestion').val('');
-                    
-                    // 隱藏單獨的回應區（因為已經顯示在對話歷史中）
                     $responseDiv.hide();
                 } else {
-                    var fallbackContent = MarkdownRenderer.render(response.fallback || '請稍後再試。');
+                    var fallbackContent = MarkdownRenderer.render((response && response.fallback) || '請稍後再試。');
                     $responseContent.html('<div class="alert alert-warning">抱歉，解讀服務暫時無法回答您的問題。<br>' +
                                         fallbackContent + '</div>');
                 }
-            },
-            error: function(xhr, status, error) {
-                var errorMsg = error;
-                if (xhr.responseJSON && xhr.responseJSON.error) {
-                    errorMsg = xhr.responseJSON.error;
-                }
-                $responseContent.html('<div class="alert alert-danger">解讀失敗：' + errorMsg + '</div>');
-            },
-            complete: function() {
-                resetQuestionTurnstile();
-                $button.prop('disabled', false).html('<i data-lucide="message-square"></i> 詢問');
-                $('#clearConversation').prop('disabled', false);
-                if ($('#emailConversation').length) $('#emailConversation').prop('disabled', false);
-                if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                    window.lucide.createIcons();
-                }
+            }
+        }).catch(function(err) {
+            qUpdater.cancel();
+            if (err && err.fallback) {
+                $responseContent.html('<div class="alert alert-warning">抱歉，解讀服務暫時無法回答您的問題。<br>' +
+                    MarkdownRenderer.render(err.fallback) + '</div>');
+            } else {
+                $responseContent.html('<div class="alert alert-danger">解讀失敗：' + MarkdownRenderer.escapeHtml((err && err.message) || '連線異常') + '</div>');
+            }
+        }).finally(function() {
+            isQuestionRunning = false;
+            resetQuestionTurnstile();
+            $button.prop('disabled', false).html('<i data-lucide="sparkles"></i> 立即詢問 ➔');
+            $('#clearConversation').prop('disabled', false);
+            if ($('#emailConversation').length) $('#emailConversation').prop('disabled', false);
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
             }
         });
     });

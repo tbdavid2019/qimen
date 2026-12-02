@@ -335,17 +335,17 @@
 
                 <div id="liuyaoAIAnalysis" class="liuyao-ai-content markdown-body"></div>
 
-                <!-- 追問互動 -->
+                <!-- 統一對話串流與下方追問輸入區 -->
                 <div class="liuyao-followup-container">
-                    <label for="followupQuestionInput" class="suite-form-label">
-                        <i data-lucide="message-square"></i> 對當前卦象還有疑問？向宗師繼續追問：
-                    </label>
-                    <div id="followupHistory" class="suite-conversation-list"></div>
-                    
+                    <div id="followupHistory" class="suite-conversation-stream"></div>
+
                     <div id="suiteFollowUpTurnstileWrapper" style="margin-top: 10px; margin-bottom: 10px;">
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
                     </div>
 
+                    <label for="followupQuestionInput" class="suite-form-label" style="margin-top: 6px;">
+                        <i data-lucide="message-square"></i> 對當前卦象還有疑問？向宗師繼續追問：
+                    </label>
                     <div class="input-group suite-question-input-group mt-2">
                         <input type="text" id="followupQuestionInput" class="form-control suite-input" placeholder="例如：若我想在三個月內推展，應如何配合？">
                         <span class="input-group-btn">

@@ -21,6 +21,9 @@
     let isFlipping = false;
     let latestDivinationResult = null;
     let latestAiAnalysisText = '';
+    let liuyaoEpoch = 0;
+    let activeLiuyaoController = null;
+    let isLiuyaoFollowUpRunning = false;
 
     // 重新渲染頁面上所有 Lucide 圖標
     function refreshIcons() {
@@ -758,6 +761,13 @@
                 return;
             }
 
+            liuyaoEpoch++;
+            if (activeLiuyaoController) {
+                try { activeLiuyaoController.abort(); } catch (_) {}
+                activeLiuyaoController = null;
+            }
+            const fuHistory = document.getElementById('followupHistory');
+            if (fuHistory) fuHistory.replaceChildren();
             latestDivinationResult = data.result;
             if (typeof window !== 'undefined') {
                 window.conversationHistory = [];
@@ -1000,19 +1010,34 @@
         aiContainer.innerHTML = '<div class="text-center py-4 text-muted" style="display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="loader-2" class="suite-spinner-icon" style="animation: spin 1s linear infinite;"></i> 正在邀請宗師依據納甲用神深度推演...</div>';
         refreshIcons();
 
+        const thisEpoch = liuyaoEpoch;
+        if (activeLiuyaoController) {
+            try { activeLiuyaoController.abort(); } catch (_) {}
+        }
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        activeLiuyaoController = controller;
+        const updater = window.LLMStreamClient.createThrottledUpdater((text) => {
+            if (thisEpoch !== liuyaoEpoch) return;
+            if (window.MarkdownRenderer && typeof window.MarkdownRenderer.render === 'function') {
+                aiContainer.innerHTML = window.MarkdownRenderer.render(text);
+            } else {
+                aiContainer.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+            }
+        });
+
         try {
-            const resp = await fetch('/api/liuyao/llm-analysis', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    result,
-                    question,
-                    'cf-turnstile-response': token || undefined,
-                    turnstileToken: token || undefined
-                })
+            const data = await window.LLMStreamClient.postStream('/api/liuyao/llm-analysis', {
+                result,
+                question,
+                'cf-turnstile-response': token || undefined,
+                turnstileToken: token || undefined
+            }, {
+                signal: controller ? controller.signal : undefined,
+                onDelta: (_delta, accumulated) => updater.schedule(accumulated)
             });
-            const data = await resp.json();
-            if (data.success && data.analysis) {
+            updater.cancel();
+            if (thisEpoch !== liuyaoEpoch) return;
+            if (data && data.success && data.analysis) {
                 renderAIAnalysis(data.analysis);
                 if (typeof window !== 'undefined') {
                     window.conversationHistory = window.conversationHistory || [];
@@ -1026,11 +1051,14 @@
                 // 當主解讀完成並展開追問時，初始化追問專用 Turnstile
                 renderFollowupTurnstile();
             } else {
-                aiContainer.innerHTML = `<div class="alert alert-warning">未能取得即時解讀：${escapeHtml(data.error || '服務暫忙，請稍後重試')}。已保留上述卦盤結構供您參詳。</div>`;
+                aiContainer.innerHTML = `<div class="alert alert-warning">未能取得即時解讀：${escapeHtml((data && data.error) || '服務暫忙，請稍後重試')}。已保留上述卦盤結構供您參詳。</div>`;
             }
         } catch (e) {
+            updater.cancel();
+            if (e?.name === 'AbortError' || thisEpoch !== liuyaoEpoch) return;
             aiContainer.innerHTML = `<div class="text-muted">解讀服務連線暫緩：${escapeHtml(e.message)}</div>`;
         } finally {
+            if (activeLiuyaoController === controller) activeLiuyaoController = null;
             resetTurnstile('suite-turnstile');
             refreshIcons();
         }
@@ -1225,7 +1253,16 @@
         const askInput = document.getElementById('followupQuestionInput');
 
         if (askBtn && askInput) {
+            askInput.addEventListener('keydown', (e) => {
+                if (e.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!askBtn.disabled) askBtn.click();
+                }
+            });
+
             askBtn.addEventListener('click', async () => {
+                if (isLiuyaoFollowUpRunning) return;
                 const q = askInput.value.trim();
                 if (!q) return;
                 if (!latestDivinationResult) {
@@ -1243,54 +1280,83 @@
                     return;
                 }
 
+                const thisEpoch = liuyaoEpoch;
+                if (activeLiuyaoController) {
+                    try { activeLiuyaoController.abort(); } catch (_) {}
+                }
+                const controller = typeof AbortController === 'function' ? new AbortController() : null;
+                activeLiuyaoController = controller;
+                isLiuyaoFollowUpRunning = true;
+
+                askInput.value = '';
                 askBtn.disabled = true;
                 askBtn.textContent = '分析中...';
 
-                try {
-                    const resp = await fetch('/api/liuyao/llm-analysis', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            result: latestDivinationResult,
-                            question: q,
-                            conversationHistory: window.conversationHistory || [],
-                            'cf-turnstile-response': token || undefined,
-                            turnstileToken: token || undefined
-                        })
-                    });
-                    const data = await resp.json();
-                    if (data.success && data.analysis) {
-                        const historyEl = document.getElementById('followupHistory');
-                        if (historyEl) {
-                            const newEntry = document.createElement('div');
-                            newEntry.className = 'suite-message-bubble assistant markdown-body';
-                            newEntry.style.marginTop = '14px';
+                const historyEl = document.getElementById('followupHistory');
+                let userBubble = null;
+                let newEntry = null;
+                let answerContentEl = null;
+                if (historyEl) {
+                    userBubble = document.createElement('div');
+                    userBubble.className = 'suite-message-bubble user';
+                    userBubble.textContent = q;
+                    historyEl.appendChild(userBubble);
 
-                            const renderedAnswer = window.MarkdownRenderer && typeof window.MarkdownRenderer.render === 'function'
+                    newEntry = document.createElement('div');
+                    newEntry.className = 'suite-message-bubble assistant markdown-body';
+                    newEntry.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--suite-border); padding-bottom: 6px;">
+                            <span style="font-weight:700; color:var(--suite-primary, #b45309); display: inline-flex; align-items: center; gap: 4px;">
+                                <i data-lucide="sparkles"></i> 宗師推演
+                            </span>
+                            <button type="button" class="suite-copy-btn btn-copy-msg" title="複製此回答內容">
+                                <i data-lucide="copy"></i> 複製內容
+                            </button>
+                        </div>
+                        <div class="followup-answer-content"><span class="text-muted">宗師推演中…</span></div>
+                    `;
+                    answerContentEl = newEntry.querySelector('.followup-answer-content');
+                    historyEl.appendChild(newEntry);
+                    refreshIcons();
+                    newEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                const updater = window.LLMStreamClient.createThrottledUpdater((text) => {
+                    if (thisEpoch !== liuyaoEpoch || !answerContentEl) return;
+                    answerContentEl.innerHTML = window.MarkdownRenderer && typeof window.MarkdownRenderer.render === 'function'
+                        ? window.MarkdownRenderer.render(text)
+                        : escapeHtml(text).replace(/\n/g, '<br>');
+                });
+
+                try {
+                    const data = await window.LLMStreamClient.postStream('/api/liuyao/llm-analysis', {
+                        result: latestDivinationResult,
+                        question: q,
+                        conversationHistory: window.conversationHistory || [],
+                        'cf-turnstile-response': token || undefined,
+                        turnstileToken: token || undefined
+                    }, {
+                        signal: controller ? controller.signal : undefined,
+                        onDelta: (_delta, accumulated) => updater.schedule(accumulated)
+                    });
+                    updater.cancel();
+                    if (thisEpoch !== liuyaoEpoch) {
+                        if (userBubble && userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                        if (newEntry && newEntry.parentNode) newEntry.parentNode.removeChild(newEntry);
+                        return;
+                    }
+
+                    if (data && data.success && data.analysis) {
+                        if (answerContentEl) {
+                            answerContentEl.innerHTML = window.MarkdownRenderer && typeof window.MarkdownRenderer.render === 'function'
                                 ? window.MarkdownRenderer.render(data.analysis)
                                 : escapeHtml(data.analysis).replace(/\n/g, '<br>');
-
-                            newEntry.innerHTML = `
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--suite-border); padding-bottom: 6px;">
-                                    <span style="font-weight:700; color:var(--suite-primary, #b45309); display: inline-flex; align-items: center; gap: 4px;">
-                                        <i data-lucide="help-circle"></i> 問：${escapeHtml(q)}
-                                    </span>
-                                    <button type="button" class="suite-copy-btn btn-copy-msg" title="複製此回答內容">
-                                        <i data-lucide="copy"></i> 複製內容
-                                    </button>
-                                </div>
-                                <div class="followup-answer-content">${renderedAnswer}</div>
-                            `;
-
                             const copyMsgBtn = newEntry.querySelector('.btn-copy-msg');
                             if (copyMsgBtn) {
                                 copyMsgBtn.addEventListener('click', () => {
                                     copyTextWithFeedback(data.analysis, copyMsgBtn);
                                 });
                             }
-
-                            historyEl.appendChild(newEntry);
-                            askInput.value = '';
                         }
                         if (typeof window !== 'undefined') {
                             window.conversationHistory = window.conversationHistory || [];
@@ -1298,11 +1364,21 @@
                             window.conversationHistory.push({ role: 'assistant', content: data.analysis });
                         }
                     } else {
-                        showToast('未能獲取追問解讀：' + (data.error || '請稍後再試'), 'warning');
+                        if (userBubble && userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                        if (newEntry && newEntry.parentNode) newEntry.parentNode.removeChild(newEntry);
+                        if (!askInput.value) askInput.value = q;
+                        showToast('未能獲取追問解讀：' + ((data && data.error) || '請稍後再試'), 'warning');
                     }
                 } catch (e) {
+                    updater.cancel();
+                    if (userBubble && userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                    if (newEntry && newEntry.parentNode) newEntry.parentNode.removeChild(newEntry);
+                    if (e?.name === 'AbortError' || thisEpoch !== liuyaoEpoch) return;
+                    if (!askInput.value) askInput.value = q;
                     showToast('追問失敗：' + e.message, 'error');
                 } finally {
+                    if (activeLiuyaoController === controller) activeLiuyaoController = null;
+                    isLiuyaoFollowUpRunning = false;
                     resetTurnstile('suite-followup-turnstile');
                     askBtn.disabled = false;
                     askBtn.innerHTML = '<i data-lucide="send"></i> 送出追問 ➔';

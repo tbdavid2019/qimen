@@ -43,6 +43,7 @@ const { evaluateZiweiMatch } = require('./lib/ziwei-match');
 const { zodiacMatch, drawFortuneStick, ziweiMarriage, peachBlossomLuck, baziMatchFull, redThreadFull } = require('./lib/yinyuan');
 const { calculateTrueSolarTime, resolveCoordinates } = require('./lib/solar-time');
 const { createServiceQuestionHandler, validationError } = require('./lib/service-question');
+const { wantsStream, streamSseExecution } = require('./lib/sse-helper');
 const { AnswerBookClient, createAnswerbookQuestionHandler } = require('./lib/answerbook');
 const { sendConversationEmail } = require('./lib/email');
 const { turnstileMiddleware, verifyTurnstile, getSiteKey, isTurnstileEnabled, getTurnstileConfigError } = require('./lib/turnstile');
@@ -63,8 +64,8 @@ function getHttpErrorStatus(error) {
 
 function hasByokCredentials(req) {
     return Boolean(
-        (req?.headers?.['x-byok-key'] && String(req.headers['x-byok-key']).trim()) ||
-        (req?.body?.byok?.apiKey && String(req.body.byok.apiKey).trim())
+        (typeof req?.headers?.['x-byok-key'] === 'string' && req.headers['x-byok-key'].trim()) ||
+        (typeof req?.body?.byok?.apiKey === 'string' && req.body.byok.apiKey.trim())
     );
 }
 
@@ -269,13 +270,30 @@ app.post('/api/name-analysis-question', async (req, res) => {
 
         const boundedResult = body.mode === 'cezi' ? result : nameMod.formatQuestionPrompt(result, followup);
         const activeLlm = resolveLlmService(req, llmService);
-        const analysis = await activeLlm.analyzeService('nameAnalysis', boundedResult, {
+        const { turnstileToken: _turnstileToken, 'cf-turnstile-response': _cfTurnstileResponse, byok: _byok, ...recordInput } = body;
+        const recordModuleName = body.mode === 'cezi' ? '測字占事' : '中文姓名分析';
+        const analyzeOptions = {
             userQuestion: followup,
             conversationHistory: Array.isArray(body.conversationHistory) ? body.conversationHistory : [],
             language: body.lang || 'zh-tw'
-        });
-        const { turnstileToken: _turnstileToken, 'cf-turnstile-response': _cfTurnstileResponse, byok: _byok, ...recordInput } = body;
-        const discord = await sendModuleRecord(body.mode === 'cezi' ? '測字占事' : '中文姓名分析', recordInput, result, analysis.analysis || analysis.fallback || '');
+        };
+
+        if (wantsStream(req)) {
+            return streamSseExecution(req, res, {
+                run: (callbacks) => activeLlm.streamService('nameAnalysis', boundedResult, analyzeOptions, callbacks),
+                extraFields: { result },
+                onComplete: async (analysisResult) => {
+                    const discord = await sendModuleRecord(recordModuleName, recordInput, result, analysisResult.analysis || '');
+                    return {
+                        metadata: { provider: analysisResult.provider, model: analysisResult.model },
+                        discord
+                    };
+                }
+            });
+        }
+
+        const analysis = await activeLlm.analyzeService('nameAnalysis', boundedResult, analyzeOptions);
+        const discord = await sendModuleRecord(recordModuleName, recordInput, result, analysis.analysis || analysis.fallback || '');
         res.json({ success: true, result, analysis: analysis.analysis || analysis.fallback || null, metadata: analysis.success ? { provider: analysis.provider, model: analysis.model } : null, discord });
     } catch (error) { res.status(error.statusCode || 400).json({ success: false, error: error.message, code: error.code }); }
 });
@@ -1101,6 +1119,7 @@ const ziweiQuestionHandler = createServiceQuestionHandler({
     validate: validateZiweiQuestion,
     calculate: calculateZiweiChart,
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeZiwei(result, opts),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('ziwei', result, opts, callbacks),
     discord: discordWebhook
 });
 app.post('/api/ziwei-question', ziweiQuestionHandler);
@@ -1112,6 +1131,7 @@ const tarotQuestionHandler = createServiceQuestionHandler({
     validate: validateTarotQuestion,
     calculate: drawCards,
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeTarot(result, opts),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('tarot', result, opts, callbacks),
     discord: discordWebhook
 });
 app.post('/api/tarot-question', tarotQuestionHandler);
@@ -1123,6 +1143,7 @@ const fengshuiQuestionHandler = createServiceQuestionHandler({
     validate: validateFengShuiQuestion,
     calculate: calculateFengshuiQuestion,
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeFengShui(result, opts),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('fengshui', result, opts, callbacks),
     discord: discordWebhook
 });
 app.post('/api/fengshui-question', fengshuiQuestionHandler);
@@ -1140,6 +1161,10 @@ const bazi2QuestionHandler = createServiceQuestionHandler({
         const svc = resolveLlmService(req, llmService);
         return isSaju ? svc.analyzeKoreanSaju(result, opts) : svc.analyzeBazi2(result, opts);
     },
+    streamAnalyze: (result, opts, req, callbacks) => {
+        const isSaju = result?.mode === 'saju' || opts?.mode === 'saju';
+        return resolveLlmService(req, llmService).streamService(isSaju ? 'saju' : 'bazi2', result, opts, callbacks);
+    },
     discord: discordWebhook
 });
 app.post('/api/bazi2-question', bazi2QuestionHandler);
@@ -1151,6 +1176,7 @@ const sajuQuestionHandler = createServiceQuestionHandler({
     validate: validateBaziQuestion,
     calculate: (payload) => calculateKoreanSaju({ ...(payload || {}), mode: 'saju' }),
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeKoreanSaju(result, { ...(opts || {}), mode: 'saju' }),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('saju', result, { ...(opts || {}), mode: 'saju' }, callbacks),
     discord: discordWebhook
 });
 app.post('/api/saju-question', sajuQuestionHandler);
@@ -1162,6 +1188,7 @@ const yinyuanQuestionHandler = createServiceQuestionHandler({
     validate: validateYinyuanQuestion,
     calculate: calculateYinyuanQuestion,
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeYinyuan(result, opts),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('yinyuan', result, opts, callbacks),
     discord: discordWebhook
 });
 app.post('/api/yinyuan-question', yinyuanQuestionHandler);
@@ -1182,6 +1209,7 @@ const liuyaoQuestionHandler = createServiceQuestionHandler({
     validate: (body) => body,
     calculate: (body) => calculateLiuyao(body),
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeLiuyao(result, opts),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('liuyao', result, opts, callbacks),
     discord: discordWebhook
 });
 app.post('/api/liuyao-question', liuyaoQuestionHandler);
@@ -1197,6 +1225,7 @@ const wellnessQuestionHandler = createServiceQuestionHandler({
         date: body.birthDate || body.date
     }),
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeWellness(result, opts),
+    streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('wellness', result, opts, callbacks),
     discord: discordWebhook
 });
 app.post('/api/wellness-question', wellnessQuestionHandler);
@@ -1221,10 +1250,22 @@ const handleSuiteModuleLlmAnalysis = async (req, res) => {
         const moduleName = suiteModules[moduleKey] || '生辰八字2';
 
         const activeLlm = resolveLlmService(req, llmService);
-        const aiResult = await activeLlm.analyzeService(moduleKey, result, {
+        const analyzeOptions = {
             userQuestion: question,
             conversationHistory
-        });
+        };
+
+        if (wantsStream(req)) {
+            return streamSseExecution(req, res, {
+                run: (callbacks) => activeLlm.streamService(moduleKey, result, analyzeOptions, callbacks),
+                onComplete: async (aiResult) => {
+                    const discord = await sendModuleRecord(moduleName, req.body, result, aiResult.analysis);
+                    return { discord };
+                }
+            });
+        }
+
+        const aiResult = await activeLlm.analyzeService(moduleKey, result, analyzeOptions);
 
         if (!aiResult.success) {
             return res.status(500).json({ success: false, error: aiResult.error || '解讀失敗' });
@@ -1571,24 +1612,60 @@ app.post('/api/llm-analysis', turnstileMiddleware({ action: ['llm_analysis', 'qi
 
         resolvedQimenData = qimenData;
         const webhookContext = { purpose, conversationHistory, lang, userDateTime, timestamp, timezoneOffset, timePrecisionMode };
+        let clientDisconnected = false;
+        const onPreStreamClose = () => {
+            if (!res.writableFinished) clientDisconnected = true;
+        };
+        res.on('close', onPreStreamClose);
 
-        // 如果有用戶問題，先發送到 Discord
-        if (userQuestion && userQuestion.trim()) {
-            const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), qimenData, webhookContext);
-            if (questionResult.success) {
-                console.log('User question sent to Discord successfully');
-            } else if (questionResult.reason !== 'Discord webhook not configured') {
-                console.warn('Failed to send user question to Discord:', questionResult.reason);
+        try {
+            // 如果有用戶問題，先發送到 Discord
+            if (userQuestion && userQuestion.trim()) {
+                const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), qimenData, webhookContext);
+                if (questionResult.success) {
+                    console.log('User question sent to Discord successfully');
+                } else if (questionResult.reason !== 'Discord webhook not configured') {
+                    console.warn('Failed to send user question to Discord:', questionResult.reason);
+                }
             }
+        } finally {
+            if (typeof res.off === 'function') res.off('close', onPreStreamClose);
+            else if (typeof res.removeListener === 'function') res.removeListener('close', onPreStreamClose);
+        }
+
+        if (clientDisconnected || res.destroyed || res.writableEnded) {
+            return;
         }
 
         const activeLlm = resolveLlmService(req, llmService);
-        const analysisResult = await activeLlm.analyzeQimen(qimenData, {
+        const qimenAnalyzeOpts = {
             purpose,
             userQuestion,
             conversationHistory,
             language: lang
-        });
+        };
+
+        if (wantsStream(req)) {
+            return streamSseExecution(req, res, {
+                run: (callbacks) => activeLlm.streamQimen(qimenData, qimenAnalyzeOpts, callbacks),
+                onComplete: async (analysisResult) => {
+                    if (analysisResult.success && analysisResult.analysis) {
+                        const analysisDiscordResult = await discordWebhook.sendLLMAnalysis(
+                            analysisResult.analysis,
+                            qimenData,
+                            userQuestion.trim(),
+                            webhookContext
+                        );
+                        if (!analysisDiscordResult.success && analysisDiscordResult.reason !== 'Discord webhook not configured') {
+                            console.warn('Failed to send LLM analysis to Discord:', analysisDiscordResult.reason);
+                        }
+                    }
+                    return {};
+                }
+            });
+        }
+
+        const analysisResult = await activeLlm.analyzeQimen(qimenData, qimenAnalyzeOpts);
 
         // 發送 LLM 解盤結果到 Discord
         if (analysisResult.success && analysisResult.analysis) {
@@ -1790,22 +1867,59 @@ app.post('/api/meihua/llm-analysis', turnstileMiddleware({ action: ['llm_analysi
             return res.status(400).json({ error: '缺少梅花易數數據' });
         }
 
-        if (userQuestion && userQuestion.trim()) {
-            const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), meihuaData, req.body || {});
-            if (questionResult.success) {
-                console.log('Meihua question sent to Discord successfully');
-            } else if (questionResult.reason !== 'Discord webhook not configured') {
-                console.warn('Failed to send Meihua question to Discord:', questionResult.reason);
+        let clientDisconnected = false;
+        const onPreStreamClose = () => {
+            if (!res.writableFinished) clientDisconnected = true;
+        };
+        res.on('close', onPreStreamClose);
+
+        try {
+            if (userQuestion && userQuestion.trim()) {
+                const questionResult = await discordWebhook.sendUserQuestion(userQuestion.trim(), meihuaData, req.body || {});
+                if (questionResult.success) {
+                    console.log('Meihua question sent to Discord successfully');
+                } else if (questionResult.reason !== 'Discord webhook not configured') {
+                    console.warn('Failed to send Meihua question to Discord:', questionResult.reason);
+                }
             }
+        } finally {
+            if (typeof res.off === 'function') res.off('close', onPreStreamClose);
+            else if (typeof res.removeListener === 'function') res.removeListener('close', onPreStreamClose);
+        }
+
+        if (clientDisconnected || res.destroyed || res.writableEnded) {
+            return;
         }
 
         const activeLlm = resolveLlmService(req, llmService);
-        const analysisResult = await activeLlm.analyzeMeihua(meihuaData, {
+        const meihuaAnalyzeOpts = {
             purpose,
             userQuestion,
             conversationHistory,
             language: lang
-        });
+        };
+
+        if (wantsStream(req)) {
+            return streamSseExecution(req, res, {
+                run: (callbacks) => activeLlm.streamMeihua(meihuaData, meihuaAnalyzeOpts, callbacks),
+                onComplete: async (analysisResult) => {
+                    if (analysisResult.success && analysisResult.analysis) {
+                        const analysisDiscordResult = await discordWebhook.sendLLMAnalysis(
+                            analysisResult.analysis,
+                            meihuaData,
+                            userQuestion.trim(),
+                            req.body || {}
+                        );
+                        if (!analysisDiscordResult.success && analysisDiscordResult.reason !== 'Discord webhook not configured') {
+                            console.warn('Failed to send Meihua analysis to Discord:', analysisDiscordResult.reason);
+                        }
+                    }
+                    return {};
+                }
+            });
+        }
+
+        const analysisResult = await activeLlm.analyzeMeihua(meihuaData, meihuaAnalyzeOpts);
 
         if (analysisResult.success && analysisResult.analysis) {
             const analysisDiscordResult = await discordWebhook.sendLLMAnalysis(

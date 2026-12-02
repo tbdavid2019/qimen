@@ -134,6 +134,25 @@
                     <div id="answerbookAnalysis"></div>
                 </div>
                 <div id="answerbookStatus" class="answerbook-status"></div>
+
+                <!-- 統一追問對話區（對話流在上，輸入框固定在下方） -->
+                <div id="answerbookFollowUpSection" class="suite-ai-section" hidden style="margin-top: 18px;">
+                    <div class="suite-ai-header">
+                        <h2 class="suite-ai-title" style="margin: 0;">💬 針對這句解答繼續追問</h2>
+                    </div>
+                    <div id="answerbookFollowUpHistory" class="suite-conversation-stream"></div>
+                    <form id="answerbookFollowUpForm" class="suite-followup-form mt-4">
+                        <div id="answerbookFollowUpTurnstileWrapper" style="margin-bottom: 12px;">
+                            <%- include('partials/turnstile-widget.html', { widgetId: 'answerbook-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
+                        </div>
+                        <div class="input-group suite-question-input-group">
+                            <input type="text" id="answerbookFollowUpInput" class="form-control suite-input" placeholder="針對這個答案，想更進一步結合現況討論什麼？">
+                            <span class="input-group-btn">
+                                <button class="btn suite-btn-primary" type="submit" id="btnAnswerbookFollowUp">發送追問 ➔</button>
+                            </span>
+                        </div>
+                    </form>
+                </div>
             </div>
         </section>
     </main>

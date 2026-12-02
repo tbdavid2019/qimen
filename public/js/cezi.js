@@ -20,11 +20,117 @@
     const askFollowupBtn = document.getElementById('btnCeziAskFollowup');
 
     let currentCeziData = null;
+    let ceziEpoch = 0;
+    let activeCeziController = null;
+    let isCeziFollowUpRunning = false;
     window.conversationHistory = [];
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[c]);
+
+    function appendCeziBubble(role, text) {
+        const bubble = document.createElement('div');
+        bubble.className = `suite-message-bubble ${role}`;
+        if (role === 'assistant') {
+            bubble.innerHTML = `
+                <div style="font-weight:700; color:var(--suite-primary); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                    <i data-lucide="sparkles"></i> 宗師解讀
+                </div>
+                <div class="markdown-body" style="font-size: var(--type-reading); line-height: var(--leading-reading);">${
+                    text
+                        ? (window.MarkdownRenderer?.render ? window.MarkdownRenderer.render(text) : esc(text).replace(/\n/g, '<br>'))
+                        : '<span class="text-muted">宗師正在拆解字象與梅花卦意…</span>'
+                }</div>
+            `;
+        } else {
+            bubble.textContent = text;
+        }
+        followUpHistory.appendChild(bubble);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+        return bubble;
+    }
+
+    async function runCeziLlmTurn({ q, token, birthDate = undefined, isInitial = false, epoch = ceziEpoch }) {
+        if (!currentCeziData) return false;
+        if (activeCeziController) {
+            try { activeCeziController.abort(); } catch (_) {}
+        }
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        activeCeziController = controller;
+
+        const userBubble = appendCeziBubble('user', q);
+        const assistantBubble = appendCeziBubble('assistant', '');
+        const answerBodyEl = assistantBubble.querySelector('.markdown-body');
+        assistantBubble.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        const updater = window.LLMStreamClient.createThrottledUpdater((text) => {
+            if (epoch !== ceziEpoch) return;
+            answerBodyEl.innerHTML = window.MarkdownRenderer?.render
+                ? window.MarkdownRenderer.render(text)
+                : esc(text).replace(/\n/g, '<br>');
+        });
+
+        try {
+            const data = await window.LLMStreamClient.postStream('/api/name-analysis-question', {
+                mode: 'cezi',
+                character: currentCeziData.char,
+                question: q,
+                birthDate: currentCeziData.baziComplement ? birthDate : undefined,
+                conversationHistory: isInitial ? [] : (window.conversationHistory || []),
+                turnstileToken: token || undefined,
+                'cf-turnstile-response': token || undefined
+            }, {
+                signal: controller ? controller.signal : undefined,
+                onDelta: (_delta, accumulated) => updater.schedule(accumulated)
+            });
+
+            updater.cancel();
+            if (epoch !== ceziEpoch) return false;
+
+            if (data && data.success && data.analysis) {
+                answerBodyEl.innerHTML = window.MarkdownRenderer?.render
+                    ? window.MarkdownRenderer.render(data.analysis)
+                    : esc(data.analysis).replace(/\n/g, '<br>');
+                window.conversationHistory = window.conversationHistory || [];
+                window.conversationHistory.push({ role: 'user', content: q });
+                window.conversationHistory.push({ role: 'assistant', content: data.analysis });
+                if (typeof window !== 'undefined' && window.lastNameAnalysisState) {
+                    window.lastNameAnalysisState.supplement = data.analysis;
+                }
+                return true;
+            }
+            if (isInitial) {
+                answerBodyEl.innerHTML = `<span class="text-muted">⚠️ 即時解讀暫不可用：${esc((data && data.error) || '請稍後再試')}</span>`;
+            } else {
+                if (userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                if (assistantBubble.parentNode) assistantBubble.parentNode.removeChild(assistantBubble);
+                window.showToast?.('追問未能完成：' + ((data && data.error) || '請稍後再試'), 'error');
+            }
+            return false;
+        } catch (e) {
+            updater.cancel();
+            if (e?.name === 'AbortError' || epoch !== ceziEpoch) {
+                if (userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                if (assistantBubble.parentNode) assistantBubble.parentNode.removeChild(assistantBubble);
+                return false;
+            }
+            if (isInitial) {
+                answerBodyEl.innerHTML = `<span class="text-muted">⚠️ 即時解讀暫不可用：${esc(e.message)}</span>`;
+            } else {
+                if (userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                if (assistantBubble.parentNode) assistantBubble.parentNode.removeChild(assistantBubble);
+                window.showToast?.('追問出錯：' + e.message, 'error');
+            }
+            return false;
+        } finally {
+            if (activeCeziController === controller) {
+                activeCeziController = null;
+            }
+        }
+    }
 
     // --- Cloudflare Turnstile Verification ---
     let suiteTurnstileWidgetId = null;
@@ -182,6 +288,12 @@
             return;
         }
 
+        const thisEpoch = ++ceziEpoch;
+        if (activeCeziController) {
+            try { activeCeziController.abort(); } catch (_) {}
+            activeCeziController = null;
+        }
+
         errorEl.style.display = 'none';
         resultCard.style.display = 'none';
         followUpSection.style.display = 'none';
@@ -205,8 +317,9 @@
             if (!resp.ok || !data.success) {
                 throw new Error(data.error || '測字占事推演失敗');
             }
+            if (thisEpoch !== ceziEpoch) return;
 
-            currentCeziData = data.result || data;
+            currentCeziData = { ...(data.result || data), _submittedBirthDate: birthDate };
             renderResult(currentCeziData);
 
             // 供郵件匯出模組讀取
@@ -218,15 +331,13 @@
                 };
             }
 
-            // 開啟追問區
+            // 開啟對話區並自動進行首輪流式解讀
             if (followUpSection) {
                 followUpSection.style.display = 'block';
                 followUpHistory.replaceChildren();
-                window.conversationHistory = [
-                    { role: 'user', content: `測字問事：字「${currentCeziData.char}」，所問事項：【${question}】` },
-                    { role: 'assistant', content: currentCeziData.summary || `測得象數調和為【${currentCeziData.judgment}】。` }
-                ];
+                window.conversationHistory = [];
                 renderSuiteFollowUpTurnstile();
+                await runCeziLlmTurn({ q: question, token: sToken, birthDate, isInitial: true, epoch: thisEpoch });
             }
         } catch (err) {
             errorEl.innerHTML = `<i data-lucide="alert-circle" style="width: 16px; height: 16px; vertical-align: -2px;"></i> 測字推演失敗：${esc(err.message)}`;
@@ -376,8 +487,17 @@
         resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    followUpInput?.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (askFollowupBtn && !askFollowupBtn.disabled) askFollowupBtn.click();
+        }
+    });
+
     // 追問處理
     askFollowupBtn?.addEventListener('click', async () => {
+        if (isCeziFollowUpRunning) return;
         const q = (followUpInput?.value || '').trim();
         if (!q) return;
         if (!currentCeziData) return;
@@ -393,52 +513,24 @@
             return;
         }
 
+        isCeziFollowUpRunning = true;
+        followUpInput.value = '';
         askFollowupBtn.disabled = true;
         askFollowupBtn.textContent = '分析中…';
 
         try {
-            const resp = await fetch('/api/name-analysis-question', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    mode: 'cezi',
-                    character: currentCeziData.char,
-                    question: q,
-                    birthDate: currentCeziData.baziComplement ? birthDateInput?.value : undefined,
-                    conversationHistory: window.conversationHistory || [],
-                    turnstileToken: fuToken || undefined,
-                    'cf-turnstile-response': fuToken || undefined
-                })
+            const ok = await runCeziLlmTurn({
+                q,
+                token: fuToken,
+                birthDate: currentCeziData._submittedBirthDate,
+                isInitial: false,
+                epoch: ceziEpoch
             });
-            const data = await resp.json();
-            if (data.success && data.analysis) {
-                const answerHtml = window.MarkdownRenderer?.render
-                    ? window.MarkdownRenderer.render(data.analysis)
-                    : esc(data.analysis).replace(/\n/g, '<br>');
-
-                const turnDiv = document.createElement('div');
-                turnDiv.className = 'suite-conversation-turn';
-                turnDiv.style.marginBottom = '14px';
-                turnDiv.style.padding = '14px';
-                turnDiv.style.background = 'var(--suite-bg-card, rgba(255,255,255,0.03))';
-                turnDiv.style.borderRadius = '10px';
-                turnDiv.style.border = '1px solid var(--suite-border)';
-
-                turnDiv.innerHTML = `
-                    <div style="font-weight:700; color:var(--suite-primary); margin-bottom:6px;">問：${esc(q)}</div>
-                    <div class="markdown-body" style="font-size: var(--type-reading); line-height: var(--leading-reading);">${answerHtml}</div>
-                `;
-                followUpHistory.appendChild(turnDiv);
-                followUpInput.value = '';
-
-                window.conversationHistory.push({ role: 'user', content: q });
-                window.conversationHistory.push({ role: 'assistant', content: data.analysis });
-            } else {
-                window.showToast?.('追問未能完成：' + (data.error || '請稍後再試'), 'error');
+            if (!ok && followUpInput && !followUpInput.value) {
+                followUpInput.value = q;
             }
-        } catch (e) {
-            window.showToast?.('追問出錯：' + e.message, 'error');
         } finally {
+            isCeziFollowUpRunning = false;
             askFollowupBtn.disabled = false;
             askFollowupBtn.innerHTML = '<i data-lucide="send"></i> 送出追問 ➔';
             if (window.turnstile && suiteFollowUpWidgetId !== null) {

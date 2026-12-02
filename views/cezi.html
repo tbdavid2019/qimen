@@ -188,12 +188,12 @@
                 </details>
 
                 <div id="suiteTurnstileWrapper" style="margin-top: 14px; margin-bottom: 12px;">
-                    <%- include('partials/turnstile-widget.html', { widgetId: 'suite-turnstile', action: 'divination_analysis', explicit: true }) %>
+                    <%- include('partials/turnstile-widget.html', { widgetId: 'suite-turnstile', action: 'llm_analysis', explicit: true }) %>
                 </div>
 
                 <div class="suite-submit-container">
                     <button type="submit" id="btnSubmitCezi" class="btn suite-btn-primary btn-lg">
-                        <i data-lucide="sparkles"></i> 立即測算 ➔
+                        <i data-lucide="sparkles"></i> 立即測算並看宗師解讀 ➔
                     </button>
                 </div>
             </form>
@@ -210,23 +210,30 @@
             <!-- 測字結果展示區 -->
             <div id="ceziResultCard" style="display: none; margin-top: 24px;"></div>
 
-            <!-- AI 追問對話區 -->
-            <section id="ceziFollowUpSection" class="suite-card" style="display: none; margin-top: 20px; border-top: 2px solid var(--suite-primary);">
-                <h2 class="suite-section-title" style="margin-top: 0; display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="message-square"></i>
-                    <span>向宗師深度追問</span>
-                </h2>
-                <div id="ceziFollowUpHistory" class="suite-conversation-list" style="margin-bottom: 14px;"></div>
-                <form id="ceziFollowUpForm" onsubmit="return false;">
-                    <div class="form-group" style="margin-bottom: 10px;">
-                        <textarea id="ceziFollowUpInput" class="form-control" rows="2" placeholder="針對測字結果進一步請教…"></textarea>
-                    </div>
-                    <div id="suiteFollowUpTurnstileWrapper" style="margin-bottom: 10px;">
+            <!-- AI 解讀與追問對話區（Output 在上，Input 固定在下方） -->
+            <section id="ceziFollowUpSection" class="suite-ai-section" style="display: none; margin-top: 20px;">
+                <div class="suite-ai-header">
+                    <h2 class="suite-ai-title" style="display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <i data-lucide="sparkles"></i>
+                        <span>宗師測字解讀與追問</span>
+                    </h2>
+                    <button type="button" class="suite-copy-btn js-open-result-email" title="將完整報告與問答寄至信箱">
+                        ✉️ 寄送至信箱
+                    </button>
+                </div>
+                <div id="ceziFollowUpHistory" class="suite-conversation-stream" style="margin-bottom: 14px;"></div>
+                <form id="ceziFollowUpForm" class="suite-followup-form" onsubmit="return false;">
+                    <div id="suiteFollowUpTurnstileWrapper" style="margin-bottom: 12px;">
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'name_analysis_question', explicit: true }) %>
                     </div>
-                    <button type="button" id="btnCeziAskFollowup" class="btn suite-btn-primary">
-                        <i data-lucide="send"></i> 送出追問 ➔
-                    </button>
+                    <div class="input-group suite-question-input-group">
+                        <input type="text" id="ceziFollowUpInput" class="form-control suite-input" placeholder="針對測字結果進一步追問（例如：若在月底前簽約應注意什麼？）">
+                        <span class="input-group-btn">
+                            <button type="button" id="btnCeziAskFollowup" class="btn suite-btn-primary">
+                                <i data-lucide="send"></i> 送出追問 ➔
+                            </button>
+                        </span>
+                    </div>
                 </form>
             </section>
         </section>

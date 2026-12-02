@@ -1775,6 +1775,69 @@
         conversationStream.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    function createStreamingAssistantBubble() {
+        const bubble = document.createElement('div');
+        bubble.className = 'suite-message-bubble assistant';
+        let latestMarkdown = '';
+
+        const header = document.createElement('div');
+        header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--suite-border, rgba(0,0,0,0.06)); padding-bottom: 6px;';
+        header.innerHTML = `
+            <span style="font-size: var(--type-label); font-weight: 600; color: var(--suite-primary, #CC6B49); display: inline-flex; align-items: center; gap: 4px;">
+                <i data-lucide="sparkles"></i> 解讀指引
+            </span>
+            <button type="button" class="suite-copy-btn suite-copy-top" style="background: var(--suite-card, #fff); border: 1px solid var(--suite-border, #E8E0D6); border-radius: 6px; padding: 2px 10px; font-size: var(--type-meta); font-weight: 500; cursor: pointer; color: var(--suite-primary, #CC6B49); display: inline-flex; align-items: center; gap: 4px;" title="複製內容">
+                <i data-lucide="copy"></i> 複製內容
+            </button>
+        `;
+        const copyBtnTop = header.querySelector('.suite-copy-top');
+        copyBtnTop.addEventListener('click', () => copyTextToClipboard(latestMarkdown, copyBtnTop));
+
+        const contentDiv = document.createElement('div');
+        contentDiv.innerHTML = '<span class="suite-spinner" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;"></span> 正在推演解讀中…';
+
+        const footer = document.createElement('div');
+        footer.style.cssText = 'display: flex; justify-content: flex-end; margin-top: 8px; border-top: 1px solid var(--suite-border, rgba(0,0,0,0.04)); padding-top: 6px;';
+        footer.innerHTML = `
+            <button type="button" class="suite-copy-btn suite-copy-bottom" style="background: var(--suite-card, #fff); border: 1px solid var(--suite-border, #E8E0D6); border-radius: 6px; padding: 3px 12px; font-size: var(--type-meta); font-weight: 500; cursor: pointer; color: var(--suite-primary, #CC6B49); display: inline-flex; align-items: center; gap: 4px;" title="複製內容">
+                <i data-lucide="copy"></i> 複製內容
+            </button>
+        `;
+        const copyBtnBottom = footer.querySelector('.suite-copy-bottom');
+        copyBtnBottom.addEventListener('click', () => copyTextToClipboard(latestMarkdown, copyBtnBottom));
+
+        bubble.appendChild(header);
+        bubble.appendChild(contentDiv);
+        bubble.appendChild(footer);
+        conversationStream.appendChild(bubble);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+        conversationStream.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        const updater = window.LLMStreamClient.createThrottledUpdater((text) => {
+            latestMarkdown = text;
+            contentDiv.innerHTML = renderMarkdown(text);
+        });
+
+        return {
+            bubble,
+            update(markdown) {
+                updater.schedule(markdown);
+            },
+            finalize(markdown) {
+                updater.flush(markdown);
+            },
+            cancel() {
+                updater.cancel();
+            },
+            remove() {
+                updater.cancel();
+                if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
+            }
+        };
+    }
+
     // --- Form Payload Builder ---
 
     const val = (name) => {
@@ -2124,6 +2187,9 @@
 
     // --- One-Click Main Flow ---
 
+    let suiteEpoch = 0;
+    let activeSuiteController = null;
+    let isFollowUpRunning = false;
     const endpointMap = {
         ziwei: '/api/ziwei/chart',
         tarot: '/api/tarot/reading',
@@ -2242,37 +2308,66 @@
 
                     if (aiSection) aiSection.hidden = false;
                     if (aiLoading) aiLoading.hidden = false;
+                    const thisEpoch = ++suiteEpoch;
+                    if (activeSuiteController) {
+                        try { activeSuiteController.abort(); } catch (_) {}
+                    }
+                    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+                    activeSuiteController = controller;
                     conversationStream.replaceChildren();
                     conversationHistory = [];
                     window.conversationHistory = conversationHistory;
 
                     const userQuestion = payload.question.trim();
-                    const aiRes = await fetch('/api/tarot/llm-analysis', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
+                    let streamBubble = null;
+                    try {
+                        const aiData = await window.LLMStreamClient.postStream('/api/tarot/llm-analysis', {
                             result: numData,
                             question: userQuestion,
                             conversationHistory: [],
                             'cf-turnstile-response': sToken || undefined,
                             turnstileToken: sToken || undefined
-                        })
-                    });
-
-                    const aiData = await aiRes.json();
-                    if (aiLoading) aiLoading.hidden = true;
-
-                    if (aiData.success && aiData.analysis) {
-                        conversationHistory.push({ role: 'user', content: userQuestion });
-                        conversationHistory.push({ role: 'assistant', content: aiData.analysis });
-                        window.conversationHistory = conversationHistory;
-                        appendMessage('assistant', aiData.analysis);
-                        if (followUpForm) {
-                            followUpForm.hidden = false;
-                            renderSuiteFollowUpTurnstile();
+                        }, {
+                            signal: controller ? controller.signal : undefined,
+                            onDelta: (_delta, accumulated) => {
+                                if (thisEpoch !== suiteEpoch) return;
+                                if (!streamBubble) {
+                                    if (aiLoading) aiLoading.hidden = true;
+                                    streamBubble = createStreamingAssistantBubble();
+                                }
+                                streamBubble.update(accumulated);
+                            }
+                        });
+                        if (aiLoading) aiLoading.hidden = true;
+                        if (thisEpoch !== suiteEpoch) {
+                            if (streamBubble) streamBubble.remove();
+                            return;
                         }
-                    } else {
-                        appendMessage('assistant', `⚠️ 解讀暫不可用：${aiData.error || '請稍後重試'}`);
+
+                        if (aiData && aiData.success && aiData.analysis) {
+                            conversationHistory.push({ role: 'user', content: userQuestion });
+                            conversationHistory.push({ role: 'assistant', content: aiData.analysis });
+                            window.conversationHistory = conversationHistory;
+                            if (streamBubble) {
+                                streamBubble.finalize(aiData.analysis);
+                            } else {
+                                appendMessage('assistant', aiData.analysis);
+                            }
+                            if (followUpForm) {
+                                followUpForm.hidden = false;
+                                renderSuiteFollowUpTurnstile();
+                            }
+                        } else {
+                            if (streamBubble) streamBubble.remove();
+                            appendMessage('assistant', `⚠️ 解讀暫不可用：${(aiData && aiData.error) || '請稍後重試'}`);
+                        }
+                    } catch (streamErr) {
+                        if (streamBubble) streamBubble.remove();
+                        if (streamErr?.name !== 'AbortError' && thisEpoch === suiteEpoch) {
+                            throw streamErr;
+                        }
+                    } finally {
+                        if (activeSuiteController === controller) activeSuiteController = null;
                     }
                 } else if (aiSection) {
                     aiSection.hidden = true;
@@ -2369,6 +2464,11 @@
             return;
         }
 
+        const thisEpoch = ++suiteEpoch;
+        if (activeSuiteController) {
+            try { activeSuiteController.abort(); } catch (_) {}
+            activeSuiteController = null;
+        }
         if (submitBtn) submitBtn.disabled = true;
         aiSection.hidden = false;
         aiLoading.hidden = false;
@@ -2376,6 +2476,8 @@
         conversationHistory = [];
         window.conversationHistory = conversationHistory;
 
+        let streamBubble = null;
+        let controller = null;
         try {
             // Step 1: Run Calculation
             const calcUrl = (page === 'bazi2' && payload.mode === 'saju') ? '/api/saju/chart' : endpointMap[page];
@@ -2386,45 +2488,65 @@
             });
             const calcData = await calcRes.json();
             if (!calcData.success) throw new Error(calcData.error || '排盤計算失敗');
+            if (thisEpoch !== suiteEpoch) return;
 
             lastResult = calcData.reading || calcData.report || calcData.chart || calcData.result;
             renderVisual(lastResult, payload);
 
-            // Step 2: 自動取得解讀 (帶上 Turnstile 安全憑證)
+            // Step 2: 自動取得流式解讀 (帶上 Turnstile 安全憑證)
             const isSajuMode = (page === 'bazi2') && (payload.mode === 'saju' || lastResult?.mode === 'saju');
             const userQuestion = payload.question || (isSajuMode ? '請為我進行 18 章平生四柱深度解讀、天賦性格定位與人生行動指南' : '請為我進行全盤解讀與具體指引。');
             const aiEndpoint = isSajuMode ? '/api/saju/llm-analysis' : `/api/${page}/llm-analysis`;
-            const aiRes = await fetch(aiEndpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    result: lastResult,
-                    question: userQuestion,
-                    conversationHistory: [],
-                    'cf-turnstile-response': sToken || undefined,
-                    turnstileToken: sToken || undefined
-                })
+            controller = typeof AbortController === 'function' ? new AbortController() : null;
+            activeSuiteController = controller;
+            const aiData = await window.LLMStreamClient.postStream(aiEndpoint, {
+                result: lastResult,
+                question: userQuestion,
+                conversationHistory: [],
+                'cf-turnstile-response': sToken || undefined,
+                turnstileToken: sToken || undefined
+            }, {
+                signal: controller ? controller.signal : undefined,
+                onDelta: (_delta, accumulated) => {
+                    if (thisEpoch !== suiteEpoch) return;
+                    if (!streamBubble) {
+                        aiLoading.hidden = true;
+                        streamBubble = createStreamingAssistantBubble();
+                    }
+                    streamBubble.update(accumulated);
+                }
             });
-
-            const aiData = await aiRes.json();
             aiLoading.hidden = true;
+            if (thisEpoch !== suiteEpoch) {
+                if (streamBubble) streamBubble.remove();
+                return;
+            }
 
-            if (aiData.success && aiData.analysis) {
+            if (aiData && aiData.success && aiData.analysis) {
                 conversationHistory.push({ role: 'user', content: userQuestion });
                 conversationHistory.push({ role: 'assistant', content: aiData.analysis });
                 window.conversationHistory = conversationHistory;
-                appendMessage('assistant', aiData.analysis);
+                if (streamBubble) {
+                    streamBubble.finalize(aiData.analysis);
+                } else {
+                    appendMessage('assistant', aiData.analysis);
+                }
                 if (followUpForm) {
                     followUpForm.hidden = false;
                     renderSuiteFollowUpTurnstile();
                 }
             } else {
-                appendMessage('assistant', `⚠️ 解讀暫不可用：${aiData.error || '請稍後重試'}`);
+                if (streamBubble) streamBubble.remove();
+                appendMessage('assistant', `⚠️ 解讀暫不可用：${(aiData && aiData.error) || '請稍後重試'}`);
             }
         } catch (err) {
+            if (streamBubble) streamBubble.remove();
             aiLoading.hidden = true;
-            showSuiteToast(`錯誤：${err.message}`, 'error');
+            if (err?.name !== 'AbortError' && thisEpoch === suiteEpoch) {
+                showSuiteToast(`錯誤：${err.message}`, 'error');
+            }
         } finally {
+            if (activeSuiteController === controller) activeSuiteController = null;
             resetSuiteTurnstile();
             if (submitBtn) submitBtn.disabled = false;
         }
@@ -2434,6 +2556,7 @@
 
     followUpForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isFollowUpRunning) return;
         const question = followUpInput.value.trim();
         if (!question || !lastResult) return;
 
@@ -2451,45 +2574,62 @@
             return;
         }
 
+        const thisEpoch = suiteEpoch;
+        if (activeSuiteController) {
+            try { activeSuiteController.abort(); } catch (_) {}
+        }
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        activeSuiteController = controller;
+        isFollowUpRunning = true;
+
         followUpInput.value = '';
         appendMessage('user', question);
 
-        const typingBubble = document.createElement('div');
-        typingBubble.className = 'suite-message-bubble assistant';
-        typingBubble.innerHTML = '<span class="suite-spinner" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;"></span> 整理解讀中…';
-        conversationStream.appendChild(typingBubble);
+        const streamBubble = createStreamingAssistantBubble();
 
         try {
             const currentMode = (page === 'bazi2') ? (document.getElementById('baziMode')?.value || lastResult?.mode) : null;
             const aiEndpoint = (page === 'bazi2' && currentMode === 'saju')
                 ? '/api/saju/llm-analysis'
                 : `/api/${page}/llm-analysis`;
-            const aiRes = await fetch(aiEndpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    result: lastResult,
-                    question,
-                    conversationHistory,
-                    'cf-turnstile-response': fuToken || undefined,
-                    turnstileToken: fuToken || undefined
-                })
+            const aiData = await window.LLMStreamClient.postStream(aiEndpoint, {
+                result: lastResult,
+                question,
+                conversationHistory,
+                'cf-turnstile-response': fuToken || undefined,
+                turnstileToken: fuToken || undefined
+            }, {
+                signal: controller ? controller.signal : undefined,
+                onDelta: (_delta, accumulated) => {
+                    if (thisEpoch !== suiteEpoch) return;
+                    streamBubble.update(accumulated);
+                }
             });
-            const aiData = await aiRes.json();
-            conversationStream.removeChild(typingBubble);
 
-            if (aiData.success && aiData.analysis) {
+            if (thisEpoch !== suiteEpoch) {
+                streamBubble.remove();
+                return;
+            }
+
+            if (aiData && aiData.success && aiData.analysis) {
                 conversationHistory.push({ role: 'user', content: question });
                 conversationHistory.push({ role: 'assistant', content: aiData.analysis });
                 window.conversationHistory = conversationHistory;
-                appendMessage('assistant', aiData.analysis);
+                streamBubble.finalize(aiData.analysis);
             } else {
-                appendMessage('assistant', `⚠️ 解讀失敗：${aiData.error || '無法取得回應'}`);
+                streamBubble.remove();
+                if (!followUpInput.value) followUpInput.value = question;
+                appendMessage('assistant', `⚠️ 解讀失敗：${(aiData && aiData.error) || '無法取得回應'}`);
             }
         } catch (err) {
-            if (typingBubble.parentNode) conversationStream.removeChild(typingBubble);
-            appendMessage('assistant', `⚠️ 網路異常：${err.message}`);
+            streamBubble.remove();
+            if (err?.name !== 'AbortError' && thisEpoch === suiteEpoch) {
+                if (!followUpInput.value) followUpInput.value = question;
+                appendMessage('assistant', `⚠️ 網路異常：${err.message}`);
+            }
         } finally {
+            if (activeSuiteController === controller) activeSuiteController = null;
+            isFollowUpRunning = false;
             resetSuiteFollowUpTurnstile();
         }
     });

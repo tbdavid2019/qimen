@@ -21,11 +21,118 @@
     const askFollowupBtn = document.getElementById('btnWellnessAskFollowup');
 
     let currentWellnessData = null;
+    let wellnessEpoch = 0;
+    let activeWellnessController = null;
+    let isWellnessFollowUpRunning = false;
     window.conversationHistory = [];
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[c]);
+
+    function appendWellnessBubble(role, text) {
+        const bubble = document.createElement('div');
+        bubble.className = `suite-message-bubble ${role}`;
+        if (role === 'assistant') {
+            bubble.innerHTML = `
+                <div style="font-weight:700; color:var(--suite-primary); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                    <i data-lucide="sparkles"></i> 養生顧問解讀
+                </div>
+                <div class="markdown-body" style="font-size: var(--type-reading); line-height: var(--leading-reading);">${
+                    text
+                        ? (window.MarkdownRenderer?.render ? window.MarkdownRenderer.render(text) : esc(text).replace(/\n/g, '<br>'))
+                        : '<span class="text-muted">養生顧問正在推演五運六氣與經絡氣血…</span>'
+                }</div>
+            `;
+        } else {
+            bubble.textContent = text;
+        }
+        followUpHistory.appendChild(bubble);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+        return bubble;
+    }
+
+    async function runWellnessLlmTurn({ q, token, birthDate = undefined, isInitial = false, epoch = wellnessEpoch }) {
+        if (!currentWellnessData) return false;
+        if (activeWellnessController) {
+            try { activeWellnessController.abort(); } catch (_) {}
+        }
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        activeWellnessController = controller;
+
+        const userBubble = appendWellnessBubble('user', q);
+        const assistantBubble = appendWellnessBubble('assistant', '');
+        const answerBodyEl = assistantBubble.querySelector('.markdown-body');
+        assistantBubble.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        const updater = window.LLMStreamClient.createThrottledUpdater((text) => {
+            if (epoch !== wellnessEpoch) return;
+            answerBodyEl.innerHTML = window.MarkdownRenderer?.render
+                ? window.MarkdownRenderer.render(text)
+                : esc(text).replace(/\n/g, '<br>');
+        });
+
+        try {
+            const data = await window.LLMStreamClient.postStream('/api/wellness/question', {
+                targetYear: currentWellnessData.year,
+                currentHour: currentWellnessData.meridianClock?.currentHour,
+                birthDate: currentWellnessData.birthYunqi?.birthDate || birthDate,
+                question: q,
+                conversationHistory: isInitial ? [] : (window.conversationHistory || []),
+                turnstileToken: token || undefined,
+                'cf-turnstile-response': token || undefined
+            }, {
+                signal: controller ? controller.signal : undefined,
+                onDelta: (_delta, accumulated) => updater.schedule(accumulated)
+            });
+
+            updater.cancel();
+            if (epoch !== wellnessEpoch) return false;
+
+            const finalAnalysis = data && (data.analysis || data.answer);
+            if (data && data.success && finalAnalysis) {
+                answerBodyEl.innerHTML = window.MarkdownRenderer?.render
+                    ? window.MarkdownRenderer.render(finalAnalysis)
+                    : esc(finalAnalysis).replace(/\n/g, '<br>');
+                window.conversationHistory = window.conversationHistory || [];
+                window.conversationHistory.push({ role: 'user', content: q });
+                window.conversationHistory.push({ role: 'assistant', content: finalAnalysis });
+                if (typeof window.publishSuiteEmailResult === 'function') {
+                    window.publishSuiteEmailResult('五運六氣養生', currentWellnessData, { supplement: finalAnalysis });
+                }
+                return true;
+            }
+            if (isInitial) {
+                answerBodyEl.innerHTML = `<span class="text-muted">⚠️ 即時解讀暫不可用：${esc((data && data.error) || '請稍後再試')}</span>`;
+            } else {
+                if (userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                if (assistantBubble.parentNode) assistantBubble.parentNode.removeChild(assistantBubble);
+                window.showToast?.('追問未能完成：' + ((data && data.error) || '請稍後再試'), 'error');
+            }
+            return false;
+        } catch (e) {
+            updater.cancel();
+            if (e?.name === 'AbortError' || epoch !== wellnessEpoch) {
+                if (userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                if (assistantBubble.parentNode) assistantBubble.parentNode.removeChild(assistantBubble);
+                return false;
+            }
+            if (isInitial) {
+                answerBodyEl.innerHTML = `<span class="text-muted">⚠️ 即時解讀暫不可用：${esc(e.message)}</span>`;
+            } else {
+                if (userBubble.parentNode) userBubble.parentNode.removeChild(userBubble);
+                if (assistantBubble.parentNode) assistantBubble.parentNode.removeChild(assistantBubble);
+                window.showToast?.('追問出錯：' + e.message, 'error');
+            }
+            return false;
+        } finally {
+            if (activeWellnessController === controller) {
+                activeWellnessController = null;
+            }
+        }
+    }
 
     // --- Cloudflare Turnstile Verification ---
     let suiteTurnstileWidgetId = null;
@@ -177,6 +284,13 @@
             return;
         }
 
+        const submittedQuestion = (document.getElementById('wellnessQuestionInput')?.value || '').trim();
+        const thisEpoch = ++wellnessEpoch;
+        if (activeWellnessController) {
+            try { activeWellnessController.abort(); } catch (_) {}
+            activeWellnessController = null;
+        }
+
         errorEl.style.display = 'none';
         resultContainer.style.display = 'none';
         followUpSection.style.display = 'none';
@@ -199,27 +313,28 @@
             if (!resp.ok || !data.success) {
                 throw new Error(data.error || '五運六氣推演失敗');
             }
+            if (thisEpoch !== wellnessEpoch) return;
 
-            currentWellnessData = data;
-            renderWellnessResult(data);
+            currentWellnessData = { ...data, _submittedBirthDate: birthDate };
+            renderWellnessResult(currentWellnessData);
 
             // 註冊至全域郵件發送器
             if (typeof window.publishSuiteEmailResult === 'function') {
-                window.publishSuiteEmailResult('五運六氣養生', data, data.summary || `五運六氣養生報告 · ${targetYear}年`);
+                window.publishSuiteEmailResult('五運六氣養生', currentWellnessData, data.summary || `五運六氣養生報告 · ${targetYear}年`);
             }
             if (typeof window !== 'undefined') {
-                window.lastSuiteResult = data;
+                window.lastSuiteResult = currentWellnessData;
             }
 
-            // 開啟追問區
+            // 開啟對話區並自動進行首輪流式養生解讀
             if (followUpSection) {
+                const initialQ = submittedQuestion
+                    || `請依據 ${targetYear} 年五運六氣與當前時辰子午流注，給我整體養生與調養指引`;
                 followUpSection.style.display = 'block';
                 followUpHistory.replaceChildren();
-                window.conversationHistory = [
-                    { role: 'user', content: `查詢年份：${targetYear}，查詢時辰：${currentHour}時，出生日期：${birthDate || '未填寫'}` },
-                    { role: 'assistant', content: data.summary || `完成推演：${targetYear}年歲運為【${data.suiYun}】，司天【${data.siTian}】，在泉【${data.zaiQuan}】。` }
-                ];
+                window.conversationHistory = [];
                 renderSuiteFollowUpTurnstile();
+                await runWellnessLlmTurn({ q: initialQ, token: sToken, birthDate, isInitial: true, epoch: thisEpoch });
             }
         } catch (err) {
             errorEl.innerHTML = `<i data-lucide="alert-circle" style="width: 16px; height: 16px; vertical-align: -2px;"></i> 推演失敗：${esc(err.message)}`;
@@ -424,8 +539,17 @@
         resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    followUpInput?.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (askFollowupBtn && !askFollowupBtn.disabled) askFollowupBtn.click();
+        }
+    });
+
     // 追問處理
     askFollowupBtn?.addEventListener('click', async () => {
+        if (isWellnessFollowUpRunning) return;
         const q = (followUpInput?.value || '').trim();
         if (!q) return;
         if (!currentWellnessData) return;
@@ -441,56 +565,24 @@
             return;
         }
 
+        isWellnessFollowUpRunning = true;
+        followUpInput.value = '';
         askFollowupBtn.disabled = true;
         askFollowupBtn.textContent = '分析中…';
 
         try {
-            const resp = await fetch('/api/wellness/question', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    targetYear: currentWellnessData.year,
-                    currentHour: currentWellnessData.meridianClock?.currentHour,
-                    birthDate: currentWellnessData.birthYunqi?.birthDate || birthDateInput?.value,
-                    question: q,
-                    conversationHistory: window.conversationHistory || [],
-                    turnstileToken: fuToken || undefined,
-                    'cf-turnstile-response': fuToken || undefined
-                })
+            const ok = await runWellnessLlmTurn({
+                q,
+                token: fuToken,
+                birthDate: currentWellnessData._submittedBirthDate,
+                isInitial: false,
+                epoch: wellnessEpoch
             });
-            const data = await resp.json();
-            if (data.success && data.analysis) {
-                const answerHtml = window.MarkdownRenderer?.render
-                    ? window.MarkdownRenderer.render(data.analysis)
-                    : esc(data.analysis).replace(/\n/g, '<br>');
-
-                const turnDiv = document.createElement('div');
-                turnDiv.className = 'suite-conversation-turn';
-                turnDiv.style.marginBottom = '14px';
-                turnDiv.style.padding = '14px';
-                turnDiv.style.background = 'var(--suite-bg-card, rgba(255,255,255,0.03))';
-                turnDiv.style.borderRadius = '10px';
-                turnDiv.style.border = '1px solid var(--suite-border)';
-
-                turnDiv.innerHTML = `
-                    <div style="font-weight: 700; color: var(--suite-primary); margin-bottom: 6px;">問：${esc(q)}</div>
-                    <div class="markdown-body" style="font-size: var(--type-reading); line-height: var(--leading-reading);">${answerHtml}</div>
-                `;
-                followUpHistory.appendChild(turnDiv);
-                followUpInput.value = '';
-
-                window.conversationHistory.push({ role: 'user', content: q });
-                window.conversationHistory.push({ role: 'assistant', content: data.analysis });
-
-                if (typeof window.publishSuiteEmailResult === 'function') {
-                    window.publishSuiteEmailResult('五運六氣養生', currentWellnessData, { supplement: data.analysis });
-                }
-            } else {
-                window.showToast?.('追問未能完成：' + (data.error || '請稍後再試'), 'error');
+            if (!ok && followUpInput && !followUpInput.value) {
+                followUpInput.value = q;
             }
-        } catch (e) {
-            window.showToast?.('追問出錯：' + e.message, 'error');
         } finally {
+            isWellnessFollowUpRunning = false;
             askFollowupBtn.disabled = false;
             askFollowupBtn.innerHTML = '<i data-lucide="send"></i> 送出提問 ➔';
             if (window.turnstile && suiteFollowUpWidgetId !== null) {

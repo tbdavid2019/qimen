@@ -4,6 +4,9 @@
 
   let mode = 'verify';
   let lastRequest = {};
+  let nameEpoch = 0;
+  let activeNameController = null;
+  let isNameQuestionRunning = false;
   let turnstileConfig = null;
   let turnstileWidgetId = null;
   let turnstileToken = '';
@@ -357,6 +360,11 @@
       }
 
       status.textContent = `正在以「${character}」字起卦並推演象數義理…`;
+      nameEpoch++;
+      if (activeNameController) {
+        try { activeNameController.abort(); } catch (_) {}
+        activeNameController = null;
+      }
       results.replaceChildren();
       window.conversationHistory = [];
       byId('nameQuestionAnswer').replaceChildren();
@@ -421,6 +429,11 @@
     }
 
     status.textContent = '正在整理姓名與生辰資料…';
+    nameEpoch++;
+    if (activeNameController) {
+      try { activeNameController.abort(); } catch (_) {}
+      activeNameController = null;
+    }
     results.replaceChildren();
     window.conversationHistory = [];
     byId('nameQuestionAnswer').replaceChildren();
@@ -469,10 +482,9 @@
           ? window.MarkdownRenderer.render(a.content)
           : esc(a?.content || '已完成確定性姓名分析。');
         convHtml += `
-          <div class="name-conversation-turn" style="margin-bottom: 16px; padding: 14px; background: var(--suite-card-bg, rgba(255,255,255,0.85)); border-radius: 12px; border: 1.5px solid var(--suite-border, #e5e7eb);">
-            <div style="font-weight: 700; color: #b45309; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-              <span>問：${esc(u?.content || '')}</span>
-            </div>
+          <div class="suite-message-bubble user">${esc(u?.content || '')}</div>
+          <div class="suite-message-bubble assistant">
+            <div style="font-weight: 700; color: var(--suite-primary, #b45309); margin-bottom: 6px;">✦ 姓名解讀</div>
             <div class="markdown-body" style="font-size: 16px; line-height: 1.8;">${aHtml}</div>
           </div>
         `;
@@ -482,14 +494,20 @@
     if (statusHint) {
       convHtml += `<div class="name-question-status-note" style="margin: 8px 0; color: var(--suite-text-muted, #667085);">${esc(statusHint)}</div>`;
     }
-    if (history.length > 0) {
-      convHtml += '<div class="suite-followup-actions-bar" style="margin-top: 14px;"><button type="button" class="suite-btn-email-inline js-open-result-email">✉️ 寄送完整報告與問答至信箱 ➔</button></div>';
-    }
     answer.innerHTML = convHtml;
   }
 
+  byId('nameQuestion')?.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      byId('nameQuestionForm')?.requestSubmit?.();
+    }
+  });
+
   byId('nameQuestionForm').addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (isNameQuestionRunning) return;
     const question = byId('nameQuestion').value.trim();
     if (!question) { renderNameConversation('請先寫下想了解的問題。'); return; }
     if (turnstileConfig?.enabled && !turnstileToken) {
@@ -497,17 +515,48 @@
       return;
     }
     const button = byId('nameQuestionForm').querySelector('button[type="submit"]');
+    isNameQuestionRunning = true;
     button.disabled = true;
-    renderNameConversation('正在整理補充解讀…');
+    byId('nameQuestion').value = '';
+    const thisEpoch = nameEpoch;
+    if (activeNameController) {
+      try { activeNameController.abort(); } catch (_) {}
+    }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    activeNameController = controller;
+    const answerEl = byId('nameQuestionAnswer');
+    const updater = window.LLMStreamClient.createThrottledUpdater((text) => {
+      if (thisEpoch !== nameEpoch) return;
+      const rendered = window.MarkdownRenderer?.render
+        ? window.MarkdownRenderer.render(text)
+        : esc(text).replace(/\n/g, '<br>');
+      renderNameConversation();
+      const streamTurn = document.createElement('div');
+      streamTurn.innerHTML = `
+        <div class="suite-message-bubble user">${esc(question)}</div>
+        <div class="suite-message-bubble assistant">
+          <div style="font-weight: 700; color: var(--suite-primary, #b45309); margin-bottom: 6px;">✦ 姓名解讀中…</div>
+          <div class="markdown-body" style="font-size: 16px; line-height: 1.8;">${rendered}</div>
+        </div>
+      `;
+      answerEl.appendChild(streamTurn);
+    });
     try {
-      const response = await fetch('/api/name-analysis-question', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...lastRequest, question, conversationHistory: window.conversationHistory || [], turnstileToken, 'cf-turnstile-response': turnstileToken })
+      renderNameConversation('正在整理補充解讀…');
+      const data = await window.LLMStreamClient.postStream('/api/name-analysis-question', {
+        ...lastRequest,
+        question,
+        conversationHistory: window.conversationHistory || [],
+        turnstileToken,
+        'cf-turnstile-response': turnstileToken
+      }, {
+        signal: controller ? controller.signal : undefined,
+        onDelta: (_delta, accumulated) => updater.schedule(accumulated)
       });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || '補充解讀失敗');
-      
+      updater.cancel();
+      if (thisEpoch !== nameEpoch) return;
+      if (!data || !data.success) throw new Error((data && data.error) || '補充解讀失敗');
+
       if (!Array.isArray(window.conversationHistory)) {
         window.conversationHistory = [];
       }
@@ -515,14 +564,22 @@
       window.conversationHistory.push({ role: 'assistant', content: data.analysis });
 
       renderNameConversation();
-      byId('nameQuestion').value = '';
     } catch (error) {
+      updater.cancel();
+      if (error?.name === 'AbortError' || thisEpoch !== nameEpoch) return;
+      if (byId('nameQuestion') && !byId('nameQuestion').value) {
+        byId('nameQuestion').value = question;
+      }
       renderNameConversation(error.message);
     } finally {
+      if (activeNameController === controller) {
+        activeNameController = null;
+      }
       if (window.turnstile && turnstileWidgetId !== null) {
         try { window.turnstile.reset(turnstileWidgetId); } catch (error) {}
       }
       turnstileToken = '';
+      isNameQuestionRunning = false;
       button.disabled = false;
     }
   });

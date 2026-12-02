@@ -341,6 +341,19 @@ function bindMeihuaEvents() {
         });
     }
 
+    var meihuaEpoch = 0;
+    var activeMeihuaController = null;
+    var isMeihuaAsking = false;
+
+    function abortMeihuaStreamForNewReading() {
+        meihuaEpoch++;
+        if (activeMeihuaController) {
+            try { activeMeihuaController.abort(); } catch (_) {}
+            activeMeihuaController = null;
+        }
+        isMeihuaAsking = false;
+    }
+
     async function requestQiguaData() {
         var modeRadio = document.querySelector('input[name="timeMode"]:checked');
         var mode = modeRadio ? modeRadio.value : 'current';
@@ -378,6 +391,7 @@ function bindMeihuaEvents() {
             throw new Error(result.error || '未知錯誤');
         }
 
+        abortMeihuaStreamForNewReading();
         window.meihuaConversationHistory = [];
         window.conversationHistory = [];
         renderMeihuaConversation();
@@ -416,6 +430,7 @@ function bindMeihuaEvents() {
             throw new Error(result.error || '未知錯誤');
         }
 
+        abortMeihuaStreamForNewReading();
         window.meihuaConversationHistory = [];
         window.conversationHistory = [];
         renderMeihuaConversation();
@@ -444,6 +459,8 @@ function bindMeihuaEvents() {
             throw new Error(result.error || '未知錯誤');
         }
 
+        abortMeihuaStreamForNewReading();
+
         window.meihuaConversationHistory = [];
         window.conversationHistory = [];
         renderMeihuaConversation();
@@ -459,6 +476,24 @@ function bindMeihuaEvents() {
         });
     });
 
+    function maybeAutoInterpretAfterQigua() {
+        var resultEl = document.getElementById('meihuaResult');
+        var qInput = document.getElementById('meihuaQuestion');
+        var container = document.getElementById('meihua-turnstile');
+        var mToken = currentMeihuaTurnstileToken;
+        if (!mToken && window.turnstile && meihuaTurnstileWidgetId !== null) {
+            try { mToken = window.turnstile.getResponse(meihuaTurnstileWidgetId); } catch (e) {}
+        }
+        var turnstileReady = !(container && container.getAttribute('data-sitekey')) || Boolean(mToken);
+        if (window.enableLLM && qInput && qInput.value.trim() && turnstileReady && askBtn) {
+            askBtn.click();
+            return;
+        }
+        if (resultEl) {
+            resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
     var qiguaBtn = document.getElementById('qiguaBtn');
     if (qiguaBtn) {
         qiguaBtn.addEventListener('click', async function() {
@@ -468,6 +503,7 @@ function bindMeihuaEvents() {
             try {
                 await requestQiguaData();
                 showToast('起卦成功！五卦全息推演已完成。', 'success');
+                maybeAutoInterpretAfterQigua();
             } catch (error) {
                 showToast(`起卦失敗: ${error.message}`, 'error');
             } finally {
@@ -502,6 +538,7 @@ function bindMeihuaEvents() {
             try {
                 await requestNumberQiguaData();
                 showToast('起卦成功！五卦全息推演已完成。', 'success');
+                maybeAutoInterpretAfterQigua();
             } catch (error) {
                 showToast(`起卦失敗: ${error.message}`, 'error');
             } finally {
@@ -523,6 +560,7 @@ function bindMeihuaEvents() {
             try {
                 await requestTextQiguaData();
                 showToast('起卦成功！五卦全息推演已完成。', 'success');
+                maybeAutoInterpretAfterQigua();
             } catch (error) {
                 showToast(`起卦失敗: ${error.message}`, 'error');
             } finally {
@@ -531,6 +569,17 @@ function bindMeihuaEvents() {
                 if (window.lucide && typeof window.lucide.createIcons === 'function') {
                     window.lucide.createIcons();
                 }
+            }
+        });
+    }
+
+    var meihuaQuestionInput = document.getElementById('meihuaQuestion');
+    if (meihuaQuestionInput) {
+        meihuaQuestionInput.addEventListener('keydown', function(e) {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (askBtn && !askBtn.disabled) askBtn.click();
             }
         });
     }
@@ -624,6 +673,7 @@ function bindMeihuaEvents() {
 
     if (askBtn) {
         askBtn.addEventListener('click', async function() {
+            if (isMeihuaAsking) return;
             if (!window.enableLLM) {
                 showToast('解讀功能尚未開放，請先完成服務設定', 'warning');
                 return;
@@ -663,28 +713,65 @@ function bindMeihuaEvents() {
                 return;
             }
 
+            var thisEpoch = meihuaEpoch;
+            if (activeMeihuaController) {
+                try { activeMeihuaController.abort(); } catch (_) {}
+            }
+            var controller = typeof AbortController === 'function' ? new AbortController() : null;
+            activeMeihuaController = controller;
+            isMeihuaAsking = true;
             askBtn.disabled = true;
             askBtn.textContent = '分析中...';
             document.getElementById('meihuaClear').disabled = true;
 
-            try {
-                var response = await fetch('/api/meihua/llm-analysis', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        meihuaData: window.currentMeihuaData,
-                        qiguaInput: window.currentMeihuaInput || null,
-                        userQuestion: question,
-                        conversationHistory: window.meihuaConversationHistory || [],
-                        purpose: '綜合',
-                        lang: 'zh-tw',
-                        'cf-turnstile-response': mToken || undefined,
-                        turnstileToken: mToken || undefined
-                    })
-                });
+            var convEl = document.getElementById('meihuaConversation');
+            var streamUserEl = null;
+            var streamAssistantEl = null;
+            var streamAnswerBody = null;
+            if (convEl) {
+                convEl.style.display = 'block';
+                streamUserEl = document.createElement('div');
+                streamUserEl.className = 'conversation-msg user-msg';
+                streamUserEl.style.cssText = 'margin-bottom: 16px; text-align: right;';
+                streamUserEl.innerHTML = `<div class="conversation-user-wrap"><div class="conversation-msg-label">您問道</div><div class="conversation-bubble user-bubble conversation-user-bubble">${MarkdownRenderer.escapeHtml(question)}</div></div>`;
+                streamAssistantEl = document.createElement('div');
+                streamAssistantEl.className = 'conversation-msg assistant-msg';
+                streamAssistantEl.style.cssText = 'margin-bottom: 20px;';
+                streamAssistantEl.innerHTML = `<div class="conversation-msg-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><span class="conversation-result-label" style="font-weight:700; color:#e11d48;"><i data-lucide="sparkles"></i> 🌸 梅花解卦中…</span></div><div class="conversation-bubble assistant-bubble markdown-body conversation-answer"><span class="text-muted">宗師正在推演體用生剋…</span></div>`;
+                streamAnswerBody = streamAssistantEl.querySelector('.conversation-answer');
+                convEl.appendChild(streamUserEl);
+                convEl.appendChild(streamAssistantEl);
+                convEl.scrollTop = convEl.scrollHeight;
+            }
 
-                var result = await response.json();
-                if (result.success) {
+            var updater = window.LLMStreamClient.createThrottledUpdater(function(text) {
+                if (thisEpoch !== meihuaEpoch) return;
+                if (streamAnswerBody) {
+                    streamAnswerBody.innerHTML = MarkdownRenderer.render(text);
+                    if (convEl) convEl.scrollTop = convEl.scrollHeight;
+                }
+            });
+
+            try {
+                var result = await window.LLMStreamClient.postStream('/api/meihua/llm-analysis', {
+                    meihuaData: window.currentMeihuaData,
+                    qiguaInput: window.currentMeihuaInput || null,
+                    userQuestion: question,
+                    conversationHistory: window.meihuaConversationHistory || [],
+                    purpose: '綜合',
+                    lang: 'zh-tw',
+                    'cf-turnstile-response': mToken || undefined,
+                    turnstileToken: mToken || undefined
+                }, {
+                    signal: controller ? controller.signal : undefined,
+                    onDelta: function(_delta, accumulated) {
+                        updater.schedule(accumulated);
+                    }
+                });
+                updater.cancel();
+                if (thisEpoch !== meihuaEpoch) return;
+
+                if (result && result.success && result.analysis) {
                     if (!Array.isArray(window.meihuaConversationHistory)) {
                         window.meihuaConversationHistory = [];
                     }
@@ -695,11 +782,19 @@ function bindMeihuaEvents() {
                     questionInput.value = '';
                     showToast('宗師解卦完成！', 'success');
                 } else {
-                    showToast(`解讀失敗: ${result.error || result.message || '未知錯誤'}`, 'error');
+                    if (streamUserEl && streamUserEl.parentNode) streamUserEl.parentNode.removeChild(streamUserEl);
+                    if (streamAssistantEl && streamAssistantEl.parentNode) streamAssistantEl.parentNode.removeChild(streamAssistantEl);
+                    showToast(`解讀失敗: ${(result && (result.error || result.message)) || '未知錯誤'}`, 'error');
                 }
             } catch (error) {
-                showToast(`解讀失敗: ${error.message}`, 'error');
+                updater.cancel();
+                renderMeihuaConversation();
+                if (error?.name !== 'AbortError' && thisEpoch === meihuaEpoch) {
+                    showToast(`解讀失敗: ${error.message}`, 'error');
+                }
             } finally {
+                if (activeMeihuaController === controller) activeMeihuaController = null;
+                isMeihuaAsking = false;
                 resetMeihuaTurnstile();
                 askBtn.disabled = false;
                 askBtn.innerHTML = '<i data-lucide="sparkles"></i> 🌸 梅花解卦 ➔';

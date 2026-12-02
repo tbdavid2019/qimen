@@ -343,78 +343,8 @@
                 </div>
             </div>
 
-            <!-- 高頻問事用神膠囊快速點選 -->
-            <div class="form-group mb-3">
-                <label class="suite-form-label" style="margin-bottom: 8px;">
-                    <i data-lucide="target"></i> 選擇您關切的占問焦點（點擊快速帶入用神與提問）：
-                </label>
-                <div class="qimen-purpose-pills">
-                    <button type="button" class="qimen-pill active" data-purpose="綜合" data-prompt="請綜合解析當前盤面，我的今日整體運勢與關鍵提醒為何？">🌐 綜合運勢</button>
-                    <button type="button" class="qimen-pill" data-purpose="事業" data-prompt="近期工作事業發展、升遷或轉職時機如何？應如何把握貴人？">💼 工作事業</button>
-                    <button type="button" class="qimen-pill" data-purpose="求財" data-prompt="眼前這筆投資或財務決策是否合適？能否獲利？要注意哪些風險？">💰 求財投資</button>
-                    <button type="button" class="qimen-pill" data-purpose="感情" data-prompt="我和對方的感情發展趨勢如何？雙方相處有何關鍵提醒？">❤️ 感情婚姻</button>
-                    <button type="button" class="qimen-pill" data-purpose="考試" data-prompt="這次考試、證照或進修考核是否能順利通過？">📚 考試學業</button>
-                    <button type="button" class="qimen-pill" data-purpose="健康" data-prompt="近期身心狀態與健康運勢如何？需要注意哪些病灶或保養？">🏥 疾病健康</button>
-                    <button type="button" class="qimen-pill" data-purpose="出行" data-prompt="外出或差旅往哪個方位最有利？出行需要注意什麼？">🚗 出行吉方</button>
-                    <button type="button" class="qimen-pill" data-purpose="官司" data-prompt="訴訟合約或談判爭議的進展如何？對我方是否有利？">⚖️ 官司合約</button>
-                </div>
-            </div>
-
-            <!-- 問答表單 (保留完整 WebMCP 宣告與 Turnstile 驗證) -->
-            <form id="qimenQuestionForm" toolname="qimen_question" tooldescription="針對目前奇門盤面提出具體問題並取得解讀" toolautosubmit onsubmit="return false;">
-                <div class="form-group qimen-purpose-row">
-                    <label class="suite-form-label" for="qimenPurpose">用神類別：</label>
-                    <select class="form-control suite-input qimen-purpose-select" id="qimenPurpose" name="purpose" toolparamdescription="占問事項類別，決定主用神方向">
-                        <option value="綜合" selected>🌐 綜合運勢（全盤統攬）</option>
-                        <option value="求財">💰 求財投資（主用神：生門 / 戊）</option>
-                        <option value="事業">💼 工作事業（主用神：開門 / 值符）</option>
-                        <option value="感情">❤️ 感情婚姻（主用神：六合 / 乙庚）</option>
-                        <option value="考試">📚 考試升學（主用神：景門 / 天輔）</option>
-                        <option value="健康">🏥 疾病健康（主用神：天芮 / 死門）</option>
-                        <option value="出行">🚗 出行方位（主用神：目標方位宮）</option>
-                        <option value="官司">⚖️ 官司合約（主用神：驚門 / 開門）</option>
-                    </select>
-                    <span id="yongshenTip" class="label label-primary qimen-meta-badge qimen-purpose-badge">
-                        🎯 主用神：值符 / 日干
-                    </span>
-                </div>
-
-                <div class="form-group mb-3">
-                    <label class="suite-form-label" for="userQuestion"><i data-lucide="help-circle"></i> 輸入您的具體狀況或想請教的問題：</label>
-                    <div class="input-group suite-question-input-group">
-                        <input type="text" class="form-control suite-input" id="userQuestion" name="question"
-                               toolparamdescription="您想詢問的具體問題或狀況（例如：今天適合投資嗎？感情運勢如何？）"
-                               placeholder="例如：今天適合投資嗎？感情運勢如何？換工作的時機好嗎？">
-                        <span class="input-group-btn">
-                            <button class="btn suite-btn-primary" type="submit" id="askLLMQuestion">
-                                <i data-lucide="sparkles"></i> 立即詢問 ➔
-                            </button>
-                            <button class="btn suite-btn-secondary" type="button" id="emailConversation" style="display: none;" title="寄送對話紀錄到 Email">
-                                <i data-lucide="mail"></i>
-                            </button>
-                            <button class="btn suite-btn-secondary" type="button" id="clearConversation" style="display: none;" title="清除對話，開始新問題">
-                                <i data-lucide="trash-2"></i>
-                            </button>
-                        </span>
-                    </div>
-                </div>
-
-                <div id="questionTurnstileWrapper" style="margin-top: 10px; margin-bottom: 12px;">
-                    <%- include('partials/turnstile-widget.html', { widgetId: 'question-turnstile', action: 'llm_analysis', explicit: true }) %>
-                </div>
-            </form>
-
-            <!-- 對話歷史區 (動態展開) -->
-            <div id="conversationHistory" class="conversation-history" style="display: none; max-height: 440px; overflow-y: auto; margin-top: 16px; margin-bottom: 16px; padding: 16px; background: rgba(0, 0, 0, 0.02); border-radius: 12px; border: 1px solid var(--claude-border, #E8E0D6);"></div>
-
-            <div id="llmQuestionResponse" class="well" style="display: none; margin-top: 15px; border-radius: 10px;">
-                <div class="response-content"></div>
-                <div class="text-muted response-time qimen-meta" style="margin-top: 10px;"></div>
-            </div>
-
-            <!-- 全盤解讀快速通道 -->
-            <hr style="margin: 20px 0 16px; border: 0; border-top: 1px dashed var(--claude-border, #E8E0D6);">
-            <div class="qimen-full-overview-bar">
+            <!-- 全盤解讀快速通道（上方快捷觸發，結果與對話一律呈現在輸入框上方） -->
+            <div class="qimen-full-overview-bar" style="margin-bottom: 16px;">
                 <div class="qimen-full-overview-text">
                     <strong class="qimen-full-overview-title"><i data-lucide="compass"></i> 想看當前時間點的整體盤局總評？</strong>
                     <p class="text-muted qimen-full-overview-desc">綜合值符值使、九星八門與天干克應，生成全局運勢與行動決策指引</p>
@@ -440,7 +370,7 @@
             </div>
 
             <!-- 全盤解讀結果 -->
-            <div id="llmResultPanel" style="display: none; margin-top: 20px; padding-top: 16px; border-top: 1.5px solid var(--claude-border, #eee);">
+            <div id="llmResultPanel" style="display: none; margin-top: 16px; margin-bottom: 18px; padding-top: 16px; border-top: 1.5px solid var(--claude-border, #eee);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--claude-border, #eee); flex-wrap: wrap; gap: 8px;">
                     <div id="llmTimestamp" class="text-muted qimen-meta"></div>
                     <div style="display:inline-flex;gap:8px;">
@@ -471,8 +401,16 @@
                 </div>
             </div>
 
+            <!-- 對話歷史區 (Output 在上) -->
+            <div id="conversationHistory" class="conversation-history suite-conversation-stream" style="display: none; max-height: 440px; overflow-y: auto; margin-top: 12px; margin-bottom: 16px; padding: 16px; background: rgba(0, 0, 0, 0.02); border-radius: 12px; border: 1px solid var(--claude-border, #E8E0D6);"></div>
+
+            <div id="llmQuestionResponse" class="well" style="display: none; margin-top: 12px; margin-bottom: 16px; border-radius: 10px;">
+                <div class="response-content"></div>
+                <div class="text-muted response-time qimen-meta" style="margin-top: 10px;"></div>
+            </div>
+
             <!-- 錯誤狀態 -->
-            <div id="llmErrorPanel" style="display: none; margin-top: 16px;">
+            <div id="llmErrorPanel" style="display: none; margin-top: 12px; margin-bottom: 16px;">
                 <div class="alert alert-warning">
                     <strong>抱歉！</strong> 解盤服務暫時不可用，請稍後再試。
                 </div>
@@ -483,6 +421,69 @@
                     </button>
                 </div>
             </div>
+
+            <hr style="margin: 16px 0; border: 0; border-top: 1px dashed var(--claude-border, #E8E0D6);">
+
+            <!-- 高頻問事用神膠囊快速點選 -->
+            <div class="form-group mb-3">
+                <label class="suite-form-label" style="margin-bottom: 8px;">
+                    <i data-lucide="target"></i> 選擇您關切的占問焦點（點擊快速帶入用神與提問）：
+                </label>
+                <div class="qimen-purpose-pills">
+                    <button type="button" class="qimen-pill active" data-purpose="綜合" data-prompt="請綜合解析當前盤面，我的今日整體運勢與關鍵提醒為何？">🌐 綜合運勢</button>
+                    <button type="button" class="qimen-pill" data-purpose="事業" data-prompt="近期工作事業發展、升遷或轉職時機如何？應如何把握貴人？">💼 工作事業</button>
+                    <button type="button" class="qimen-pill" data-purpose="求財" data-prompt="眼前這筆投資或財務決策是否合適？能否獲利？要注意哪些風險？">💰 求財投資</button>
+                    <button type="button" class="qimen-pill" data-purpose="感情" data-prompt="我和對方的感情發展趨勢如何？雙方相處有何關鍵提醒？">❤️ 感情婚姻</button>
+                    <button type="button" class="qimen-pill" data-purpose="考試" data-prompt="這次考試、證照或進修考核是否能順利通過？">📚 考試學業</button>
+                    <button type="button" class="qimen-pill" data-purpose="健康" data-prompt="近期身心狀態與健康運勢如何？需要注意哪些病灶或保養？">🏥 疾病健康</button>
+                    <button type="button" class="qimen-pill" data-purpose="出行" data-prompt="外出或差旅往哪個方位最有利？出行需要注意什麼？">🚗 出行吉方</button>
+                    <button type="button" class="qimen-pill" data-purpose="官司" data-prompt="訴訟合約或談判爭議的進展如何？對我方是否有利？">⚖️ 官司合約</button>
+                </div>
+            </div>
+
+            <!-- 問答表單 (統一固定於對話流下方，保留完整 WebMCP 宣告與 Turnstile 驗證) -->
+            <form id="qimenQuestionForm" toolname="qimen_question" tooldescription="針對目前奇門盤面提出具體問題並取得解讀" toolautosubmit onsubmit="return false;">
+                <div class="form-group qimen-purpose-row">
+                    <label class="suite-form-label" for="qimenPurpose">用神類別：</label>
+                    <select class="form-control suite-input qimen-purpose-select" id="qimenPurpose" name="purpose" toolparamdescription="占問事項類別，決定主用神方向">
+                        <option value="綜合" selected>🌐 綜合運勢（全盤統攬）</option>
+                        <option value="求財">💰 求財投資（主用神：生門 / 戊）</option>
+                        <option value="事業">💼 工作事業（主用神：開門 / 值符）</option>
+                        <option value="感情">❤️ 感情婚姻（主用神：六合 / 乙庚）</option>
+                        <option value="考試">📚 考試升學（主用神：景門 / 天輔）</option>
+                        <option value="健康">🏥 疾病健康（主用神：天芮 / 死門）</option>
+                        <option value="出行">🚗 出行方位（主用神：目標方位宮）</option>
+                        <option value="官司">⚖️ 官司合約（主用神：驚門 / 開門）</option>
+                    </select>
+                    <span id="yongshenTip" class="label label-primary qimen-meta-badge qimen-purpose-badge">
+                        🎯 主用神：值符 / 日干
+                    </span>
+                </div>
+
+                <div id="questionTurnstileWrapper" style="margin-top: 10px; margin-bottom: 12px;">
+                    <%- include('partials/turnstile-widget.html', { widgetId: 'question-turnstile', action: 'llm_analysis', explicit: true }) %>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label class="suite-form-label" for="userQuestion"><i data-lucide="help-circle"></i> 輸入您的具體狀況或想請教的問題：</label>
+                    <div class="input-group suite-question-input-group">
+                        <input type="text" class="form-control suite-input" id="userQuestion" name="question"
+                               toolparamdescription="您想詢問的具體問題或狀況（例如：今天適合投資嗎？感情運勢如何？）"
+                               placeholder="例如：今天適合投資嗎？感情運勢如何？換工作的時機好嗎？">
+                        <span class="input-group-btn">
+                            <button class="btn suite-btn-primary" type="submit" id="askLLMQuestion">
+                                <i data-lucide="sparkles"></i> 立即詢問 ➔
+                            </button>
+                            <button class="btn suite-btn-secondary" type="button" id="emailConversation" style="display: none;" title="寄送對話紀錄到 Email">
+                                <i data-lucide="mail"></i>
+                            </button>
+                            <button class="btn suite-btn-secondary" type="button" id="clearConversation" style="display: none;" title="清除對話，開始新問題">
+                                <i data-lucide="trash-2"></i>
+                            </button>
+                        </span>
+                    </div>
+                </div>
+            </form>
         </div>
         <% } else { %>
         <div class="suite-card" style="padding: 20px; margin-bottom: 24px;">

@@ -131,13 +131,18 @@
                     </div>
                 </details>
 
+                <div class="suite-form-group" style="margin-top: 12px;">
+                    <label for="wellnessQuestionInput" class="suite-form-label">想諮詢的體質或養生問題（選填）</label>
+                    <input type="text" id="wellnessQuestionInput" name="question" class="form-control" placeholder="例如：近期容易疲勞或睡眠品質不佳，配合當令節氣與時辰應如何調養？" toolparamdescription="想請五運六氣中醫養生顧問諮詢的具體問題">
+                </div>
+
                 <div id="suiteTurnstileWrapper" style="margin-top: 14px; margin-bottom: 12px;">
-                    <%- include('partials/turnstile-widget.html', { widgetId: 'suite-turnstile', action: 'divination_analysis', explicit: true }) %>
+                    <%- include('partials/turnstile-widget.html', { widgetId: 'suite-turnstile', action: 'llm_analysis', explicit: true }) %>
                 </div>
 
                 <div class="suite-submit-container">
                     <button type="submit" id="btnSubmitWellness" class="btn suite-btn-primary btn-lg">
-                        <i data-lucide="sparkles"></i> 立即排算 ➔
+                        <i data-lucide="sparkles"></i> 立即排算並取得養生解讀 ➔
                     </button>
                 </div>
             </form>
@@ -154,23 +159,30 @@
             <!-- 養生分析展示區 -->
             <div id="wellnessResultContainer" style="display: none; margin-top: 24px;"></div>
 
-            <!-- AI 養生顧問追問對話區 -->
-            <section id="wellnessFollowUpSection" class="suite-card" style="display: none; margin-top: 20px; border-top: 2px solid var(--suite-primary);">
-                <h2 class="suite-section-title" style="margin-top: 0; display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="message-square"></i>
-                    <span>中醫養生顧問追問</span>
-                </h2>
-                <div id="wellnessFollowUpHistory" class="suite-conversation-list" style="margin-bottom: 14px;"></div>
-                <form id="wellnessFollowUpForm" onsubmit="return false;">
-                    <div class="form-group" style="margin-bottom: 10px;">
-                        <textarea id="wellnessFollowUpInput" class="form-control" rows="2" placeholder="針對體質或當令節氣提問…"></textarea>
-                    </div>
-                    <div id="suiteFollowUpTurnstileWrapper" style="margin-bottom: 10px;">
+            <!-- AI 養生顧問解讀與追問對話區（Output 在上，Input 固定在下方） -->
+            <section id="wellnessFollowUpSection" class="suite-ai-section" style="display: none; margin-top: 20px;">
+                <div class="suite-ai-header">
+                    <h2 class="suite-ai-title" style="display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <i data-lucide="sparkles"></i>
+                        <span>中醫養生顧問解讀與追問</span>
+                    </h2>
+                    <button type="button" class="suite-copy-btn js-open-result-email" title="將完整報告與問答寄至信箱">
+                        ✉️ 寄送至信箱
+                    </button>
+                </div>
+                <div id="wellnessFollowUpHistory" class="suite-conversation-stream" style="margin-bottom: 14px;"></div>
+                <form id="wellnessFollowUpForm" class="suite-followup-form" onsubmit="return false;">
+                    <div id="suiteFollowUpTurnstileWrapper" style="margin-bottom: 12px;">
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
                     </div>
-                    <button type="button" id="btnWellnessAskFollowup" class="btn suite-btn-primary">
-                        <i data-lucide="send"></i> 送出提問 ➔
-                    </button>
+                    <div class="input-group suite-question-input-group">
+                        <input type="text" id="wellnessFollowUpInput" class="form-control suite-input" placeholder="針對體質或當令節氣繼續提問（例如：適合泡什麼茶飲或按摩哪個穴位？）">
+                        <span class="input-group-btn">
+                            <button type="button" id="btnWellnessAskFollowup" class="btn suite-btn-primary">
+                                <i data-lucide="send"></i> 送出提問 ➔
+                            </button>
+                        </span>
+                    </div>
                 </form>
             </section>
         </section>
