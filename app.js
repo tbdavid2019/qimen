@@ -94,7 +94,7 @@ const llmService = new LLMAnalysisService({
         .filter(Boolean)
         .join(','),
     model: process.env.LLM_MODEL || 'group/talk',
-    baseURL: process.env.LLM_BASE_URL || 'https://llm.aiurl.tw/v1',
+    baseURL: process.env.LLM_BASE_URL || 'https://llm.glsoft.ai/v1',
     maxTokens: parseInt(process.env.LLM_MAX_TOKENS) || 9999,
     temperature: parseFloat(process.env.LLM_TEMPERATURE) || 0.7
 });

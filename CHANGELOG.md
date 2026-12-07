@@ -2,6 +2,11 @@
 
 所有本專案的重要更新都將記錄在此文件中。
 
+## [2026-12-07]
+
+- **更新預設 LLM Base URL 網域 (`llm.aiurl.tw` → `llm.glsoft.ai`)**：
+  - 將 [app.js](app.js)、[lib/llm-analysis.js](lib/llm-analysis.js)（`openai` / `custom` 預設與 fallback 端點）、[.env.example](.env.example) 及 [README.md](README.md) 中的預設 LLM 端點由 `https://llm.aiurl.tw/v1` 更新為 `https://llm.glsoft.ai/v1`。
+
 ## [2026-12-02]
 
 - **全站 LLM 解盤全面升級為即時流式輸出 (SSE Streaming)**：
