@@ -4,6 +4,8 @@
 
 ## [2026-12-13]
 
+- **補齊奇門遁甲 LLM 解盤提示詞之天盤干、地盤干、空亡與驛馬星完整欄位 ([lib/llm-analysis.js](lib/llm-analysis.js))**：
+  - `formatQimenForLLM` 與 `formatJiuGongForLLM` 原僅傳遞單層 `sanQiLiuYi` 且漏傳 `tianPan`、`diPan`、`kongWangZhi`/`kongWangGong` 與時支驛馬星，導致網頁版 LLM 無法獨立核對天地盤十干克應與空亡馬星；現已完整注入各宮天盤干、地盤干、空亡標記、馬星落宮與格局干支對照。
 - **梅花易數時間起卦升級為正統邵雍年支序數並修復 MCP 測試攔截干擾 ([lib/meihua.js](lib/meihua.js)、[test/meihua.test.js](test/meihua.test.js)、[test/mcp.test.js](test/mcp.test.js))**：
   - `qiguaByTime` 改依正統《梅花易數》地支序數（子1、丑2、…、亥12）計算年數（不再將西元年數字逐位相加），與站內六爻時間起卦口徑完全對齊；同時保留 `calculations.yearSum` 與新增 `calculations.yearBranchNum` 欄位。
   - 修復 [test/mcp.test.js](test/mcp.test.js) 在本機 `.env` 啟用 Discord Webhook 時 `axios.post` 連同錄到 Webhook 請求導致次數斷言誤報之問題。
