@@ -1886,6 +1886,8 @@
     function buildPayload() {
         const question = val('question');
         if (page === 'ziwei') {
+            const lngRaw = val('longitude');
+            const latRaw = val('latitude');
             return {
                 mode: val('mode') || 'chart',
                 name: val('name'),
@@ -1895,6 +1897,10 @@
                 shichen: val('shichen') || '午',
                 sex: val('sex') || '男',
                 leap: val('leap') === 'true' || val('leap') === true,
+                place: val('place') || undefined,
+                ...(lngRaw !== '' ? { longitude: Number(lngRaw) } : {}),
+                ...(latRaw !== '' ? { latitude: Number(latRaw) } : {}),
+                ...(val('isDST') === true ? { isDST: true } : {}),
                 question
             };
         }
@@ -1918,6 +1924,8 @@
             };
         }
         if (page === 'bazi2') {
+            const lngRaw = val('longitude');
+            const latRaw = val('latitude');
             return {
                 mode: document.getElementById('baziMode')?.value || val('mode') || 'ziping',
                 name: val('name'),
@@ -1928,6 +1936,9 @@
                 time: val('time') || '12:00',
                 sex: val('sex') || '男',
                 place: val('place'),
+                ...(lngRaw !== '' ? { longitude: Number(lngRaw) } : {}),
+                ...(latRaw !== '' ? { latitude: Number(latRaw) } : {}),
+                ...(val('isDST') === true ? { isDST: true } : {}),
                 question
             };
         }

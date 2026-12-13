@@ -1,0 +1,46 @@
+<div class="location-map-picker js-location-map-picker" data-prefix="<%= prefix %>" data-date-input="<%= dateInputId %>" data-time-input="<%= timeInputId %>">
+    <div class="map-picker-header">
+        <div>
+            <strong class="map-picker-title">🌍 全球出生地圖選點 · 真太陽時精準校正</strong>
+            <span class="map-picker-badge">免費開源 OSM</span>
+            <p class="map-picker-sub">支援海外城市、南半球與任意經緯度；點選地圖自動帶入座標並即時試算真太陽時。</p>
+        </div>
+        <div class="map-picker-actions">
+            <button type="button" class="map-picker-btn map-picker-btn-primary js-map-toggle-btn" aria-expanded="false" aria-controls="<%= prefix %>MapPanel">🗺️ 開啟世界地圖選點</button>
+            <button type="button" class="map-picker-btn js-map-locate-btn">📍 定位目前位置</button>
+            <button type="button" class="map-picker-btn js-map-clear-btn">清除座標</button>
+        </div>
+    </div>
+
+    <div class="map-quick-cities js-map-quick-cities" aria-label="熱門海外與南半球城市快選"></div>
+
+    <div id="<%= prefix %>MapPanel" class="map-picker-panel js-map-panel" hidden>
+        <div class="map-search-row">
+            <label class="visually-hidden" for="<%= prefix %>MapSearch">搜尋全球城市或地址</label>
+            <input type="search" id="<%= prefix %>MapSearch" class="form-control js-map-search-input" placeholder="輸入全球城市或地址（如：Sydney、Auckland、Toronto、巴黎、高雄）" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+            <button type="button" class="map-picker-btn map-picker-btn-primary js-map-search-btn">🔍 搜尋定位</button>
+        </div>
+        <div class="map-search-results js-map-search-results" role="region" aria-live="polite" hidden></div>
+        <div class="map-canvas js-map-canvas" role="application" aria-label="全球出生地點 OpenStreetMap 互動地圖"></div>
+        <p class="map-canvas-hint">💡 直接點擊地圖任意處（或拖曳藍點標記）即可鎖定精確經緯度。</p>
+    </div>
+
+    <div class="map-coord-row">
+        <div class="suite-form-group">
+            <label for="<%= prefix %>Longitude">經度 Longitude（東經正／西經負）</label>
+            <input type="number" step="0.0001" min="-180" max="180" class="form-control" id="<%= prefix %>Longitude" name="longitude" placeholder="例：121.5654 或 -74.0060" inputmode="decimal">
+        </div>
+        <div class="suite-form-group">
+            <label for="<%= prefix %>Latitude">緯度 Latitude（北緯正／南緯負）</label>
+            <input type="number" step="0.0001" min="-90" max="90" class="form-control" id="<%= prefix %>Latitude" name="latitude" placeholder="例：25.0330 或 -33.8688" inputmode="decimal">
+        </div>
+    </div>
+
+    <div class="map-dst-row">
+        <input type="checkbox" id="<%= prefix %>IsDST" name="isDST" value="true">
+        <label for="<%= prefix %>IsDST">出生時當地正處於「夏令時間（日光節約時間 DST）」，排盤自動回調 1 小時</label>
+    </div>
+
+    <div class="map-solar-preview js-map-solar-preview" role="status" aria-live="polite" hidden></div>
+    <div class="map-hemisphere-note js-map-hemisphere-note" role="status" aria-live="polite" hidden></div>
+</div>

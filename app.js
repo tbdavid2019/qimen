@@ -688,6 +688,7 @@ app.get('/api/solar-time', (req, res) => {
             longitude: payload.longitude,
             latitude: payload.latitude,
             stdMeridian: payload.stdMeridian,
+            isDST: payload.isDST,
             ziMode: payload.ziMode || 'early_late'
         });
         res.json({ success: true, result });

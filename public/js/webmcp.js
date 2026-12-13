@@ -1628,6 +1628,9 @@
 				name: { type: "string", description: "姓名（可選）" },
 				formerName: { type: "string", description: "曾用名（可選）" },
 				place: { type: "string", description: "出生地（可選）" },
+				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180，東經正／西經負）" },
+				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90，北緯正／南緯負）" },
+				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間（自動回調 1 小時）" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 				conversationHistory: { type: "array", description: "可選的續問對話歷史" }
 			},
@@ -1646,6 +1649,9 @@
 				leap: { type: "boolean", description: "農曆是否閏月" },
 				name: { type: "string", description: "姓名（可選）" },
 				place: { type: "string", description: "出生地（可選，如首爾、台北、香港）" },
+				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
+				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 				mode: { type: "string", enum: ["saju"], description: "固定為 saju 模式" }
 			},

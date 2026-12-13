@@ -180,7 +180,7 @@
                 </div>
 
                 <details class="suite-details">
-                    <summary>⚙️ 進階選填資訊（曆法／姓名／出生地）</summary>
+                    <summary>⚙️ 進階選填資訊（曆法／姓名／出生地點與全球地圖真太陽時）</summary>
                     <div class="suite-details-body suite-form-row">
                         <div class="suite-form-group">
                             <label for="baziCalendar">曆法選擇</label>
@@ -193,14 +193,15 @@
                             </label>
                         </div>
                         <div class="suite-form-group">
-                            <label>姓名</label>
-                            <input type="text" class="form-control" name="name" placeholder="命主姓名" toolparamdescription="命主姓名，可選填">
+                            <label for="baziName">姓名</label>
+                            <input type="text" id="baziName" class="form-control" name="name" placeholder="命主姓名" toolparamdescription="命主姓名，可選填">
                         </div>
                         <div class="suite-form-group">
-                            <label>出生地點</label>
-                            <input type="text" class="form-control" name="place" placeholder="例如：台北市、香港" toolparamdescription="出生地點，可選填">
+                            <label for="baziPlace">出生地點</label>
+                            <input type="text" id="baziPlace" class="form-control" name="place" placeholder="例如：台北市、雪梨、紐約" toolparamdescription="出生地點，可選填">
                         </div>
                     </div>
+                    <%- include('partials/location-map-picker.html', { prefix: 'bazi', dateInputId: 'baziDate', timeInputId: 'baziTime' }) %>
                 </details>
 
                 <div id="suiteTurnstileWrapper" style="margin-top: 12px; margin-bottom: 14px;">
@@ -332,7 +333,8 @@
     <script src="/js/lucide.min.js?v=20261101_saju_rev3"></script>
     <script src="/js/markdown-renderer.js?v=20261101_saju_rev3"></script>
     <script src="/js/webmcp.js?v=20261101_saju_rev3"></script>
-    <script src="/js/divination-suite.js?v=20261202_sse_rev2"></script>
+    <script src="/js/location-map-picker.js?v=20261213_osm_v1" defer></script>
+    <script src="/js/divination-suite.js?v=20261213_osm_v1"></script>
     <script src="/js/result-email.js"></script>
 </body>
 </html>

@@ -132,6 +132,9 @@ export const Bazi2InputSchema = z.object({
   allowUnknownHour: z.boolean().optional(),
   name: z.string().optional(),
   place: z.string().optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  isDST: z.boolean().optional().default(false),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema
 }).strict();
@@ -145,6 +148,10 @@ export const ZiweiInputSchema = z.object({
   sex: z.enum(["男", "女"]).optional().default("男"),
   calendar: z.enum(["solar", "lunar"]).optional().default("solar"),
   leap: z.boolean().optional().default(false),
+  place: z.string().optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  isDST: z.boolean().optional().default(false),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema
 }).strict();

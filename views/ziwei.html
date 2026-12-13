@@ -233,6 +233,17 @@
                     </div>
                 </div>
 
+                <details class="suite-details mb-3">
+                    <summary>🌍 進階設定：海外出生地點與全球地圖真太陽時校正（選填）</summary>
+                    <div class="suite-details-body">
+                        <div class="suite-form-group mb-2">
+                            <label for="ziweiPlace">出生地點（城市或國家）</label>
+                            <input type="text" id="ziweiPlace" class="form-control suite-input" name="place" placeholder="例如：台北市、雪梨、紐約、倫敦" data-webmcp-field="place" toolparamdescription="出生地點，可選填">
+                        </div>
+                        <%- include('partials/location-map-picker.html', { prefix: 'ziwei', dateInputId: 'ziweiDate', timeInputId: 'ziweiTime' }) %>
+                    </div>
+                </details>
+
                 <div class="mb-3" id="ziweiQuestionGroup" style="<%= (typeof activeMode !== 'undefined' && (activeMode === 'male-size' || activeMode === 'spouse')) ? 'display: none;' : '' %>">
                     <label class="suite-form-label" for="ziweiQuestion">想請教命理顧問的問題或諮詢重點</label>
                     <textarea class="form-control suite-textarea" id="ziweiQuestion" name="question" rows="2" placeholder="例如：請幫我看看本命事業格局、適合創業還是公職？未來的財帛與婚姻運勢如何？" data-webmcp-field="question" toolparamdescription="想請教紫微命理顧問的問題"></textarea>
@@ -328,7 +339,8 @@
     <script src="/js/lucide.min.js?v=20261101_saju_rev2"></script>
     <script src="/js/markdown-renderer.js?v=20261101_saju_rev2"></script>
     <script src="/js/ziwei.js?v=20261101_saju_rev2"></script>
-    <script src="/js/divination-suite.js?v=20261202_sse_rev2"></script>
+    <script src="/js/location-map-picker.js?v=20261213_osm_v1" defer></script>
+    <script src="/js/divination-suite.js?v=20261213_osm_v1"></script>
     <script src="/js/webmcp.js?v=20261101_saju_rev2"></script>
     <script src="/js/result-email.js"></script>
 </body>
