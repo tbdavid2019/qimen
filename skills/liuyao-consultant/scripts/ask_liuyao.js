@@ -16,11 +16,13 @@ const { calculateLiuyao } = _rt.requireLib('liuyao');
 const { evaluateDecisionCombo } = _rt.requireLib('advanced-wisdom');
 
 async function readInput() {
-    return readJsonOrStdin(
+    const parsed = await readJsonOrStdin(
         process.argv.slice(2),
         ['question', 'method', 'category'],
-        { method: 'coins', category: '綜合運勢', gender: '男' }
+        { method: 'coins', category: '綜合運勢' }
     );
+    parsed.gender = parsed.gender || parsed.sex || '男';
+    return parsed;
 }
 
 async function main() {
@@ -34,9 +36,16 @@ async function main() {
     if (input.mode === 'combo' || input.method === 'combo' || input.combo === true) {
         const combo = evaluateDecisionCombo({
             question: input.question,
+            userDateTime: input.userDateTime,
             datetime: input.datetime,
+            date: input.date,
+            time: input.time,
+            timestamp: input.timestamp,
+            timezone: input.timezone,
+            timezoneOffset: input.timezoneOffset,
             category: input.category,
-            purpose: input.purpose
+            purpose: input.purpose,
+            gender: input.gender
         });
         process.stdout.write(`${JSON.stringify({ success: true, combo, ...combo }, null, 2)}\n`);
         return;

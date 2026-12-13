@@ -1112,8 +1112,11 @@
                 const qInput = document.getElementById('userQuestionInput');
                 const question = qInput?.value?.trim() || latestDivinationResult?.question || '事業與重大決策抉擇';
                 const category = currentCategory || '重大抉擇';
+                const gender = document.getElementById('liuyaoGenderInput')?.value ||
+                    document.querySelector('input[name="gender"]:checked')?.value || '男';
                 const now = new Date();
                 const datetime = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                const timezoneOffset = now.getTimezoneOffset();
 
                 btnCombo.disabled = true;
                 const origText = btnCombo.innerHTML;
@@ -1132,7 +1135,7 @@
                     const resp = await fetch('/api/combo/decision', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ question, category, datetime })
+                        body: JSON.stringify({ question, category, gender, datetime, timezoneOffset })
                     });
                     const data = await resp.json();
                     if (!resp.ok || !data.success) {

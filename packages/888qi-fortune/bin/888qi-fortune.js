@@ -124,7 +124,11 @@ function copyDirClean(src, dest, excludeNames = new Set(['.DS_Store'])) {
 function getSkillNames(sourceRoot, onlyList) {
     const skillsDir = path.join(sourceRoot, 'skills');
     const allSkills = fs.readdirSync(skillsDir)
-        .filter((name) => name.endsWith('-consultant') && fs.statSync(path.join(skillsDir, name)).isDirectory())
+        .filter((name) => {
+            if (name.startsWith('_')) return false;
+            const full = path.join(skillsDir, name);
+            return fs.statSync(full).isDirectory() && fs.existsSync(path.join(full, 'SKILL.md'));
+        })
         .sort();
     if (!onlyList || onlyList.length === 0) return allSkills;
     const wanted = new Set(onlyList);
@@ -336,7 +340,7 @@ function syncSkillsIntoTargets(sourceRoot, targetDirs, skillNames) {
     return installed;
 }
 
-function writeStateFiles(stateHome, engineDir, targets, skillNames) {
+function writeStateFiles(stateHome, engineDir, targets, skillNames, selective = false) {
     fs.mkdirSync(stateHome, { recursive: true });
     const now = new Date().toISOString();
     fs.writeFileSync(
@@ -347,6 +351,7 @@ function writeStateFiles(stateHome, engineDir, targets, skillNames) {
             updatedAt: now,
             engineRoot: engineDir,
             skills: skillNames,
+            selective: Boolean(selective),
             targets
         }, null, 2) + '\n',
         'utf8'
@@ -368,8 +373,9 @@ async function runInstall(opts) {
     installRuntimeEngine(sourceRoot, engineDir);
     const existingManifest = readJsonSafe(getManifestPath(stateHome));
     const mergedTargets = [...new Set([...(existingManifest?.targets || []), ...targetDirs])];
+    const selectiveInstall = opts.only.length > 0;
     syncSkillsIntoTargets(sourceRoot, targetDirs, skillNames);
-    writeStateFiles(stateHome, engineDir, mergedTargets, skillNames);
+    writeStateFiles(stateHome, engineDir, mergedTargets, skillNames, selectiveInstall);
 
     if (opts.json) {
         process.stdout.write(`${JSON.stringify({
@@ -446,10 +452,21 @@ async function runUpdate(opts) {
         targetDirs = await resolveTargetDirs({ ...opts, yes: true });
     }
 
-    const skillNames = getSkillNames(sourceRoot, opts.only.length > 0 ? opts.only : manifest?.skills);
+    const allAvailableSkills = getSkillNames(sourceRoot);
+    const prevSkills = Array.isArray(manifest?.skills) ? manifest.skills : null;
+    // 若使用者曾以 --only 安裝子集，更新時維持其選擇；若原本為全套安裝（含舊版 10 技能），則自動補齊新增的總路由技能
+    const isLegacyFullInstall = prevSkills && prevSkills.length >= allAvailableSkills.filter((n) => n.endsWith('-consultant')).length;
+    const isSelective = opts.only.length > 0
+        ? true
+        : (manifest?.selective === false
+            ? false
+            : (manifest?.selective === true || (Boolean(prevSkills) && !isLegacyFullInstall)));
+    const skillNames = opts.only.length > 0
+        ? getSkillNames(sourceRoot, opts.only)
+        : (isSelective ? getSkillNames(sourceRoot, prevSkills) : allAvailableSkills);
     installRuntimeEngine(sourceRoot, engineDir);
     syncSkillsIntoTargets(sourceRoot, targetDirs, skillNames);
-    writeStateFiles(stateHome, engineDir, targetDirs, skillNames);
+    writeStateFiles(stateHome, engineDir, targetDirs, skillNames, isSelective);
 
     if (opts.json) {
         process.stdout.write(`${JSON.stringify({
@@ -482,7 +499,11 @@ function runStatus(opts = {}) {
         dir,
         exists: fs.existsSync(dir),
         skillCount: fs.existsSync(dir)
-            ? fs.readdirSync(dir).filter((d) => d.endsWith('-consultant')).length
+            ? fs.readdirSync(dir).filter((d) => {
+                if (d.startsWith('_')) return false;
+                const full = path.join(dir, d);
+                return fs.statSync(full).isDirectory() && fs.existsSync(path.join(full, 'SKILL.md'));
+            }).length
             : 0
     }));
 

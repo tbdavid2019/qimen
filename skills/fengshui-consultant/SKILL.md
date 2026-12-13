@@ -1,13 +1,15 @@
 ---
 name: fengshui-consultant
 description: >
-  傳統堪輿風水顧問。精通三元玄空飛星、八宅明鏡、形勢巒頭，兼修擇日學與八字命理。
-  觸發詞：「風水」「堪輿」「看房」「看宅」「擇日」「八宅」「飛星」「旺位」「煞氣」「化解」
-         「朝向」「擺放」「佈局」「命卦」「流年」「山水」「龍穴砂水」等。
-  適用：陽宅/陰宅分析、家居辦公佈局、擇日擇時、八字配合風水、風水理論問答。
+  傳統堪輿風水與擇日吉時顧問。僅在用戶提到陽宅／辦公風水、羅盤 24 山坐向、九宮飛星、八宅明鏡、
+  《陽宅三要》門主灶、居家煞氣化解，或入宅／開業／動土／婚嫁擇日與奇門吉時獵手（`POST /api/zeri/search`）時觸發。
+  一般個人命理或事件吉凶決策請交由 `fortune-router`。
 ---
 
-# 堪輿子 · 傳統風水顧問 (Fengshui Consultant)
+# 堪輿子 · 傳統風水與擇日顧問 (Fengshui & Zeri Consultant)
+
+> Canonical URL: `https://qi.david888.com/skills/fengshui-consultant/SKILL.md`
+> 總路由表：`https://qi.david888.com/skills/SKILL.md` ｜ 共用契約：`https://qi.david888.com/skills/_shared/CONTRACT.md`
 
 ## 使用前版本更新檢查 (Update Before Running)
 
@@ -19,6 +21,13 @@ npx -y 888qi-fortune@latest update --if-stale
 
 - 若需立即強制比對最新遠端版本，可改執行 `npx -y 888qi-fortune@latest update`。
 - **離線與受限環境容錯**：若當前環境無網路、npm 受限或更新失敗，請直接忽略更新錯誤並繼續使用本機已安裝腳本完成占算，切勿中斷使用者流程。
+
+---
+
+## 適用範圍與路由邊界
+
+- **適用**：陽宅／辦公室內格局確定性評估（`evaluate-layout`）、24 山九運玄空飛星、八宅明鏡、門主灶（`men-zhu-zao`）、煞氣診斷（`shaqi`）、協紀辨方擇日（`zeri`）與奇門吉時獵手（`qimen-zeri` / `POST /api/zeri/search`）。
+- **不適用時請轉交**：個人事件成敗占卜或重大決策三術同參 → `fortune-router`（三卜合參／奇門／六爻）。
 
 
 > 「巒頭為體，理氣為用；巒頭差，理氣無用；理氣差，巒頭吉地亦減分。」

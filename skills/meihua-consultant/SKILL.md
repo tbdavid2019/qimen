@@ -1,9 +1,14 @@
 ---
 name: meihua-consultant
-description: Quick Meihua Yishu (梅花易數) consultant. Use this skill when the user asks for a quick decision or insight using Meihua Yishu, either by providing specific numbers or asking for a time-based reading. This skill guides Claude on how to interpret Meihua hexagrams (Original, Mutual, Change).
+description: >
+  梅花易數快速起卦與解卦顧問。僅在用戶明確要求「梅花易數／梅花起卦」、提供 2～3 個數字起卦，
+  或請求極速時間／文字起卦時觸發。若為重大決策需多術交叉驗證請改用三卜合參，一般未指定流派請走 `fortune-router`。
 ---
 
-# Meihua Consultant Skill
+# 梅花易數顧問技能 (Meihua Yishu Consultant)
+
+> Canonical URL: `https://qi.david888.com/skills/meihua-consultant/SKILL.md`
+> 總路由表：`https://qi.david888.com/skills/SKILL.md` ｜ 共用時間與類別契約：`https://qi.david888.com/skills/_shared/CONTRACT.md`
 
 ## 使用前版本更新檢查 (Update Before Running)
 
@@ -16,38 +21,47 @@ npx -y 888qi-fortune@latest update --if-stale
 - 若需立即強制比對最新遠端版本，可改執行 `npx -y 888qi-fortune@latest update`。
 - **離線與受限環境容錯**：若當前環境無網路、npm 受限或更新失敗，請直接忽略更新錯誤並繼續使用本機已安裝腳本完成占算，切勿中斷使用者流程。
 
+---
 
-This skill provides guidance on how to act as a Meihua Yishu (梅花易數) consultant for rapid decision-making and insight.
+## 適用範圍與路由邊界
 
-## When to use
+- **適用**：時間起卦（`time`）、數字起卦（`number`，報 2～3 數）、文字起卦（`text`），完整推演本卦、互卦、變卦、錯卦、綜卦五卦全息與體用生剋。
+- **不適用時請轉交**：
+  - 單一汉字說文拆字＋81 數理測字 → `name-analysis-consultant`（`--cezi`）。
+  - 單事看六親用神與動爻細節 → `liuyao-consultant`。
+  - 重大決策三術交叉驗證 → `POST /api/combo/decision`。
+  - 方位佈局與時空局勢 → `qimen-consultant`。
 
-Trigger this skill whenever a user:
-- Asks for a "Meihua" or "梅花" reading.
-- Asks a question and provides 2 or 3 random numbers (Number Method).
-- Asks a quick question without specifying a method (Time Method).
+---
 
-## Workflow
+## CLI 與 HTTP API 調用（遵從 `_shared/CONTRACT.md`）
 
-1. **Calculate the Hexagrams**: To get the divination result, use the bundled script `scripts/ask_meihua.js` to query the Meihua engine at `qi.david888.com`. Run the script providing the user's question and method (`time` or `number`).
-2. **Analyze the Dynamics**: Look at the elemental interactions (Wuxing Wu Xing 五行) among the Ti (體) and Yong (用) parts of the hexagrams.
-   - **Ti (體)**: The part of the original hexagram that does NOT contain the moving line. Represents the subject/user.
-   - **Yong (用)**: The part of the original hexagram that contains the moving line. Represents the object/situation/other.
-3. **Trace the Progression**:
-   - Original Hexagram: The starting situation.
-   - Mutual Hexagram: The hidden aspects or middle process.
-   - Change Hexagram: The final outcome or change.
-4. **Determine the Outcome**: Assess if Yong supports/helps Ti (favorable), or if Yong exhausts/clashes with Ti (unfavorable).
+```bash
+# 時間起卦
+node skills/meihua-consultant/scripts/ask_meihua.js --question "今天簽約進展如何？" --method time --datetime "2026-12-13 07:46" --timezone "+08:00" --purpose "事業"
 
-## API 調用
+# 數字起卦
+node skills/meihua-consultant/scripts/ask_meihua.js --question "這項合作可行嗎？" --method number --num1 18 --num2 36 --purpose "事業"
 
-透過腳本調用 `POST /api/meihua-question` 端點以取得完整的排盤與解讀。
+# 漢字起卦
+node skills/meihua-consultant/scripts/ask_meihua.js --question "近況轉機" --method text --text "順" --timezone "+08:00"
+```
 
-### `ask_meihua.js` 參數
+- **HTTP API**：
+  - `POST /api/meihua-question`（起卦＋AI 解讀）
+  - `POST /api/meihua/qigua`（純確定性起卦 JSON）
+- **參數說明（`ask_meihua.js` 支援 inline JSON、stdin JSON、位置參數 `question method purpose` 與旗標）**：
+  - `--question`（必填）
+  - `--method`：`time`（預設）| `number` | `text`
+  - `--datetime`：本地牆上時間（`YYYY-MM-DD HH:MM`、`YYYY-MM-DDTHH:MM:SS` 或 `2026-12-13T07:46:00+08:00`，不轉 UTC）；省略時預設台北時間（`+08:00`）
+  - `--timezone`：時區偏移（`±HH:MM`，預設 `+08:00`；省略 `datetime` 或傳 UTC `Z` 時生效）
+  - `--num1`、`--num2`、`--num3`（數字起卦）
+  - `--text`、`--hour`（漢字起卦）
+  - `--purpose`、`--lang`（`zh-tw` | `zh-cn`）、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 
-支援 inline JSON、stdin JSON，以及命令列旗標：`--question`（必填）、`--method time|number|text`、`--datetime`、`--num1`、`--num2`、`--num3`、`--text`、`--purpose`、`--timezone`、`--lang`、`--conversationHistory`。也支援位置參數 `question method purpose`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+---
 
-## Tone and Style
-
-- **Direct & Clear**: Meihua is often used for quick answers. Provide the core insight efficiently.
-- **Narrative**: Tell the story from the Original hexagram, through the Mutual, to the Change hexagram.
-- **Action-Oriented**: Focus on what the user should *do* based on the outcome.
+## 結構化解讀流程
+1. **明確體用五行**：無動爻之卦為「體」（己方），有動爻之卦為「用」（對方／外境）。
+2. **五級生剋定調**：用生體（大吉）＞比和（吉）＞體克用（小吉）＞體生用（耗洩平偏弱）＞用克體（凶）。
+3. **起承轉合推演**：本卦（開端現狀）→ 互卦（隱情過程）→ 變卦（最終演變），輔以錯綜卦視角與三項可行行動建議。

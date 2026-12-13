@@ -60,7 +60,9 @@ async function makeApiRequest(endpoint, payload) {
 
     const req = https.request(url, options, (res) => {
       let body = '';
-      res.on('data', (chunk) => body += chunk);
+      res.on('data', (chunk) => {
+        body += chunk;
+      });
       res.on('end', () => {
         try {
           if (res.statusCode >= 400) {
@@ -121,8 +123,9 @@ const tools = [
       type: "object",
       properties: {
         question: { type: "string", description: "您的具體問題或當前狀況描述" },
-        datetime: { type: "string", description: "選擇性的日期時間（ISO 格式，如 2026-03-19T10:00:00），預設為當前時間" },
-        purpose: { type: "string", description: "分析目的，如：綜合、求財、事業、感情、考試、健康、出行、官司", default: "綜合" },
+        datetime: { type: "string", description: "本地牆上日期時間（YYYY-MM-DD HH:MM、YYYY-MM-DDTHH:MM:SS 或帶偏移 ISO 如 2026-12-13T07:46:00+08:00），不轉 UTC；省略時預設台北時間" },
+        timezone: { type: "string", default: "+08:00", description: "時區偏移（±HH:MM 格式，如 +08:00；省略 datetime 或傳入 UTC Z 時間時生效）" },
+        purpose: { type: "string", description: "分析目的，如：事業、財運、婚姻、健康、學業、綜合（問工作請用「事業」）", default: "綜合" },
         mode: { type: "string", enum: ["advanced", "traditional"], default: "advanced", description: "時間精度模式" },
         lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
         conversationHistory: { type: "array", description: "可選的續問對話歷史" }
@@ -142,10 +145,50 @@ const tools = [
         num1: { type: "integer", description: "第一個數字 (1-100)" },
         num2: { type: "integer", description: "第二個數字 (1-100)" },
         num3: { type: "integer", description: "第三個數字 (1-100)" },
-        datetime: { type: "string", description: "時間起卦使用的日期時間（ISO 格式，可選）" },
+        datetime: { type: "string", description: "時間起卦使用的本地牆上日期時間（支援 YYYY-MM-DD HH:MM 或 2026-12-13T07:46:00+08:00，不轉 UTC）" },
+        timezone: { type: "string", default: "+08:00", description: "時區偏移（±HH:MM 格式，如 +08:00；省略 datetime 或傳入 UTC Z 時間時生效）" },
         purpose: { type: "string", description: "分析目的，預設為 '綜合'" },
         lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
         conversationHistory: { type: "array", description: "可選的續問對話歷史" }
+      },
+      required: ["question"]
+    }
+  },
+  {
+    name: "liuyao_divination",
+    description: "六爻神卦（京房納甲）單事細斷與 AI 解讀。問工作請傳 category='事業' 或 '事業升遷'，切勿留空用 '綜合運勢'。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "欲占問之具體事項" },
+        category: { type: "string", enum: ["事業", "事業升遷", "財運", "求財投資", "學業", "考試學業", "感情", "婚姻", "戀愛婚姻", "健康", "身體健康", "求子生產", "出行尋物", "合夥創業", "重大抉擇", "綜合運勢"], default: "綜合運勢", description: "占問分類（自動鎖定用神）" },
+        method: { type: "string", enum: ["coins", "dayan", "datetime", "manual"], default: "coins", description: "起卦方式" },
+        lines: {
+          oneOf: [
+            { type: "string", description: "手動 6 爻數值字串（6/7/8/9，如 789687）" },
+            { type: "array", items: { type: "integer", enum: [6, 7, 8, 9] }, minItems: 6, maxItems: 6, description: "手動 6 爻數值陣列（初爻至上爻）" }
+          ]
+        },
+        gender: { type: "string", enum: ["男", "女"], default: "男", description: "問事者性別" },
+        datetime: { type: "string", description: "本地牆上起卦時間（如 2026-12-13 07:46 或 2026-12-13T07:46:00+08:00）" },
+        timezone: { type: "string", default: "+08:00", description: "時區偏移（±HH:MM）" },
+        lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
+        conversationHistory: { type: "array", description: "可選的續問對話歷史" }
+      },
+      required: ["question"]
+    }
+  },
+  {
+    name: "combo_decision",
+    description: "重大決策「奇門 × 六爻 × 梅花」三卜合參（確定性時間起卦）。跨體系共識度、三術比對與行動指引；問工作請傳 category='事業' 或 '事業升遷'。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "重大決策事項" },
+        category: { type: "string", enum: ["事業", "事業升遷", "財運", "求財投資", "感情", "婚姻", "戀愛婚姻", "學業", "考試學業", "健康", "身體健康", "求子生產", "合夥創業", "出行尋物", "重大抉擇", "綜合運勢"], default: "事業", description: "決策領域（問工作請用「事業」或「事業升遷」）" },
+        datetime: { type: "string", description: "本地牆上起局時間（如 2026-12-13 07:46 或 2026-12-13T07:46:00+08:00，不轉 UTC）" },
+        timezone: { type: "string", default: "+08:00", description: "時區偏移（±HH:MM，省略 datetime 或傳入 UTC Z 時間時生效）" },
+        gender: { type: "string", enum: ["男", "女"], default: "男", description: "問事者性別" }
       },
       required: ["question"]
     }
@@ -353,7 +396,8 @@ rl.on('line', async (line) => {
         const payload = {
           question: args.question,
           datetime: args.datetime || null,
-          purpose: args.purpose || '綜合',
+          timezone: args.timezone || '+08:00',
+          purpose: args.purpose || args.category || '綜合',
           mode: args.mode || 'advanced',
           lang: args.lang || 'zh-tw'
         };
@@ -382,6 +426,7 @@ rl.on('line', async (line) => {
         if (args.num2 !== undefined) payload.num2 = args.num2;
         if (args.num3 !== undefined) payload.num3 = args.num3;
         if (args.datetime !== undefined) payload.datetime = args.datetime;
+        if (args.timezone !== undefined) payload.timezone = args.timezone;
         if (Array.isArray(args.conversationHistory)) {
           payload.conversationHistory = args.conversationHistory;
         }
@@ -412,8 +457,18 @@ rl.on('line', async (line) => {
         }
       }
 
+      if (toolName === 'combo_decision') {
+        try {
+          const result = await makeApiRequest('combo/decision', args);
+          return sendResponse(id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], isError: !result.success });
+        } catch (err) {
+          return sendResponse(id, { content: [{ type: 'text', text: `Failed to connect to divination service: ${err.message}` }], isError: true });
+        }
+      }
+
       const suiteEndpoints = {
         ziwei_analysis: 'ziwei-question',
+        liuyao_divination: 'liuyao-question',
         tarot_divination: 'tarot-question',
         fengshui_consultation: 'fengshui-question',
         bazi2_analysis: 'bazi2-question',

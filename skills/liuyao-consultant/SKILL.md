@@ -1,9 +1,15 @@
 ---
 name: liuyao-consultant
-description: Professional Liu Yao Divination (六爻神卦 / 京房納甲) consultant. Use this skill when the user asks for targeted single-event predictive divination (wealth, career promotion, exam success, relationships, health, lost items) using Liu Yao Jing Fang Najia mechanics.
+description: >
+  六爻神卦（京房納甲）與「奇門 × 六爻 × 梅花」三卜合參顧問。僅在用戶明確要求「六爻／納甲／文王卦」、
+  提供 6 爻數值（6/7/8/9）、要求三枚銅錢／大衍筮法起卦，或進行重大決策「三卜合參 (`--method combo`)」時觸發。
+  一般未指定流派之人生提問請先走 `fortune-router`。
 ---
 
-# Liu Yao Consultant Skill (六爻神卦顧問)
+# 六爻神卦與三卜合參顧問技能 (Liuyao & Decision Combo Consultant)
+
+> Canonical URL: `https://qi.david888.com/skills/liuyao-consultant/SKILL.md`
+> 總路由表：`https://qi.david888.com/skills/SKILL.md` ｜ 共用時間與類別契約：`https://qi.david888.com/skills/_shared/CONTRACT.md`
 
 ## 使用前版本更新檢查 (Update Before Running)
 
@@ -16,56 +22,64 @@ npx -y 888qi-fortune@latest update --if-stale
 - 若需立即強制比對最新遠端版本，可改執行 `npx -y 888qi-fortune@latest update`。
 - **離線與受限環境容錯**：若當前環境無網路、npm 受限或更新失敗，請直接忽略更新錯誤並繼續使用本機已安裝腳本完成占算，切勿中斷使用者流程。
 
+---
 
-This skill provides comprehensive guidance on acting as a professional, rational Chinese metaphysics consultant utilizing the classical **Jing Fang Najia Liu Yao (京房納甲六爻筮法)** system.
+## 適用範圍與路由邊界
 
-## When to use
+- **適用**：
+  - 京房納甲六爻單事細斷（銅錢 `coins`、大衍 49 策 `dayan`、時間 `datetime`、手動 6 爻 `manual`）。
+  - **重大決策三卜合參（`--method combo` / `POST /api/combo/decision`）**：以確定性時間起卦同步整合奇門遁甲、六爻神卦與梅花易數。
+- **不適用時請轉交**：
+  - 單純需要方位佈局／談判主客局勢 → `qimen-consultant`。
+  - 報數字極速問事 → `meihua-consultant`。
+  - 一生命格與大運流年 → `bazi2-consultant` / `ziwei-consultant`。
 
-Trigger this skill whenever a user:
-- Asks for a "六爻", "六爻神卦", "納甲", "文王神卦", or "文王課" reading.
-- Seeks a granular single-event forecast (e.g. "這筆投資能不能投？", "下個月能升遷嗎？", "考試能錄取嗎？", "雙方能否復合？").
-- Supplies 6 line values (e.g. `789687`, 6=老陰, 7=少陽, 8=少陰, 9=老陽).
-- Requests divination via 3-coin toss simulation or Great Derivation (大衍之數 49 策).
+---
 
-## Workflow
+## 關鍵參數規範（遵從 `_shared/CONTRACT.md`）
 
-1. **Calculate the Hexagram**:
-   Use the pure local calculation script `scripts/liuyao_cli.js` (offline, zero-dependency) or `scripts/ask_liuyao.js` (calling the API):
-   ```bash
-   # 本機離線排盤 (Pure Local Node.js)
-   node skills/liuyao-consultant/scripts/liuyao_cli.js --question "今年投資運勢" --category "求財投資" --method coins
-   
-   # 指定六爻數值手動起卦
-   node skills/liuyao-consultant/scripts/liuyao_cli.js --question "轉換工作跑道" --lines 789687
-   
-   # API 與 LLM 問答模式
-   node skills/liuyao-consultant/scripts/ask_liuyao.js '{"question":"今年投資運勢","category":"求財投資","method":"coins"}'
-   ```
-2. **Lock in the Yong Shen (用神)**:
-   - **求財/投資**: 妻財 (Wealth). Check whether 妻財 is strong in Month (月令旺相), or suppressed by 兄弟 (Rival/Loss).
-   - **事業/升遷**: 官鬼 (Career/Authority). Check whether 官鬼 supports the World line (生世/持世) or is attacked by 子孫 (Hurdle).
-   - **學業/考證/文書**: 父母 (Documents/Certificate).
-   - **婚姻/感情**: 妻財 (for male querent) / 官鬼 (for female querent), and check Shi/Ying harmony (世應相生).
-   - **健康/避禍**: 子孫 (Medicine/Blessing), 官鬼 (Illness/Pathogen).
-3. **Inspect the Core Dynamics**:
-   - **世應向背**: World line (世) is the querent; Response line (應) is the counterpart or target situation.
-   - **動變之爻 (Moving Lines)**: Moving lines (老陽 9 ○, 老陰 6 ×) represent the catalyst of change and impending transitions.
-   - **朱熹考變占**: Reference Zhu Xi's *Yi Xue Qi Meng* 7-rule changing line judgment hierarchy.
-   - **伏神與飛神**: If target Yong Shen is missing from the board, analyze the Hidden Spirit (伏神) under the corresponding flying line (飛神).
-   - **日月權限**: Month commander (月建) dictates seasonal strength (旺相休囚死) and Month Break (月破); Day branch (日辰) controls direct clashes and Xun Kong (旬空).
-4. **Synthesize Empowering Guidance**:
-   Adhere to the motto: "傳統智慧，理性解讀；照見當下，指引行動". Offer clear conclusions, likely timelines (應期), and three concrete next steps.
+### 1. 時間與時區（伺服器 UTC vs. 本地牆上時間）
+- 遠端伺服器以 UTC 運行。`datetime` 支援 `YYYY-MM-DD HH:MM`、`YYYY-MM-DDTHH:MM:SS` 或帶偏移 ISO（如 `2026-12-13T07:46:00+08:00`，**直接保留本地牆上時間，絕不轉 UTC**）。
+- 傳入 UTC `Z` 字串（如 `2026-12-12T23:46:00Z`）時必須搭配 `timezone: "+08:00"`（或 `timezoneOffset`）。
+- 省略 `datetime` 時預設台北時間（`+08:00`）。非法日期（如 `2026-02-30`）一律嚴格報錯（HTTP 400），絕不靜默改為當前時間。
 
-## API 調用
+### 2. `category` 領域對照（切勿留預設 `綜合運勢`）
+| 問事主題 | 合法值（短／全詞完全等效） | 六爻鎖定用神 | 三卜合參奇門對應 |
+|---|---|---|---|
+| 工作／轉職／升遷 | `事業`、`事業升遷` | 官鬼 | 事業 |
+| 求財／投資／生意 | `財運`、`求財投資` | 妻財 | 財運 |
+| 感情／婚姻／復合 | `感情`、`婚姻`、`戀愛婚姻`（必附 `gender`） | 男：妻財／女：官鬼 | 婚姻 |
+| 考試／學業／合約 | `學業`、`考試學業` | 父母 | 學業 |
+| 健康／平安 | `健康`、`身體健康` | 子孫 | 健康 |
+| 求子／生產 | `求子生產` | 子孫 | 綜合 |
+| 合夥／出行／重大抉擇／綜合 | `合夥創業`、`出行尋物`、`重大抉擇`、`綜合運勢` | 世應（含世爻月令旺衰） | 綜合 |
 
-若透過 HTTP API 呼叫，可發送 `POST /api/liuyao-question` 進行一站式問答解讀，或使用 `POST /api/liuyao` 取得純排盤結構。
+---
 
-## Script Arguments (`liuyao_cli.js` & `ask_liuyao.js`)
+## CLI 與 HTTP API 調用
 
-Both scripts support inline JSON, stdin JSON, and command-line flags:
-- `--question`: Specific question/inquiry.
-- `--method`: `coins` | `dayan` | `datetime` | `manual` | `combo` (runs Qimen × Liuyao × Meihua 3-system Hecan decision synthesis).
-- `--lines`: 6-character string with digits 6, 7, 8, 9 (e.g. `789687` or `7,8,9,6,8,7`).
-- `--category`: Query category (`求財投資`, `事業升遷`, `考試學業`, `戀愛婚姻`, `身體健康`, `出行尋物`, `綜合運勢`).
-- `--gender` / `--sex`: `男` | `女`.
-- `--datetime`: ISO datetime string.
+```bash
+# 1. 本機純 Node.js 六爻排盤（支援 coins / dayan / datetime / manual / combo）
+node skills/liuyao-consultant/scripts/liuyao_cli.js --question "今年投資運勢" --category "財運" --method coins
+node skills/liuyao-consultant/scripts/liuyao_cli.js --question "轉換工作跑道" --category "事業" --lines 789687
+
+# 2. 重大決策三卜合參（確定性時間起卦，liuyao_cli.js 與 ask_liuyao.js 均支援）
+node skills/liuyao-consultant/scripts/liuyao_cli.js --method combo --question "下個月轉職是否順利？" --category "事業" --datetime "2026-12-13 07:46"
+
+# 3. API 與 LLM 問答腳本
+node skills/liuyao-consultant/scripts/ask_liuyao.js --question "下個月轉職是否順利？" --category "事業升遷" --method datetime --datetime "2026-12-13 07:46"
+```
+
+### 支援端點與旗標（`liuyao_cli.js` & `ask_liuyao.js` 完全對齊）
+- **HTTP API**：
+  - `POST /api/liuyao`（純排盤 JSON）
+  - `POST /api/liuyao-question`（排盤＋AI 解讀）
+  - `POST /api/combo/decision`（三卜合參確定性計算：`question`、`category`、`datetime`、`timezone`、`gender`）
+- **兩支腳本共同支援**：inline JSON、stdin JSON 與旗標 `--question`、`--method coins|dayan|datetime|manual|combo`、`--lines`（6 位 6/7/8/9）、`--category`（上述完整對照表所有值）、`--gender` / `--sex`（`男` | `女`）、`--datetime`、`--timezone`（預設 `+08:00`）、`--timezoneOffset`。
+
+---
+
+## 結構化解讀流程
+1. **鎖定用神與伏神**：明確說明主用神在盤中位置、月令旺相休囚死、日辰沖合、旬空、月破；若本卦不現則依飛神與伏神生剋論斷。
+2. **審視世應與動爻**：世為己、應為彼；結合朱熹《易學啟蒙》七條動變占法判讀轉折點與應期。
+3. **三卜合參對照（combo 模式）**：如實呈現奇門、六爻、梅花三體系各自結論與分歧點（不硬平均掩蓋矛盾），給出方位、節奏與風險防線三項具體行動。

@@ -1,35 +1,63 @@
 # Antigravity Agent Guidelines for 333 Divination Suite
 
-This repository is a production-grade traditional Chinese divination & metaphysics suite ("333 一句提醒·照見當下"), encompassing Qimen Dunjia (奇門遁甲), Meihua Yishu (梅花易數), Bazi (八字命理), Fengshui (易經風水), Tarot (韋特塔羅), Yinyuan (月老姻緣), and Answerbook (解答之書).
+This repository is a production-grade Traditional Chinese metaphysics & reflection suite ("333 一句提醒·照見當下", live at `https://qi.david888.com`), encompassing **12 core modules + cross-system engines**:
+Qimen Dunjia (奇門遁甲), Ziwei Doushu (紫微斗數), Liuyao (六爻神卦), Meihua Yishu (梅花易數), Bazi & Korean Saju (八字命理 / 韓式四柱), Yinyuan (月老姻緣), Fengshui & Zeri (易經風水 / 擇日吉時), Waite Tarot & Numerology (韋特塔羅 / 生命靈數), Answerbook (解答之書), Chinese Name Analysis (姓名分析), Cezi (漢字測字), TCM Wellness (中醫五運六氣養生), and Three-System Decision Combo (奇門 × 六爻 × 梅花三卜合參).
 
 ---
 
 ## 🚨 Mandatory Directives (嚴格執行準則)
 
 1. **嚴禁敷衍與閹割 (Zero Castrated Versions)**:
-   - All divination modules must implement complete, authentic classical algorithms and full datasets (e.g. 100 sticks for Yinyuan, 78 cards for Tarot, 24 mountains & 9 periods for Fengshui, complete Shensha & Geju for Bazi, 5-hexagram holographic system & 384 Yao for Meihua, complete 18 Dun & Sanqi Liuyi & Geju for Qimen).
-   - No mock/placeholders in production calculation paths.
+   - All divination modules must implement complete, authentic classical algorithms and full datasets (100 sticks for Yinyuan, 78 cards for Tarot, 24 mountains & 9 periods for Fengshui, 34 patterns & 3×12 shensha for Ziwei, complete Shensha & Geju for Bazi, 64 Najia hexagrams & Zhu Xi 7 rules for Liuyao, 5-hexagram holographic system & 384 Yao for Meihua, complete 18 Dun & Sanqi Liuyi & Geju for Qimen).
+   - No mock/placeholders in production calculation paths. No `.sync-conflict-*` junk files committed or left inside `skills/` or `lib/`.
 
-2. **全介面端到端一致性，嚴禁掛一漏萬 (Full-Stack 5-Layer Parameter Alignment)**:
-   - Whenever any feature, algorithm, or parameter is introduced or upgraded, you **MUST** ensure all 5 layers are synchronously updated and aligned without exception:
-     1. **Web UI (`views/*.html`, `public/js/*.js`, `public/css/*.css`)**: Complete input fields, radio pill groups, active state highlights, form validation, and localized UX.
-     2. **API Endpoint (`app.js`, `lib/*.js`)**: Complete request parsing, error boundary handling, structured response, and LLM prompt generation.
-     3. **CLI & Skill (`skills/*-consultant/SKILL.md`, `skills/*-consultant/scripts/*.js`)**: Standalone Node.js scripts supporting both JSON/stdin and CLI arguments, with complete parameter documentation in `SKILL.md`.
-     4. **WebMCP Standard (`public/js/webmcp.js`)**: Full Chrome WebMCP tool definitions, complete JSON Schema properties & enums, declarative form markup, and client tool execution.
-     5. **Documentation (`README.md`, `CHANGELOG.md`)**: Full parameter references, user guide, and dated changelog entry.
+2. **時間與時區鐵律 (Time & Timezone Iron Law — Server UTC Isolation)**:
+   - Production runs on **UTC servers** (e.g. Vercel).
+   - **NEVER** parse user `datetime` with raw `new Date(input)` or read `new Date().getHours()` / `new Date().getFullYear()` directly for chart casting.
+   - **ALWAYS** use `parseCivilTime`, `resolveEffectiveTimezone`, and `formatCivilIso` from `lib/civil-time.js`:
+     - Accept `YYYY-MM-DD HH:MM`, `YYYY-MM-DDTHH:MM:SS`, `YYYY-MM-DDTHH:MM:SS+08:00` (preserve local wall-clock fields; NEVER shift `±HH:MM` to UTC), and UTC `Z` + `timezone`/`timezoneOffset` conversion.
+     - Default omitted `datetime` + omitted `timezone`/`timezoneOffset` to **`+08:00` (Asia/Taipei)** on all casting endpoints & CLIs.
+     - **NEVER swallow `CivilTimeValidationError`**: invalid explicit dates (e.g. `2026-02-30`) or invalid offsets (e.g. `+15:00`) MUST return HTTP `400`, never silently fall back to current time or roll over to March 2.
+     - Return truthful wall-clock timestamps + explicit `timezone` field (NEVER `.toISOString()` fake `Z` on a civil-field `Date`).
+   - Always test time-dependent changes under **`TZ=UTC`**!
 
-3. **重大變更同步更新文檔 (Always Synchronize README.md & CHANGELOG.md)**:
-   - Whenever major features, new modules, or parameter schemas are added, **MANDATORILY** update `README.md` with complete documentation and update `CHANGELOG.md` with an accurate dated entry (`YYYY-MM-DD`).
+3. **新增工具／模組必過 8 層核對清單 (Mandatory 8-Layer New Tool Onboarding SOP)**:
+   Whenever you **add a new divination module, tool, or parameter**, or upgrade an existing one, you **MUST** update ALL 8 layers synchronously without exception:
+   1. **Core Engine (`lib/*.js`)**:
+      - Pure Node.js, zero Python dependencies.
+      - Uses `lib/civil-time.js` for all time parsing and strict 400 validation.
+      - Aligns `category` / `purpose` normalization with `skills/_shared/CONTRACT.md` (short & full aliases must resolve identically across engines).
+   2. **HTTP API & Docs (`app.js`, `lib/api-docs.js`)**:
+      - Register deterministic endpoint + optional LLM question endpoint in `app.js`.
+      - Document complete schema, parameter enums, defaults, and timezone behavior in `lib/api-docs.js` (`/api/docs`).
+   3. **Web UI (`views/*.html`, `public/js/*.js`, `public/css/*.css`)**:
+      - Complete input fields (including `gender`, `timezoneOffset` where applicable), radio pill groups, active state highlights, form validation, and localized UX.
+   4. **WebMCP Standard (`public/js/webmcp.js`)**:
+      - Register tool definition with identical JSON Schema properties, enums, and defaults as `lib/api-docs.js`. Never send raw `new Date().toISOString()` without `timezoneOffset`.
+   5. **MCP Bridge & TypeScript Server (`mcp-bridge.js`, `mcp/src/tools/*.ts`)**:
+      - Expose the tool and ALL parameters (`datetime`, `timezone`, `category`/`purpose`, `gender`, etc.) in both `mcp-bridge.js` and `mcp/src/tools/divination.ts`.
+   6. **Unified Skill System (`skills/`) & Installer (`packages/888qi-fortune/`)**:
+      - Add/update `skills/<tool>-consultant/SKILL.md` following the unified template:
+        - Strictly **mutually exclusive `description`** (state when to trigger AND when to defer to `fortune-router` or another skill).
+        - Canonical self-hosted URL header (`https://qi.david888.com/skills/<name>/SKILL.md`), router link (`/skills/SKILL.md`), and shared contract link (`/skills/_shared/CONTRACT.md`).
+        - Update-check block (`npx -y 888qi-fortune@latest update --if-stale`).
+        - 100%-verified CLI flags & HTTP API endpoints (ZERO phantom flags; every documented script must implement every documented flag).
+      - **MANDATORY**: Register the new tool in the Intent Routing Matrix inside **`skills/fortune-router/SKILL.md`** so LLMs always know unambiguously which single tool to choose!
+      - If adding new shared time/category rules, update **`skills/_shared/CONTRACT.md`** (Single Source of Truth).
+      - Verify `packages/888qi-fortune/bin/888qi-fortune.js` picks up the new skill automatically.
+   7. **Self-Hosted `qi.david888.com` Agent Index (`llms.txt` & `app.js` `/skills/*`)**:
+      - Update **`llms.txt`** (Quick Router + Modules + APIs and Agent Tools).
+      - **IRON RULE**: All Skill, Contract, API Docs, and WebMCP links in `llms.txt` MUST point to **`https://qi.david888.com/...`** (served as raw Markdown/JSON/JS by `app.js`), NEVER to `github.com/.../blob/main/...` HTML pages! (GitHub repo link belongs in `## Optional` only.)
+   8. **Tests & Docs (`test/*.test.js`, `README.md`, `CHANGELOG.md`)**:
+      - Add unit & HTTP route tests including `TZ=UTC` verification and invalid-input HTTP 400 checks.
+      - Update `README.md` parameter alignment table and add a dated (`YYYY-MM-DD`) entry in `CHANGELOG.md`.
+      - Run `npm test` and `npm run lint` to confirm zero regressions.
 
-4. **測試與品質保證 (100% Test Pass Rate)**:
-   - Always run `npm test` after changes and ensure 100% pass rate before reporting completion.
-   - Node.js runtime only: Do not introduce Python runtime dependencies into the Vercel/Node serving path.
-
-5. **文化素養與正向引導 (Professional Metaphysics Persona)**:
+4. **文化素養與正向引導 (Professional Metaphysics Persona)**:
    - Adhere to the core motto: "傳統智慧，理性解讀；照見當下，指引行動".
    - Do not make absolute supernatural predictions or create fear/anxiety; empower the user with concrete, constructive next actions.
 
-6. **極致視覺轉換率與高質感 UI 設計規範 (High-Converting & Aesthetic UI Design System - "Punchy & Prominent")**:
+5. **極致視覺轉換率與高質感 UI 設計規範 (High-Converting & Aesthetic UI Design System - "Punchy & Prominent")**:
    - **全面貫徹「精簡吸睛、高對比底色、放大字重、微光暈懸浮」設計風格**：所有跨模組導流卡片、特色功能橫幅（Banners）、推薦標籤與重點互動元件均須嚴格採用此標準，杜絕平淡灰白底與微型小字。
    - **文案原則 (Punchy & Concise Copy)**：
      - 主標題精煉直擊好奇心（如「💍 看出你未來另一半」、「⚡ 男生真實尺寸速測」），杜絕長篇生硬的術語標題。

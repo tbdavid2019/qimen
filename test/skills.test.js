@@ -213,7 +213,8 @@ test('888qi-fortune CLI 支援同步打包、安裝至外部目錄並以共享�
         assert.equal(statusJson.engineReady, true);
         assert.equal(statusJson.lunarReady, true);
         assert.equal(statusJson.targets.length, 1);
-        assert.equal(statusJson.targets[0].skillCount, 10);
+        assert.equal(statusJson.targets[0].skillCount, 11);
+        assert.ok(statusJson.skills.includes('fortune-router'));
 
         const helpOut = execSync(`node "${cliBin}" --help`, { encoding: 'utf-8', env, cwd: os.tmpdir() });
         assert.match(helpOut, /antigravity/);

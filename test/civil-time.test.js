@@ -170,3 +170,42 @@ test('午夜邊界：拒絕開始日期晚於結束日期', () => {
     );
 });
 
+test('空格分隔牆上時間與 UTC Z 搭配 timezone / timezoneOffset 正確解析', () => {
+    const { parseDateRange, resolveEffectiveTimezone } = require('../lib/civil-time');
+    const spaceWall = parseCivilTime({ datetime: '2026-12-13 07:46' });
+    assertCivilFields(spaceWall, [2026, 12, 13, 7, 46, 0]);
+
+    const utcToTaipei = parseCivilTime({ datetime: '2026-12-12T23:46:00Z', timezone: '+08:00' });
+    assertCivilFields(utcToTaipei, [2026, 12, 13, 7, 46, 0]);
+
+    const utcToNy = parseCivilTime({ datetime: '2026-03-08T02:30:00Z', timezone: '+08:00' });
+    assertCivilFields(utcToNy, [2026, 3, 8, 10, 30, 0]);
+
+    // 即使在夏令時間跳時缺口（TZ=America/New_York 2026-03-08 02:30），牆上民用欄位也不可被推成 03:30
+    const dstGapWall = parseCivilTime({ datetime: '2026-03-08 02:30', timezone: '+08:00' });
+    assertCivilFields(dstGapWall, [2026, 3, 8, 2, 30, 0]);
+
+    assert.equal(resolveEffectiveTimezone({ datetime: '2026-12-12T23:46:00Z', timezoneOffset: -480 }), '+08:00');
+    assert.equal(resolveEffectiveTimezone({ userDateTime: '2026-12-13T07:46:00+09:00' }), '+09:00');
+
+    // 帶 timezone 的日期區間 startEpoch 必須對應實際 UTC 瞬時（不受伺服器時區影響）
+    const range = parseDateRange({ startDate: '2026-12-13', endDate: '2026-12-13', timezone: '+08:00' });
+    assert.equal(range.startEpoch, Date.UTC(2026, 11, 12, 16, 0, 0, 0));
+    assert.equal(range.endInclusiveEpoch, Date.UTC(2026, 11, 13, 15, 59, 59, 999));
+
+    // contains() 尊重輸入字串自帶 offset，不誤以區間時區覆蓋
+    const jan1Tw = parseDateRange({ startDate: '2026-01-01', endDate: '2026-01-01', timezone: '+08:00' });
+    assert.equal(jan1Tw.contains('2026-01-01T20:00:00+00:00'), false);
+    assert.equal(jan1Tw.contains('2026-01-01T15:59:59+00:00'), true);
+
+    // 同時傳入無效 timezoneOffset 或無效 timezone 一律拒絕
+    assertTimeError(
+        () => parseCivilTime({ datetime: '2026-12-13T07:46:00', timezoneOffset: 9999 }),
+        { code: 'INVALID_TIMEZONE_OFFSET', field: 'timezoneOffset' }
+    );
+    assertTimeError(
+        () => parseCivilTime({ timestamp: Date.UTC(2026, 11, 13, 0, 0), timezone: '+15:00', timezoneOffset: -480 }),
+        { code: 'INVALID_TIMEZONE', field: 'timezone' }
+    );
+});
+

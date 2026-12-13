@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { Lunar, Solar } = _rt.requireLunar();
 const qimen = _rt.requireLib('qimen.js');
+const { parseCivilTime, resolveEffectiveTimezone } = _rt.requireLib('civil-time.js');
 
 const GENERATE = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };
 const CONTROL = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };
@@ -87,6 +88,12 @@ function parseArgs() {
         } else if (arg === '--time-input' || arg === '--datetime' || arg === '--date') {
             cliOverrides.time_input = requireFlagValue(args, i, arg);
             i++;
+        } else if (arg === '--timezone') {
+            cliOverrides.timezone = requireFlagValue(args, i, arg);
+            i++;
+        } else if (arg === '--timezoneOffset' || arg === '--timezone-offset') {
+            cliOverrides.timezoneOffset = Number(requireFlagValue(args, i, arg));
+            i++;
         } else if (arg === '--calendar') {
             cliOverrides.calendar_type = requireFlagValue(args, i, arg);
             i++;
@@ -138,20 +145,30 @@ function readInput(inputFile, rawInline, cliOverrides = {}) {
         } catch {}
     }
 
-    // Try reading from stdin if available synchronously
-    try {
-        const stdinBuf = fs.readFileSync(0, 'utf-8');
-        if (stdinBuf && stdinBuf.trim().startsWith('{')) {
-            return Object.assign(defaultData, JSON.parse(stdinBuf.trim()), cliOverrides);
-        }
-    } catch {}
+    // 僅在未提供命令列旗標且 stdin 非 TTY 時才嘗試讀取 stdin JSON，避免在代理／子行程環境無限阻塞
+    if (!process.stdin.isTTY && Object.keys(cliOverrides).length === 0) {
+        try {
+            const stdinBuf = fs.readFileSync(0, 'utf-8');
+            if (stdinBuf && stdinBuf.trim().startsWith('{')) {
+                return Object.assign(defaultData, JSON.parse(stdinBuf.trim()), cliOverrides);
+            }
+        } catch {}
+    }
 
     return Object.assign(defaultData, cliOverrides);
 }
 
 function parseTargetDate(inputData) {
     const timeStr = inputData.time_input || inputData.datetime || inputData.date;
-    if (!timeStr) return new Date();
+    const timezone = inputData.timezone;
+    const timezoneOffset = inputData.timezoneOffset;
+
+    if (!timeStr) {
+        return parseCivilTime({
+            timezone: timezone || (timezoneOffset === undefined ? '+08:00' : undefined),
+            timezoneOffset
+        });
+    }
 
     if (inputData.calendar_type === 'lunar' && typeof timeStr === 'string') {
         const parts = timeStr.split(/[- :T]/).map(Number);
@@ -166,12 +183,12 @@ function parseTargetDate(inputData) {
         const trimmed = timeStr.trim();
         // 處理純日期 YYYY-MM-DD，預設正午 12:00，防止 JS UTC 午夜跨日漂移問題
         if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-            const [y, m, d] = trimmed.split('-').map(Number);
-            return new Date(y, m - 1, d, 12, 0, 0);
+            return parseCivilTime({ datetime: `${trimmed}T12:00:00`, timezone, timezoneOffset });
         }
+        return parseCivilTime({ datetime: trimmed, timezone, timezoneOffset });
     }
 
-    return new Date(timeStr);
+    return parseCivilTime({ datetime: timeStr, timezone, timezoneOffset });
 }
 
 function run() {
@@ -267,15 +284,23 @@ function run() {
             warnings.push('使用執行當前時間自動起盤');
         }
 
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const civilSolarTime = `${targetDate.getFullYear()}-${pad2(targetDate.getMonth() + 1)}-${pad2(targetDate.getDate())} ${pad2(targetDate.getHours())}:${pad2(targetDate.getMinutes())}:${pad2(targetDate.getSeconds())}`;
+        const resolvedTz = resolveEffectiveTimezone({
+            datetime: inputData.time_input || inputData.datetime,
+            timezone: inputData.timezone,
+            timezoneOffset: inputData.timezoneOffset
+        }, '+08:00');
+
         const standardOutput = {
             schema_version: 'mainline-cn-v1',
             normalized_input: {
                 question: inputData.question || '綜合運勢分析',
                 question_type: inputData.question_type || '綜合',
                 calendar_type: inputData.calendar_type || 'solar',
-                solar_time: targetDate.toISOString().replace('T', ' ').substring(0, 19),
+                solar_time: civilSolarTime,
                 lunar_time: panResult.solarTerm?.name || '',
-                location: inputData.location || { province: '標準', city: '標準', timezone: 'Asia/Taipei' },
+                location: inputData.location || { province: '標準', city: '標準', timezone: resolvedTz },
                 ruleset: inputData.ruleset || 'mainline-cn-v1'
             },
             ganzhi: {

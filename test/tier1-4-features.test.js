@@ -348,6 +348,75 @@ test('Tier 2B - API POST /api/combo/decision 驗證', async () => {
     assert.ok(body.combo.liuyao.hexagram);
 });
 
+test('Tier 2B - evaluateDecisionCombo 時區偏移不轉 UTC、確定性起卦、類別對齊、伏神評分與非法時間 400 校驗', async () => {
+    const a = evaluateDecisionCombo({
+        question: '近期工作推進是否順利？',
+        category: '事業',
+        datetime: '2026-12-13T07:46:00+08:00'
+    });
+    const b = evaluateDecisionCombo({
+        question: '近期工作推進是否順利？',
+        category: '事業升遷',
+        datetime: '2026-12-13 07:46'
+    });
+
+    assert.equal(a.datetime, '2026-12-13 07:46');
+    assert.equal(b.datetime, '2026-12-13 07:46');
+    assert.equal(a.timezone, '+08:00');
+    assert.equal(b.timezone, '+08:00');
+    assert.equal(a.normalizedPurpose, '事業');
+    assert.equal(b.normalizedPurpose, '事業');
+    assert.equal(a.liuyao.yongShen, '官鬼');
+    assert.equal(b.liuyao.yongShen, '官鬼');
+    assert.equal(a.liuyao.hexagram, b.liuyao.hexagram, '相同時間應確定性得出相同六爻卦象');
+    assert.equal(a.liuyao.score, b.liuyao.score);
+    assert.equal(a.qimen.score, b.qimen.score);
+    assert.equal(a.meihua.score, b.meihua.score);
+    assert.ok(typeof a.consensus.averageScore === 'number');
+
+    // 伏神飛生伏 (2026-12-13 07:46) 與伏剋飛 (2026-12-02 07:46) 應有區分分數，不可皆回退為 60
+    const fuBoost = evaluateDecisionCombo({ question: '工作', category: '事業', datetime: '2026-12-13 07:46' });
+    const fuClash = evaluateDecisionCombo({ question: '工作', category: '事業', datetime: '2026-12-02 07:46' });
+    assert.ok(fuBoost.liuyao.score > fuClash.liuyao.score, `飛生伏 (${fuBoost.liuyao.score}) 應高於伏剋飛 (${fuClash.liuyao.score})`);
+
+    // 合夥創業應在奇門（綜合）與六爻（世應）保持語義一致
+    const partner = evaluateDecisionCombo({ question: '合夥創業是否可行？', category: '合夥創業', datetime: '2026-12-13 07:46' });
+    assert.equal(partner.normalizedPurpose, '綜合');
+    assert.equal(partner.liuyao.yongShen, '世應');
+
+    // UTC Z + timezoneOffset 應正確轉換時間並回報對應時區 '+08:00'
+    const zOffset = evaluateDecisionCombo({ question: '工作', category: '事業', datetime: '2026-12-12T23:46:00Z', timezoneOffset: -480 });
+    assert.equal(zOffset.datetime, '2026-12-13 07:46');
+    assert.equal(zOffset.timezone, '+08:00');
+
+    // 非法日期與非法時區必須回傳 HTTP 400，絕不靜默改為當前時間
+    const badRes = await postJson('/api/combo/decision', { question: '工作', category: '事業', datetime: '2026-02-30T15:00' });
+    assert.equal(badRes.status, 400);
+    const badBody = await badRes.json();
+    assert.equal(badBody.success, false);
+
+    const badTzRes = await postJson('/api/combo/decision', { question: '工作', category: '事業', datetime: '2026-12-13T07:46:00', timezoneOffset: 9999 });
+    assert.equal(badTzRes.status, 400);
+
+    // 純 UTC 'Z' 不附額外 timezone 時，combo 應回報 +00:00 並與 +00:00 得出相同真實六爻卦象（不得回退假乾為天）
+    const bareZ = evaluateDecisionCombo({ question: '工作', category: '事業', datetime: '2026-12-13T07:46:00Z' });
+    const zeroOffset = evaluateDecisionCombo({ question: '工作', category: '事業', datetime: '2026-12-13T07:46:00+00:00' });
+    assert.equal(bareZ.timezone, '+00:00');
+    assert.equal(bareZ.liuyao.hexagram, zeroOffset.liuyao.hexagram);
+
+    // 跨引擎類別邊界語義對齊（合夥做生意 → 綜合/世應；養生 → 健康/子孫）
+    const partnerBiz = evaluateDecisionCombo({ question: '合夥做生意', category: '合夥做生意', datetime: '2026-12-13 07:46' });
+    assert.equal(partnerBiz.normalizedPurpose, '綜合');
+    assert.equal(partnerBiz.liuyao.yongShen, '世應');
+    const wellnessTopic = evaluateDecisionCombo({ question: '養生', category: '養生', datetime: '2026-12-13 07:46' });
+    assert.equal(wellnessTopic.normalizedPurpose, '健康');
+    assert.equal(wellnessTopic.liuyao.yongShen, '子孫');
+
+    // searchAuspiciousTimes 嚴格校驗非法時區與非法月份
+    assert.throws(() => searchAuspiciousTimes({ startDate: '2026-12-13', timezone: '+15:00' }), /timezone/);
+    assert.throws(() => searchAuspiciousTimes({ year: 2026, month: 15 }), /month/);
+});
+
 // ==========================================
 // Tier 3A: 測字占事
 // ==========================================

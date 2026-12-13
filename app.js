@@ -20,7 +20,7 @@ const LLMAnalysisService = require('./lib/llm-analysis');
 const { fetchProviderModels, createByokLlmService, resolveLlmService, byokRateLimiter } = require('./lib/byok');
 const DiscordWebhook = require('./lib/discord-webhook');
 const APITimeHandler = require('./lib/api-time-handler');
-const { parseCivilTime } = require('./lib/civil-time');
+const { parseCivilTime, resolveEffectiveTimezone } = require('./lib/civil-time');
 const { drawCards, SPREADS: TAROT_SPREADS, calculateTarotNumerology, getAllTarotCards } = require('./lib/tarot');
 const { calculateBazi, lookupBaziDates, analyzeBaziTimeSensitivity } = require('./lib/bazi2');
 const { calculateKoreanSaju } = require('./lib/korean-saju');
@@ -36,7 +36,7 @@ const {
     validateLayoutInput,
     evaluateZhongzhouLayout
 } = require('./lib/fengshui');
-const { searchAuspiciousTimes, evaluateDecisionCombo, analyzeCezi, calculateYunqiWellness } = require('./lib/advanced-wisdom');
+const { searchAuspiciousTimes, evaluateDecisionCombo, normalizeComboPurpose, analyzeCezi, calculateYunqiWellness } = require('./lib/advanced-wisdom');
 const { calculateZiweiChart, evaluateMaleSize, evaluateFutureSpouse } = require('./lib/ziwei');
 const { DOMAIN_KEYS } = require('./lib/ziwei-domains');
 const { evaluateZiweiMatch } = require('./lib/ziwei-match');
@@ -149,6 +149,43 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
 }));
 app.get('/llms.txt', (req, res) => res.type('text/plain').sendFile(path.join(__dirname, 'llms.txt')));
+
+// 站內託管 Agent Skills 與共用契約純 Markdown（避免 llms.txt 外連 GitHub HTML 頁面）
+const SKILLS_ROOT_DIR = path.resolve(__dirname, 'skills');
+function sendSkillMarkdown(res, relativePath) {
+    const resolved = path.resolve(SKILLS_ROOT_DIR, relativePath);
+    if (!resolved.startsWith(SKILLS_ROOT_DIR + path.sep) || !resolved.endsWith('.md') || !fs.existsSync(resolved)) {
+        return res.status(404).type('text/plain; charset=utf-8').send('Skill document not found');
+    }
+    return res.type('text/markdown; charset=utf-8').sendFile(resolved);
+}
+app.get('/skills', (req, res) => sendSkillMarkdown(res, 'fortune-router/SKILL.md'));
+app.get('/skills/SKILL.md', (req, res) => sendSkillMarkdown(res, 'fortune-router/SKILL.md'));
+app.get('/skills/_shared/CONTRACT.md', (req, res) => sendSkillMarkdown(res, '_shared/CONTRACT.md'));
+app.get('/skills/:skillName/SKILL.md', (req, res) => {
+    const skillName = String(req.params.skillName || '');
+    if (!/^[a-z0-9-]+$/.test(skillName)) {
+        return res.status(404).type('text/plain; charset=utf-8').send('Skill document not found');
+    }
+    return sendSkillMarkdown(res, path.join(skillName, 'SKILL.md'));
+});
+app.get('/skills/:skillName/:subdir/:file', (req, res) => {
+    const skillName = String(req.params.skillName || '');
+    const subdir = String(req.params.subdir || '');
+    const file = String(req.params.file || '');
+    if (!/^[a-z0-9-]+$/.test(skillName) || !['references', 'examples'].includes(subdir) || !/^[a-z0-9._-]+\.md$/i.test(file)) {
+        return res.status(404).type('text/plain; charset=utf-8').send('Skill document not found');
+    }
+    return sendSkillMarkdown(res, path.join(skillName, subdir, file));
+});
+
+function normalizeQimenPurpose(raw, fallbackCategory = null) {
+    const primary = String(raw || '').trim();
+    const secondary = String(fallbackCategory || '').trim();
+    // 若 purpose 省略或為預設「綜合」，而呼叫端另傳了明確 category，優先採信 category
+    const chosen = (!primary || primary === '綜合') && secondary ? secondary : (primary || '綜合');
+    return normalizeComboPurpose(chosen);
+}
 // Browser UI consumes the same versioned catalog used by the Node evaluator.
 app.get('/data/fengshui/layout-catalog.json', (req, res) => {
     res.type('application/json').sendFile(path.join(__dirname, 'data/fengshui/layout-catalog.json'));
@@ -1431,13 +1468,28 @@ app.get('/api/qimen', async (req, res) => {
     const method = req.query.method || '時家';
     const dateStr = req.query.date;
     const timeStr = req.query.time;
+    const datetime = req.query.datetime;
+    const userDateTime = req.query.userDateTime;
+    const timestamp = req.query.timestamp;
+    const timezone = req.query.timezone;
+    const timezoneOffset = req.query.timezoneOffset;
     const location = req.query.location || '默認位置';
-    const purpose = req.query.purpose || '綜合';
+    const purpose = normalizeQimenPurpose(req.query.purpose, req.query.category);
     const timePrecisionMode = req.query.timePrecisionMode || 'advanced';
 
     let date;
     try {
-        date = parseCivilTime({ date: dateStr, time: timeStr });
+        const hasExplicitWallTime = Boolean(userDateTime || datetime || (dateStr && timeStr));
+        const hasExplicitTz = Boolean(timezone || timezoneOffset);
+        date = parseCivilTime({
+            userDateTime,
+            datetime,
+            date: dateStr,
+            time: timeStr,
+            timestamp,
+            timezone: timezone || (!hasExplicitWallTime && !hasExplicitTz ? '+08:00' : undefined),
+            timezoneOffset
+        });
     } catch (error) {
         const statusCode = getHttpErrorStatus(error);
         return res.status(statusCode).json({
@@ -1489,6 +1541,7 @@ app.post('/api/meihua/qigua', async (req, res) => {
             datetime = null,
             userDateTime = null,
             timestamp = null,
+            timezone = null,
             timezoneOffset = null,
             num1 = null,
             num2 = null,
@@ -1496,7 +1549,15 @@ app.post('/api/meihua/qigua', async (req, res) => {
         } = req.body || {};
 
         if (method === 'time') {
-            const date = parseCivilTime({ userDateTime, datetime, timestamp, timezoneOffset });
+            const hasExplicitWallTime = Boolean(userDateTime || datetime);
+            const hasExplicitTz = Boolean(timezone || (timezoneOffset !== null && timezoneOffset !== undefined && timezoneOffset !== ''));
+            const date = parseCivilTime({
+                userDateTime,
+                datetime,
+                timestamp,
+                timezone: timezone || (!hasExplicitWallTime && !hasExplicitTz ? '+08:00' : undefined),
+                timezoneOffset
+            });
 
             const result = meihua.qiguaByGregorianTime(date);
             result.texts = {
@@ -1543,7 +1604,13 @@ app.post('/api/meihua/qigua', async (req, res) => {
             }
             const currentHour = hour !== null && hour !== undefined && hour !== ''
                 ? Number.parseInt(hour, 10)
-                : new Date().getHours();
+                : parseCivilTime({
+                    userDateTime,
+                    datetime,
+                    timestamp,
+                    timezone: timezone || (timezoneOffset === null || timezoneOffset === undefined || timezoneOffset === '' ? '+08:00' : undefined),
+                    timezoneOffset
+                }).getHours();
             const result = meihua.qiguaByText(String(text).trim(), currentHour);
             result.texts = {
                 bengua: meihuaText.getHexagramText(result.bengua.num),
@@ -1713,12 +1780,16 @@ app.post('/api/qimen-question', async (req, res) => {
         const {
             question,
             datetime = null,
+            userDateTime = null,
             mode = 'advanced',
-            purpose = '綜合',
+            purpose: rawPurpose = null,
+            category = null,
             timezone = '+08:00',
+            timezoneOffset = null,
             conversationHistory = [],
             lang = 'zh-tw'
         } = req.body;
+        const purpose = normalizeQimenPurpose(rawPurpose, category);
 
         // 驗證必需參數
         if (!question || typeof question !== 'string' || !question.trim()) {
@@ -1730,7 +1801,7 @@ app.post('/api/qimen-question', async (req, res) => {
         }
 
         // 驗證時間參數
-        const timeValidation = APITimeHandler.validateTimeParams({ datetime, timezone });
+        const timeValidation = APITimeHandler.validateTimeParams({ userDateTime, datetime, timezone, timezoneOffset });
         if (!timeValidation.valid) {
             return res.status(400).json({
                 success: false,
@@ -1742,7 +1813,8 @@ app.post('/api/qimen-question', async (req, res) => {
         }
 
         // 生成排盤時間
-        const qimenDate = APITimeHandler.generateQimenDateTime({ datetime, timezone });
+        const qimenDate = APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset });
+        const effectiveTimezone = resolveEffectiveTimezone({ userDateTime, datetime, timezone, timezoneOffset }, '+08:00');
         const resolvedLang = ['zh-tw', 'zh-cn'].includes(lang) ? lang : 'zh-tw';
 
         // 排盤計算
@@ -1799,7 +1871,7 @@ app.post('/api/qimen-question', async (req, res) => {
                 success: false,
                 error: 'LLM 分析失敗',
                 message: llmError?.message || 'LLM 分析失敗',
-                qimenInfo: APITimeHandler.formatTimeInfo(qimenDate, timezone),
+                qimenInfo: APITimeHandler.formatTimeInfo(qimenDate, effectiveTimezone),
                 discordSent: discordQuestionSent
             });
         }
@@ -1827,7 +1899,7 @@ app.post('/api/qimen-question', async (req, res) => {
             question: question.trim(),
             answer: analysisResult.analysis || analysisResult.fallback || '抱歉，暫時無法提供分析',
             qimenInfo: {
-                ...APITimeHandler.formatTimeInfo(qimenDate, timezone),
+                ...APITimeHandler.formatTimeInfo(qimenDate, effectiveTimezone),
                 mode: mode,
                 purpose: purpose,
                 location: options.location
@@ -1969,11 +2041,13 @@ app.post('/api/meihua-question', async (req, res) => {
             question,
             method = 'time',
             datetime = null,
+            userDateTime = null,
             num1 = null,
             num2 = null,
             num3 = null,
             purpose = '綜合',
             timezone = '+08:00',
+            timezoneOffset = null,
             conversationHistory = [],
             lang = 'zh-tw'
         } = req.body;
@@ -1986,7 +2060,7 @@ app.post('/api/meihua-question', async (req, res) => {
             });
         }
 
-        const timeValidation = APITimeHandler.validateTimeParams({ datetime, timezone });
+        const timeValidation = APITimeHandler.validateTimeParams({ userDateTime, datetime, timezone, timezoneOffset });
         if (!timeValidation.valid) {
             return res.status(400).json({
                 success: false,
@@ -1997,9 +2071,10 @@ app.post('/api/meihua-question', async (req, res) => {
             });
         }
 
+        const effectiveTimezone = resolveEffectiveTimezone({ userDateTime, datetime, timezone, timezoneOffset }, '+08:00');
         let meihuaData;
         if (method === 'time') {
-            const meihuaDate = APITimeHandler.generateQimenDateTime({ datetime, timezone });
+            const meihuaDate = APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset });
             meihuaData = meihua.qiguaByGregorianTime(meihuaDate);
         } else if (method === 'number') {
             const parsedNum1 = Number.parseInt(num1, 10);
@@ -2033,7 +2108,7 @@ app.post('/api/meihua-question', async (req, res) => {
             }
             const currentHour = req.body.hour !== null && req.body.hour !== undefined && req.body.hour !== ''
                 ? Number.parseInt(req.body.hour, 10)
-                : new Date().getHours();
+                : APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset }).getHours();
             meihuaData = meihua.qiguaByText(String(text).trim(), currentHour);
         } else {
             return res.status(400).json({
@@ -2095,7 +2170,7 @@ app.post('/api/meihua-question', async (req, res) => {
                     meihuaData.solar.month - 1,
                     meihuaData.solar.day,
                     meihuaData.solar.hour
-                ) : new Date(), timezone),
+                ) : APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset }), effectiveTimezone),
                 method,
                 purpose
             },

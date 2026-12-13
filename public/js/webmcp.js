@@ -1143,10 +1143,11 @@
 
 				let meihuaData = typeof window !== "undefined" ? window.currentMeihuaData : null;
 				if (!meihuaData) {
+					const now = new Date();
 					const qiguaRes = await fetch("/api/meihua/qigua", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ method: "time", userDateTime: new Date().toISOString() })
+						body: JSON.stringify({ method: "time", userDateTime: now.toISOString(), timezoneOffset: now.getTimezoneOffset() })
 					});
 					const qiguaData = await qiguaRes.json();
 					if (!qiguaData.success) throw new Error(qiguaData.error || "梅花起卦失敗");
@@ -1311,7 +1312,7 @@
 						window.conversationHistory.push({ role: "user", content: userQuestion });
 						window.conversationHistory.push({ role: "assistant", content: answerText });
 					}
-					window.lastSuiteResult = data.result || data.reading || data.report || data.chart || data.match || null;
+					window.lastSuiteResult = data.result || data.combo || data.reading || data.report || data.chart || data.match || data.slots || null;
 				}
 
 				return JSON.stringify({
@@ -1320,7 +1321,7 @@
 					mode: data.mode || null,
 					domain: data.domain || null,
 					topic: data.topic || null,
-					result: data.result || data.reading || data.report || data.chart || data.match || null,
+					result: data.result || data.combo || data.reading || data.report || data.chart || data.match || data.slots || null,
 					metadata: data.metadata || null
 				}, null, 2);
 			},
@@ -1692,7 +1693,7 @@
 			type: "object",
 			properties: {
 				question: { type: "string", description: "使用者欲占問之具體事項（如：今年下半年換工作發展如何？）" },
-				category: { type: "string", enum: ["求財投資", "事業升遷", "考試學業", "戀愛婚姻", "身體健康", "求子生產", "出行尋物", "綜合運勢"], description: "占問分類（自動鎖定專屬用神）" },
+				category: { type: "string", enum: ["事業", "事業升遷", "財運", "求財投資", "學業", "考試學業", "感情", "婚姻", "戀愛婚姻", "健康", "身體健康", "求子生產", "出行尋物", "合夥創業", "重大抉擇", "綜合運勢"], description: "占問分類（自動鎖定專屬用神；問工作請用「事業」或「事業升遷」）" },
 				method: { type: "string", enum: ["coins", "dayan", "datetime", "manual"], default: "coins", description: "起卦方式：coins 銅錢搖卦、dayan 大衍蓍草、datetime 時間起卦、manual 手動指定爻象" },
 				lines: {
 					type: "array",
@@ -1702,7 +1703,8 @@
 					description: "初爻至上爻之六爻數值（6老陰變少陽、7少陽、8少陰、9老陽變少陰，初爻在 index 0）"
 				},
 				gender: { type: "string", enum: ["男", "女"], description: "問卦者性別（姻緣用神定世應/官鬼/妻財用）" },
-				datetime: { type: "string", description: "起卦時間 (ISO 8601 或 YYYY-MM-DD HH:mm:ss)" },
+				datetime: { type: "string", description: "本地牆上起卦時間 (支援 YYYY-MM-DD HH:MM 或 2026-12-13T07:46:00+08:00，不轉 UTC)" },
+				timezone: { type: "string", default: "+08:00", description: "時區偏移 (±HH:MM，省略 datetime 或傳入 UTC Z 時間時生效)" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw", description: "解讀語言" },
 				conversationHistory: { type: "array", description: "可選的續問對話歷史" }
 			},
@@ -1742,8 +1744,10 @@
 			type: "object",
 			properties: {
 				question: { type: "string", description: "重大決策問事內容（如轉職、合夥創業、大額投資）" },
-				datetime: { type: "string", description: "起卦時間 (可選，預設當前時間)" },
-				category: { type: "string", enum: ["求財投資", "事業升遷", "考試學業", "戀愛婚姻", "身體健康", "求子生產", "出行尋物", "合夥創業", "重大抉擇", "綜合運勢"], default: "重大抉擇", description: "問題分類" }
+				datetime: { type: "string", description: "本地牆上起卦時間 (支援 YYYY-MM-DD HH:MM 或 2026-12-13T07:46:00+08:00，不轉 UTC；省略時預設台北時間 +08:00)" },
+				timezone: { type: "string", default: "+08:00", description: "時區偏移 (±HH:MM，如 +08:00)" },
+				category: { type: "string", enum: ["事業", "事業升遷", "財運", "求財投資", "感情", "婚姻", "戀愛婚姻", "學業", "考試學業", "健康", "身體健康", "求子生產", "出行尋物", "合夥創業", "重大抉擇", "綜合運勢"], default: "事業", description: "問題分類（問工作請用「事業」或「事業升遷」，兩者等效；切勿誤用「綜合運勢」）" },
+				gender: { type: "string", enum: ["男", "女"], default: "男", description: "問事者性別（問感情婚姻時決定六爻用神）" }
 			},
 			required: ["question"]
 		}),

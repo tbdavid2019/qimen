@@ -1,11 +1,15 @@
 ---
 name: name-analysis-consultant
 description: >
-  中文姓名分析與測字占事顧問。提供 2-8 字中文姓名驗證、五格剖象數理、生辰八字喜忌合參、
-  命名候選生成（結合 CCNC 365 萬筆真實語料）與漢字測字占事（六書拆字、梅花字卦、81 數理）。
+  中文姓名分析、命名候選生成與單字測字占事顧問。僅在用戶提供 2–8 字中文姓名要求五格剖象驗證、
+  提供姓氏要求取名候選（結合 CCNC 365 萬筆語料與選填八字喜用），或提供單一漢字要求「測字占事」時觸發。
+  若為一般時間起卦或非漢字事件占斷，請交由 `fortune-router`。
 ---
 
-# 中文姓名分析顧問
+# 中文姓名分析與測字占事顧問 (Name Analysis & Cezi Consultant)
+
+> Canonical URL: `https://qi.david888.com/skills/name-analysis-consultant/SKILL.md`
+> 總路由表：`https://qi.david888.com/skills/SKILL.md` ｜ 共用契約：`https://qi.david888.com/skills/_shared/CONTRACT.md`
 
 ## 使用前版本更新檢查 (Update Before Running)
 
@@ -17,6 +21,13 @@ npx -y 888qi-fortune@latest update --if-stale
 
 - 若需立即強制比對最新遠端版本，可改執行 `npx -y 888qi-fortune@latest update`。
 - **離線與受限環境容錯**：若當前環境無網路、npm 受限或更新失敗，請直接忽略更新錯誤並繼續使用本機已安裝腳本完成占算，切勿中斷使用者流程。
+
+---
+
+## 適用範圍與路由邊界
+
+- **適用**：2–8 字中文姓名驗證（`--verify`）、1–4 字名字候選生成（`--generate`）、單一漢字說文拆字＋81 數理＋梅花字卦測字占事（`--cezi`）。
+- **不適用時請轉交**：純時間／數字起卦 → `meihua-consultant`；重大決策多術交叉驗證 → `fortune-router`（三卜合參）。
 
 
 以 Node.js 本地姓名引擎進行中文姓名驗證與命名候選整理。輸出只供文化參考，不做命運保證或恐懼式解讀。

@@ -13,8 +13,9 @@ const FacingSchema = z.enum(["南", "北", "東", "西", "東南", "西北", "�
 // 1. 奇門遁甲
 export const QimenInputSchema = z.object({
   question: z.string().describe("The user's question or situation requiring divination."),
-  datetime: z.string().optional().describe("Optional ISO 8601 datetime string (e.g., 2026-03-19T10:00:00). If omitted, uses current time."),
-  purpose: z.string().optional().default("綜合").describe("The specific life area: '事業', '財運', '感情', '綜合'. Defaults to '綜合'."),
+  datetime: z.string().optional().describe("Optional local wall-clock datetime (YYYY-MM-DD HH:MM, YYYY-MM-DDTHH:MM:SS, or offset ISO e.g. 2026-12-13T07:46:00+08:00). Not shifted to UTC."),
+  timezone: z.string().optional().default("+08:00").describe("Timezone offset (±HH:MM, e.g. +08:00). Used when datetime is omitted or ends with Z."),
+  purpose: z.string().optional().default("綜合").describe("The specific life area: '事業', '財運', '婚姻', '健康', '學業', '綜合' (short/full aliases accepted). Defaults to '綜合'."),
   mode: z.enum(["advanced", "traditional"]).optional().default("advanced").describe("Time precision mode: 'advanced' (13-minute segments) or 'traditional' (2-hour shichen)."),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema
@@ -28,10 +29,37 @@ export const MeihuaInputSchema = z.object({
   num1: z.number().int().min(1).max(100).optional().describe("First number (1-100) when method is 'number'."),
   num2: z.number().int().min(1).max(100).optional().describe("Second number (1-100) when method is 'number'."),
   num3: z.number().int().min(1).max(100).optional().describe("Optional third number (1-100) when method is 'number'."),
-  datetime: z.string().optional().describe("Optional ISO 8601 datetime string when method is 'time'."),
+  datetime: z.string().optional().describe("Optional local wall-clock datetime when method is 'time' (YYYY-MM-DD HH:MM or 2026-12-13T07:46:00+08:00)."),
+  timezone: z.string().optional().default("+08:00").describe("Timezone offset (±HH:MM, e.g. +08:00). Used when datetime is omitted or ends with Z."),
   purpose: z.string().optional().default("綜合").describe("The specific life area."),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema
+}).strict();
+
+// 2B. 六爻神卦 & 三卜合參
+const ComboCategoryEnum = z.enum(["事業", "事業升遷", "財運", "求財投資", "感情", "婚姻", "戀愛婚姻", "學業", "考試學業", "健康", "身體健康", "求子生產", "合夥創業", "出行尋物", "重大抉擇", "綜合運勢"]);
+
+export const LiuyaoInputSchema = z.object({
+  question: z.string().describe("Specific single-event question."),
+  category: ComboCategoryEnum.optional().default("綜合運勢").describe("Query category (locks Yong Shen). Use '事業' or '事業升遷' for work/career."),
+  method: z.enum(["coins", "dayan", "datetime", "manual"]).optional().default("coins"),
+  lines: z.union([
+    z.string(),
+    z.array(z.number().int().min(6).max(9)).length(6)
+  ]).optional().describe("Manual 6-line string (e.g. '789687') or 6-element integer array (6-9)."),
+  gender: z.enum(["男", "女"]).optional().default("男"),
+  datetime: z.string().optional().describe("Local wall-clock datetime (YYYY-MM-DD HH:MM or 2026-12-13T07:46:00+08:00)."),
+  timezone: z.string().optional().default("+08:00"),
+  lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
+  conversationHistory: ConversationHistorySchema
+}).strict();
+
+export const ComboDecisionInputSchema = z.object({
+  question: z.string().describe("Major decision question."),
+  category: ComboCategoryEnum.optional().default("事業").describe("Decision domain. Use '事業' or '事業升遷' for career/work; avoid default '綜合運勢'."),
+  datetime: z.string().optional().describe("Local wall-clock datetime (YYYY-MM-DD HH:MM or 2026-12-13T07:46:00+08:00). Not shifted to UTC."),
+  timezone: z.string().optional().default("+08:00").describe("Timezone offset (±HH:MM). Defaults to +08:00 when datetime is omitted."),
+  gender: z.enum(["男", "女"]).optional().default("男")
 }).strict();
 
 // 3. 韋特塔羅
@@ -173,6 +201,7 @@ export function registerDivinationTools(server: McpServer) {
       const response = await makeApiRequest<QimenResponse>("qimen-question", {
         question: params.question,
         datetime: params.datetime,
+        timezone: params.timezone,
         purpose: params.purpose,
         mode: params.mode,
         lang: params.lang,
@@ -216,6 +245,7 @@ export function registerDivinationTools(server: McpServer) {
         num2: params.num2,
         num3: params.num3,
         datetime: params.datetime,
+        timezone: params.timezone,
         purpose: params.purpose,
         lang: params.lang,
         conversationHistory: params.conversationHistory
@@ -386,6 +416,42 @@ export function registerDivinationTools(server: McpServer) {
             error: response.error || null
           }, null, 2)
         }]
+      };
+    }
+  );
+
+  // 9. Liuyao Divination
+  server.registerTool(
+    "liuyao_divination",
+    {
+      title: "Liuyao Jing Fang Najia Divination",
+      description: "Targeted single-event predictive divination using Liu Yao (六爻神卦). Specify explicit category ('事業'/'事業升遷' for work).",
+      inputSchema: LiuyaoInputSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+    },
+    async (params) => {
+      const response = await makeApiRequest<ServiceResponse>("liuyao-question", params);
+      return {
+        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
+        ...(response.success === false ? { isError: true } : {})
+      };
+    }
+  );
+
+  // 10. Three-System Decision Combo
+  server.registerTool(
+    "combo_decision",
+    {
+      title: "Three-System Decision Synthesis (Qimen × Liuyao × Meihua)",
+      description: "Deterministic three-system cross-validation for major decisions. Always set explicit category ('事業'/'事業升遷' for work).",
+      inputSchema: ComboDecisionInputSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+    },
+    async (params) => {
+      const response = await makeApiRequest<ServiceResponse>("combo/decision", params);
+      return {
+        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
+        ...(response.success === false ? { isError: true } : {})
       };
     }
   );

@@ -2,6 +2,17 @@
 
 所有本專案的重要更新都將記錄在此文件中。
 
+## [2026-12-13]
+
+- **全面修復伺服器 UTC 時區偏移、三卜合參確定性／評分與三方 Code Review 發現之邊界漏洞 ([lib/civil-time.js](lib/civil-time.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[lib/liuyao.js](lib/liuyao.js)、[app.js](app.js))**：
+  - **UTC 伺服器與 DST 隔離**：[lib/civil-time.js](lib/civil-time.js) 以 UTC 驗證日曆合法性（免受主機 DST 缺口影響）、支援空格分隔 `YYYY-MM-DD HH:MM` 與 UTC `Z` 搭 `timezone`/`timezoneOffset` 換算、新增 `resolveEffectiveTimezone` 與 `formatCivilIso`、並修正 `parseDateRange` 帶 `timezone` 時之 `startEpoch`/`mongo` 實際瞬時值。
+  - **嚴格驗證（HTTP 400）與全端點補洞**：`evaluateDecisionCombo` 與 `calculateLiuyao` 不再靜默吞掉非法日期／時區（如 `2026-02-30` 一律回傳 400）；六爻回傳真實帶偏移 ISO 時間而非假 `Z`；補齊 [app.js](app.js) `/api/meihua/qigua` 漏傳 `timezone`、梅花漢字起卦與 `searchAuspiciousTimes`/`calculateYunqiWellness` 主機時鐘預設漏點，以及 `/api/qimen*` 支援 `category` 別名與短／全詞正規化；同步修復 `qimen_cli.js`、`liuyao_cli.js`（補齊 `--timezone` 與 `--method combo`）、`ask_liuyao.js`（修正 `--sex` 被覆蓋與轉發全部時間欄位）、`public/js/liuyao.js`（三卜合參補傳 `gender` 與 `timezoneOffset`）、`public/js/webmcp.js`、`mcp-bridge.js` 與 `mcp/src/tools/divination.ts`（補齊 `timezone`、`liuyao_divination` 與 `combo_decision`）。
+  - **三卜合參確定性、類別對齊與伏神評分**：修復 `evaluateDecisionCombo` 誤傳 `mode: 'time'` 導致六爻隨機擲幣 Bug（改為 `method: 'datetime'`）；統一 `合夥創業` 在奇門（`綜合`）與六爻（`世應`）語義對齊；補齊奇門 `xiao_ji`、六爻伏神（`飛生伏`／`伏剋飛`／`飛剋伏`／`伏生飛`）與世爻月令旺衰 5 級量尺評分。
+- **統一 Agent Skill 架構、站內自託管 `qi.david888.com/skills/*` 與 [AGENTS.md](AGENTS.md) 新增工具 8 層 SOP**：
+  - **站內直出純 Markdown**：於 [app.js](app.js) 掛載 `GET /skills`、`/skills/SKILL.md`、`/skills/_shared/CONTRACT.md`、`/skills/:skillName/SKILL.md` 與 `/skills/:skillName/(references|examples)/*.md`（白名單＋路徑防穿越）；全面改寫 [llms.txt](llms.txt) 內建意圖路由表並將所有 Skill、契約與 WebMCP 連結改指 `https://qi.david888.com/...`（拔除 GitHub HTML blob 外連）。
+  - **統一總路由與共用契約**：新增 [skills/fortune-router/SKILL.md](skills/fortune-router/SKILL.md)（嚴格互斥 12 類意圖路由表）與 [skills/_shared/CONTRACT.md](skills/_shared/CONTRACT.md)（唯一時間／類別契約），全面重整 10 份子 `SKILL.md` 為嚴格互斥觸發規格、清理 `.sync-conflict-*` 殘檔，並更新 [packages/888qi-fortune/bin/888qi-fortune.js](packages/888qi-fortune/bin/888qi-fortune.js) 自動收錄總路由技能。
+  - **升級 [AGENTS.md](AGENTS.md)**：明文化時間鐵律與「新增任何工具必過 8 層核對清單」，避免日後新增模組再度漏層。
+
 ## [2026-12-07]
 
 - **更新預設 LLM Base URL 網域 (`llm.aiurl.tw` → `llm.glsoft.ai`)**：

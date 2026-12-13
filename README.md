@@ -237,7 +237,7 @@
 | **中文姓名分析** | 驗名 `name` (2–8 字), `surname`, `profile`; 取名 `givenNameLength` (1–4), `includeChars`, `excludeChars`, `desiredElements`, `nameStyle`, `birthData`, `limit`; 測字 `text`, `matter`, `sex` | `/name-analysis` | `POST /api/name-analysis/verify`, `/api/name-analysis/generate`, `/api/name-analysis/cezi`, `/api/name-analysis-question` | `skills/name-analysis-consultant/scripts/name_analysis_cli.js` | `name_analysis_verify`, `name_analysis_generate`, `name_analysis_question`, `name_cezi_divination` |
 | **獨立測字占事** | `char` (單字), `question` (事項), `birthDate` (選填八字互補), `sex` | `/cezi` | `POST /api/name-analysis/cezi`, `POST /api/name-analysis-question` | `skills/name-analysis-consultant/scripts/name_analysis_cli.js` | `cezi_divination`, `name_cezi_divination` |
 | **五運六氣養生** | `targetYear`, `currentHour` (時辰 0-23), `birthDate` (先天體質), `question` | `/wellness` (`/yunqi`) | `POST /api/bazi2/yunqi-wellness`, `POST /api/wellness/question` | `skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness` | `wellness_consultation` |
-| **三術同參會診** | `question`, `category`, `datetime`, `method` | `/liuyao` | `POST /api/combo/decision` | `skills/liuyao-consultant/scripts/ask_liuyao.js` | `combo_decision_hecan` |
+| **三術同參會診** | `question`, `category`, `datetime`, `timezone`, `gender`, `method` | `/liuyao` | `POST /api/combo/decision` | `skills/liuyao-consultant/scripts/ask_liuyao.js` | `combo_decision_hecan` |
 | **時間範圍校正** | `startDate`, `endDate`, `timezone`, `precision` | `/` | `GET/POST /api/time/range` | `lib/civil-time.js` | `date_range_normalize` |
 
 ### 分析結果寄送

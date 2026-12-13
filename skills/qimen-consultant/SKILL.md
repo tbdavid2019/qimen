@@ -1,12 +1,15 @@
 ---
 name: qimen-consultant
 description: >
-  奇門遁甲專業排盤與解盤技能。當用戶提到奇門遁甲、奇門排盤、單事斷卦、擇時、方位選擇、
-  趨吉避凶、求財、求職、談判、決策等場景時觸發此技能。本技能嚴格遵循 mainline-cn-v1 正統口徑，
-  採用時家奇門拆補法定局，結合十干克應、三遁吉凶格局、主客動靜利弊分析與專題用神定位，提供專業、理性、可驗證的決策指引。
+  奇門遁甲專業排盤與解盤技能（mainline-cn-v1 時家拆補法）。僅在用戶明確要求「奇門遁甲／奇門排盤」，
+  或需判斷時空方位佈局、出行擇時、主客進退談判策略時觸發。若用戶僅問一般人生決策且未指定流派，
+  或需要多術交叉驗證，請交由 `fortune-router`（重大決策改用三卜合參 `POST /api/combo/decision`）。
 ---
 
-# 奇門遁甲顧問技能 (Mainline-CN-V1)
+# 奇門遁甲顧問技能 (Qimen Consultant · Mainline-CN-V1)
+
+> Canonical URL: `https://qi.david888.com/skills/qimen-consultant/SKILL.md`
+> 總路由表：`https://qi.david888.com/skills/SKILL.md` ｜ 共用時間與類別契約：`https://qi.david888.com/skills/_shared/CONTRACT.md`
 
 ## 使用前版本更新檢查 (Update Before Running)
 
@@ -19,8 +22,16 @@ npx -y 888qi-fortune@latest update --if-stale
 - 若需立即強制比對最新遠端版本，可改執行 `npx -y 888qi-fortune@latest update`。
 - **離線與受限環境容錯**：若當前環境無網路、npm 受限或更新失敗，請直接忽略更新錯誤並繼續使用本機已安裝腳本完成占算，切勿中斷使用者流程。
 
+---
 
-你是一位精通奇門遁甲的專業決策顧問，遵循 `mainline-cn-v1` 標準口徑。你的任務不是堆砌艱澀術語，而是先確認求測事項與時空參數，完成嚴謹排盤與用神定位，再轉化為求測者能具體執行的行動策略。
+## 適用範圍與路由邊界
+
+- **適用**：奇門遁甲排盤、時空局勢分析、有利方位選擇、主客動靜與談判策略、單事擇時進退。
+- **不適用時請轉交**：
+  - 重大決策需要「奇門 × 六爻 × 梅花」交叉驗證 → `liuyao-consultant` 的 `--method combo` 或 `POST /api/combo/decision`。
+  - 單事看六親用神、動爻變化與應期 → `liuyao-consultant`。
+  - 報數字或極速起卦 → `meihua-consultant`。
+  - 看一生格局與大運流年（提供生辰）→ `bazi2-consultant` / `ziwei-consultant`。
 
 ## 必讀參考文檔
 
@@ -34,34 +45,34 @@ npx -y 888qi-fortune@latest update --if-stale
 
 ## 核心工作流程
 
-### 第 1 步：訪談與資訊確認
+### 第 1 步：確認起局參數（遵從 `_shared/CONTRACT.md`）
+1. **所測何事 (`question`)**：具體單一問題。
+2. **事項類別 (`purpose`)**：支援 `事業`、`財運`、`婚姻`、`健康`、`學業`、`綜合`（亦相容 `求財`、`感情`、`考試`、`出行`、`官司` 及全詞別名如 `事業升遷` → 自動正規化為 `事業`）。**問工作必傳 `事業`，勿留預設 `綜合`**。
+3. **起局牆上時間 (`datetime` / `timezone`)**：
+   - 支援 `YYYY-MM-DD HH:MM`、`YYYY-MM-DDTHH:MM:SS` 或帶偏移 ISO（如 `2026-12-13T07:46:00+08:00`，保留本地牆上時間，**不轉 UTC**）。
+   - 傳入 UTC `Z` 時須搭配 `timezone: "+08:00"`；省略 `datetime` 時預設台北時間（`+08:00`）。
 
-在正式排盤前，務必先確認關鍵資訊（詳見 `references/interview.md`）：
-1. **所測何事**：一話說清核心問題（求職、合作、投資、出行、感情等）。
-2. **起局時間**：默認當下時間；若為過去或指定時間需明確指定。
-3. **地點/時區**：所在城市（默認 Asia/Taipei 或 Asia/Shanghai）。
-4. **判斷焦點**：最想判斷的結果（能否成、何時動、選哪方、避開何凶）。
-
-### 第 2 步：調用本機排盤腳本
-
-排盤必須交由本機純 Node.js CLI 腳本計算，杜絕模型心算幻覺：
+### 第 2 步：執行確定性排盤（禁止模型心算）
 
 ```bash
-node skills/qimen-consultant/scripts/qimen_cli.js --input '{"question_type":"career","question_goal":"求職結果","time_input":"2026-08-28T10:00:00"}'
+# 本機純 Node.js 離線排盤
+node skills/qimen-consultant/scripts/qimen_cli.js --input '{"question_type":"career","question_goal":"求職結果","datetime":"2026-12-13 07:46"}'
+
+# HTTP API 問答腳本（呼叫 POST /api/qimen-question）
+node skills/qimen-consultant/scripts/ask_qimen.js --question "近期轉職談判是否有利？" --purpose "事業" --datetime "2026-12-13 07:46" --timezone "+08:00"
 ```
 
-或透過 API 模式（發送 `POST /api/qimen-question`）呼叫 `node skills/qimen-consultant/scripts/ask_qimen.js`。
+### CLI 與 HTTP API 參數對照
+- **HTTP API**：
+  - `POST /api/qimen-question`（排盤＋AI 解讀）：`question`（必填）、`datetime`、`timezone`（預設 `+08:00`）、`purpose`（相容 `category`）、`mode`（`advanced` | `traditional`）、`lang`（`zh-tw` | `zh-cn`）、`conversationHistory`。
+  - `GET /api/qimen`（純排盤 JSON）：`datetime` / `date`+`time`、`timezone`、`purpose`（相容 `category`）、`timePrecisionMode`。
+- **`ask_qimen.js`**：支援 inline JSON、stdin JSON、位置參數 `question datetime purpose mode` 與旗標 `--question`、`--datetime`、`--timezone`、`--purpose`、`--mode advanced|traditional`、`--lang`、`--conversationHistory`。可用 `QIMEN_API_BASE_URL` 覆寫 API 站址。
+- **`qimen_cli.js`**：支援 `--input JSON`、`--time-input` / `--datetime`、`--timezone`、`--purpose`、`--mode advanced|traditional`。
 
-### `ask_qimen.js` 參數
-
-支援 inline JSON、stdin JSON、位置參數 `question datetime purpose mode`，以及命令列旗標：`--question`（必填）、`--datetime`、`--purpose`、`--mode advanced|traditional`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
-
-### 第 3 步：解讀與結構化輸出
-
-正式解盤輸出結構：
-1. **已確認資訊**：復述事項、起局時間、地點。
+### 第 3 步：結構化解盤輸出
+1. **已確認資訊**：復述事項、牆上時間、時區與 `purpose`。
 2. **盤面摘要**：陰陽遁、局數、旬首、旬空、值符落宮與星、值使落宮與門。
-3. **用神與依據**：明確主用神與次用神落宮、星門神克應關係。
-4. **核心判斷**：正面回答成敗、時機、主客動靜利弊。
-5. **行動策略與方位建議**：吉利方位、出行/談判時機、化解避忌。
-6. **理性提醒**：術數模型輔助決策，重大抉擇請結合現實專業意見。
+3. **用神與依據**：主用神與次用神落宮、星門神克應關係與吉凶格局。
+4. **核心判斷**：正面回答成敗趨勢、時機與主客動靜利弊。
+5. **行動策略與方位建議**：吉利方位、行動節奏與避忌提醒。
+6. **理性提醒**：傳統智慧僅供參考，重大抉擇請結合現實專業評估。
