@@ -4,6 +4,9 @@
 
 ## [2026-12-13]
 
+- **梅花易數時間起卦升級為正統邵雍年支序數並修復 MCP 測試攔截干擾 ([lib/meihua.js](lib/meihua.js)、[test/meihua.test.js](test/meihua.test.js)、[test/mcp.test.js](test/mcp.test.js))**：
+  - `qiguaByTime` 改依正統《梅花易數》地支序數（子1、丑2、…、亥12）計算年數（不再將西元年數字逐位相加），與站內六爻時間起卦口徑完全對齊；同時保留 `calculations.yearSum` 與新增 `calculations.yearBranchNum` 欄位。
+  - 修復 [test/mcp.test.js](test/mcp.test.js) 在本機 `.env` 啟用 Discord Webhook 時 `axios.post` 連同錄到 Webhook 請求導致次數斷言誤報之問題。
 - **三輪全專案 4 方不分工交叉大審計（Codex × OMP × OpenCode × Antigravity，共 3 輪反覆交叉比對收斂至零 P0/P1）**：
   - **紫微斗數 ([lib/ziwei.js](lib/ziwei.js)、[lib/ziwei-patterns.js](lib/ziwei-patterns.js))**：修復重大「大限順逆完全反轉」漏洞（十二宮逆時針排列下誤把 `isShun ? i : (12-i)%12` 寫反，修正為 `isShun ? (12-i)%12 : i`）；修復「日月夾命」兩星落同一側宮位誤判；農曆真太陽時改先轉公曆再校正、嚴格驗證農曆大小月／公曆日期與 `HH:MM:SS` 範圍。
   - **八字與韓式四柱 ([lib/bazi2.js](lib/bazi2.js)、[lib/korean-saju.js](lib/korean-saju.js)、[app.js](app.js))**：修復農曆八字 `Lunar.fromYmd` 丟棄出生時辰、農曆真太陽時誤拿農曆日期當公曆計算、農曆合法日期（如 `2023-02-29`、`2024-02-30`）被公曆檢驗擋掉；修復身弱忌神把「官殺」五行誤取成 `CONTROL[dayElement]`（財星）；修復韓式四柱 `STEM_ELEMENT[hs]` 對藏干物件取值導致 `trueMissingElements` 誤報缺失；修復時辰敏感度忽略 `isLeapMonth`、未知時辰稱骨補註 `isEstimated`、並嚴格驗證 `00:00-23:59` 時分秒。

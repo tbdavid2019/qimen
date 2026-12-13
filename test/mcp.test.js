@@ -137,8 +137,9 @@ test('POST /api/qimen-question 與 /api/meihua-question 實際轉發 conversatio
         });
         assert.equal(meihuaRes.status, 200);
 
-        assert.equal(capturedPayloads.length, 2);
-        for (const call of capturedPayloads) {
+        const llmCalls = capturedPayloads.filter((call) => call.url.includes('openai.com'));
+        assert.equal(llmCalls.length, 2);
+        for (const call of llmCalls) {
             assert.equal(call.url, 'https://api.openai.com/v1/chat/completions');
             const contents = call.payload.messages.map((m) => m.content);
             assert.ok(contents.includes('上一輪問題'), '應將前輪 user 歷史傳入 LLM messages');

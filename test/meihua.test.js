@@ -3,7 +3,7 @@ const test = require('node:test');
 
 const meihua = require('../lib/meihua');
 
-test('時間起卦固定案例產生預期的本卦、互卦與變卦', () => {
+test('時間起卦固定案例產生預期的本卦、互卦與變卦（正統邵雍年支序數：2025乙巳年=6）', () => {
     const result = meihua.qiguaByGregorianComponents(2026, 1, 20, 15);
 
     assert.deepEqual(
@@ -17,28 +17,29 @@ test('時間起卦固定案例產生預期的本卦、互卦與變卦', () => {
         },
         {
             bengua: {
-                num: 23,
-                name: '山地剝',
-                upper: 7,
-                lower: 8,
-                upperGua: meihua.BAGUA[7],
-                lowerGua: meihua.BAGUA[8],
-                binary: '100000',
-                dongYao: 2
+                num: 32,
+                name: '雷風恆',
+                upper: 4,
+                lower: 5,
+                upperGua: meihua.BAGUA[4],
+                lowerGua: meihua.BAGUA[5],
+                binary: '001110',
+                dongYao: 5
             },
-            hugua: { num: 2, name: '坤為地', upper: 8, lower: 8, binary: '000000' },
-            biangua: { num: 4, name: '山水蒙', upper: 7, lower: 6, binary: '100010' },
+            hugua: { num: 43, name: '澤天夬', upper: 2, lower: 1, binary: '011111' },
+            biangua: { num: 28, name: '澤風大過', upper: 2, lower: 5, binary: '011110' },
             wuxingRelation: '比和（吉）',
             calculations: {
-                yearSum: 9,
+                yearSum: 6,
+                yearBranchNum: 6,
                 month: 12,
                 day: 2,
                 shichenNum: 9,
-                upperSum: 23,
-                lowerSum: 32,
-                upperGua: 7,
-                lowerGua: 8,
-                dongYao: 2
+                upperSum: 20,
+                lowerSum: 29,
+                upperGua: 4,
+                lowerGua: 5,
+                dongYao: 5
             },
             shichen: { name: '申', num: 9 }
         }
