@@ -53,11 +53,22 @@ Qimen Dunjia (奇門遁甲), Ziwei Doushu (紫微斗數), Liuyao (六爻神卦),
       - Update `README.md` parameter alignment table and add a dated (`YYYY-MM-DD`) entry in `CHANGELOG.md`.
       - Run `npm test` and `npm run lint` to confirm zero regressions.
 
-4. **文化素養與正向引導 (Professional Metaphysics Persona)**:
+4. **發布前主動同步 `888qi-fortune` 套件、版本號與 npm 發布鐵律 (Pre-Release Sync, Version Bump & npm Publish Iron Law — NEVER Wait for User to Remind)**:
+   - **觸發條件**：任何時候只要異動到 `lib/`、`skills/`、`data/`、`lang/`、`llms.txt`、`lib/api-docs.js`、或任何 API / CLI 契約，**在 `git push` 之前（不等使用者提醒）必須主動走完下列 5 步**：
+     1. **升版**：調升 `packages/888qi-fortune/package.json` 的 `version`（SemVer：修復 +patch、新增參數/功能 +minor）。
+     2. **同步打包**：執行 `node scripts/sync-fortune-package.js` 同步 `packages/888qi-fortune/bundle/`，並執行 `TZ=UTC node --test test/skills.test.js` 驗證離線打包無誤。
+     3. **同步線上版本標記**：同步更新 `llms.txt` 頂部 `Spec Version` / `Skills Package` 與 `lib/api-docs.js` 的 `specVersion` / `skillsPackageVersion` / `updatedAt`（確保外部 LLM Agent 可即時偵測更新）。
+     4. **檢查 npm 登入狀態並主動發布或提醒**：
+        - 執行 `npm whoami` 與 `npm view 888qi-fortune version` 比對本機 `package.json` 版本。
+        - 若本機已登入 npm：經確認後直接執行 `cd packages/888qi-fortune && npm publish`，並再次用 `npm view 888qi-fortune version` 確認線上已更新。
+        - 若本機未登入（`ENEEDAUTH`）：**必須在回覆最顯眼處主動提醒使用者**執行 `npm login` 與 `cd packages/888qi-fortune && npm publish`，絕不可靜默跳過或假裝已發布！
+     5. **同步記錄**：於 `CHANGELOG.md` 註明本次版本號與套件同步紀錄。
+
+5. **文化素養與正向引導 (Professional Metaphysics Persona)**:
    - Adhere to the core motto: "傳統智慧，理性解讀；照見當下，指引行動".
    - Do not make absolute supernatural predictions or create fear/anxiety; empower the user with concrete, constructive next actions.
 
-5. **極致視覺轉換率與高質感 UI 設計規範 (High-Converting & Aesthetic UI Design System - "Punchy & Prominent")**:
+6. **極致視覺轉換率與高質感 UI 設計規範 (High-Converting & Aesthetic UI Design System - "Punchy & Prominent")**:
    - **全面貫徹「精簡吸睛、高對比底色、放大字重、微光暈懸浮」設計風格**：所有跨模組導流卡片、特色功能橫幅（Banners）、推薦標籤與重點互動元件均須嚴格採用此標準，杜絕平淡灰白底與微型小字。
    - **文案原則 (Punchy & Concise Copy)**：
      - 主標題精煉直擊好奇心（如「💍 看出你未來另一半」、「⚡ 男生真實尺寸速測」），杜絕長篇生硬的術語標題。
