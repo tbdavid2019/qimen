@@ -6,7 +6,7 @@
             <p class="map-picker-sub">支援海外城市、南半球與任意經緯度；點選地圖自動帶入座標並即時試算真太陽時。</p>
         </div>
         <div class="map-picker-actions">
-            <button type="button" class="map-picker-btn map-picker-btn-primary js-map-toggle-btn" aria-expanded="false" aria-controls="<%= prefix %>MapPanel">🗺️ 開啟世界地圖選點</button>
+            <button type="button" class="map-picker-btn map-picker-btn-primary js-map-toggle-btn" aria-expanded="true" aria-controls="<%= prefix %>MapPanel">🗺️ 收合世界地圖</button>
             <button type="button" class="map-picker-btn js-map-locate-btn">📍 定位目前位置</button>
             <button type="button" class="map-picker-btn js-map-clear-btn">清除座標</button>
         </div>
@@ -14,7 +14,7 @@
 
     <div class="map-quick-cities js-map-quick-cities" aria-label="熱門海外與南半球城市快選"></div>
 
-    <div id="<%= prefix %>MapPanel" class="map-picker-panel js-map-panel" hidden>
+    <div id="<%= prefix %>MapPanel" class="map-picker-panel js-map-panel">
         <div class="map-search-row">
             <label class="visually-hidden" for="<%= prefix %>MapSearch">搜尋全球城市或地址</label>
             <input type="search" id="<%= prefix %>MapSearch" class="form-control js-map-search-input" placeholder="輸入全球城市或地址（如：Sydney、Auckland、Toronto、巴黎、高雄）" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">

@@ -5,7 +5,7 @@
 ## [2026-12-13]
 
 - **新增全球開源地圖選點器（Leaflet + OpenStreetMap）與夏令時間／南半球真太陽時校正 ([public/js/location-map-picker.js](public/js/location-map-picker.js)、[views/partials/location-map-picker.html](views/partials/location-map-picker.html)、[views/bazi2.html](views/bazi2.html)、[views/ziwei.html](views/ziwei.html)、[lib/solar-time.js](lib/solar-time.js))**：
-  - 於八字（含韓式四柱）與紫微斗數進階區嵌入免費免 API Key 的 Leaflet + OpenStreetMap 互動世界地圖（按需延遲載入，不影響首屏速度）；支援全球點選／拖曳座標、OpenStreetMap Nominatim 全球地名搜尋、熱門海外／南半球城市快選、GPS 目前位置定位與即時 `/api/solar-time` 真太陽時預覽。
+  - 於八字（含韓式四柱）與紫微斗數進階區嵌入免費免 API Key 的 Leaflet + OpenStreetMap 互動世界地圖（預設直接展開顯示，免二度點擊，並修復未搜尋時結果框空條顯示）；支援全球點選／拖曳座標、OpenStreetMap Nominatim 全球地名搜尋、熱門海外／南半球城市快選、GPS 目前位置定位與即時 `/api/solar-time` 真太陽時預覽。
   - 升級 [lib/solar-time.js](lib/solar-time.js)、[lib/bazi2.js](lib/bazi2.js)、[lib/ziwei.js](lib/ziwei.js) 與 `/api/solar-time` 支援夏令時間（`isDST: true` 自動回調 60 分鐘）與南半球座標偵測（`hemisphere: 'south'` 與季節提醒），並同步更新前端表單、`/api/docs`、WebMCP、MCP Bridge 與 MCP TypeScript/Dist schema。
 - **四輪全端（Web UI 表單／前端 JS／HTTP API／LLM Prompt／Fact Checklist／WebMCP／MCP TS+Bridge／Skill CLI）四方不分工交叉稽核（Codex × OMP × OpenCode × Antigravity，第 4 輪三方均收斂至 P0: 0、P1: 0）**：
   - **LLM Prompt 與確定性事實清單 ([lib/llm-analysis.js](lib/llm-analysis.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：修復梅花 `formatMeihuaForLLM` 錯讀 `bengua.dongYaoInfo` 導致動爻爻辭空白與 `tigua.nature`/`yonggua.nature` 印出 `象undefined`；修正奇門／梅花／共用服務的 `zh-cn` 語言控制；補齊 `nameAnalysis` 巢狀 `deterministicResult` 的 `fiveGrid.values`／三才事實清單與確定性 fallback；標註八字未知時辰稱骨估算值並區分月老靈籤與合盤等級標籤；18 條 LLM Prompt 全數零 `undefined`／`NaN`／`[object Object]`。

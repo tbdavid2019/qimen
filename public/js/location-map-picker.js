@@ -381,13 +381,16 @@
         dateEl?.addEventListener('change', schedulePreview);
         timeEl?.addEventListener('change', schedulePreview);
 
-        // Ensure map tiles render cleanly when parent <details> opens
+        // Ensure map tiles render cleanly when parent <details> opens, and auto-init if visible by default
         const detailsEl = root.closest('details');
         detailsEl?.addEventListener('toggle', () => {
-            if (detailsEl.open && map) {
-                setTimeout(() => map.invalidateSize(), 150);
+            if (detailsEl.open && panel && !panel.hidden) {
+                ensureMapInitialized();
             }
         });
+        if (panel && !panel.hidden && (!detailsEl || detailsEl.open)) {
+            ensureMapInitialized();
+        }
 
         root.dataset.prefixReady = prefix;
     }

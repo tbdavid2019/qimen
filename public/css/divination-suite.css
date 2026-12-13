@@ -6075,6 +6075,13 @@ textarea::placeholder,
     min-width: 0;
 }
 
+.map-search-results[hidden],
+.map-picker-panel[hidden],
+.map-solar-preview[hidden],
+.map-hemisphere-note[hidden] {
+    display: none !important;
+}
+
 .map-search-results {
     display: flex;
     flex-direction: column;
