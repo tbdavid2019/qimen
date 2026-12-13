@@ -1293,7 +1293,9 @@
             // 6. 紅線測算
             const p = result.profile || {};
             const oracle = result.oracle || {};
-            const timeWindowsList = Array.isArray(result.timeWindows) ? result.timeWindows : [];
+            const timeWindowsList = Array.isArray(result.timeWindows)
+                ? result.timeWindows
+                : (Array.isArray(result.timeWindows?.windows) ? result.timeWindows.windows : []);
             const timeWindowsHtml = timeWindowsList.map((tw) => `
                 <div style="background:rgba(236,72,153,0.08); border-left:3px solid #ec4899; padding:8px 10px; border-radius:4px; margin-bottom:6px; font-size: var(--type-meta);">
                     <strong>📅 ${escapeHtml(tw.period)}</strong>（${escapeHtml(tw.trigger)}）：${escapeHtml(tw.advice)}

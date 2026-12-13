@@ -65,11 +65,27 @@ async function makeApiRequest(endpoint, payload) {
       });
       res.on('end', () => {
         try {
+          let parsed = null;
+          try {
+            parsed = body ? JSON.parse(body) : null;
+          } catch (_) {
+            parsed = null;
+          }
           if (res.statusCode >= 400) {
-            resolve({ success: false, message: `Server returned status ${res.statusCode}` });
+            const detail = parsed?.message || parsed?.error || `Server returned status ${res.statusCode}`;
+            resolve({
+              ...(parsed && typeof parsed === 'object' ? parsed : {}),
+              success: false,
+              statusCode: res.statusCode,
+              message: detail
+            });
             return;
           }
-          resolve(JSON.parse(body));
+          if (parsed === null) {
+            reject(new Error('Invalid JSON response from server'));
+            return;
+          }
+          resolve(parsed);
         } catch (e) {
           reject(new Error('Invalid JSON response from server'));
         }
@@ -367,8 +383,16 @@ const tools = [
 rl.on('line', async (line) => {
   if (!line.trim()) return;
   
+  let request;
   try {
-    const request = JSON.parse(line);
+    request = JSON.parse(line);
+  } catch (err) {
+    return sendError(null, -32700, `Parse error: ${err.message}`);
+  }
+  if (!request || typeof request !== 'object' || Array.isArray(request)) {
+    return sendError(null, -32600, 'Invalid Request: expected JSON-RPC object');
+  }
+  try {
     const { method, params, id } = request;
 
     // MCP Lifecycle: initialize
@@ -389,6 +413,9 @@ rl.on('line', async (line) => {
 
     // MCP Execution: callTool
     if (method === 'tools/call' || method === 'callTool') {
+      if (!params || typeof params !== 'object') {
+        return sendError(id, -32602, 'Invalid params: expected object');
+      }
       const toolName = params.name || '';
       const args = params.arguments || {};
 
@@ -407,7 +434,7 @@ rl.on('line', async (line) => {
         try {
           const result = await makeApiRequest('qimen-question', payload);
           const responseText = result.success ? result.answer : `Error: ${result.message || result.error || 'Unknown error'}`;
-          return sendResponse(id, { content: [{ type: 'text', text: responseText }] });
+          return sendResponse(id, { content: [{ type: 'text', text: responseText }], isError: !result.success });
         } catch (err) {
           return sendResponse(id, { content: [{ type: 'text', text: `Failed to connect to divination service: ${err.message}` }], isError: true });
         }
@@ -433,7 +460,7 @@ rl.on('line', async (line) => {
         try {
           const result = await makeApiRequest('meihua-question', payload);
           const responseText = result.success ? result.answer : `Error: ${result.message || result.error || 'Unknown error'}`;
-          return sendResponse(id, { content: [{ type: 'text', text: responseText }] });
+          return sendResponse(id, { content: [{ type: 'text', text: responseText }], isError: !result.success });
         } catch (err) {
           return sendResponse(id, { content: [{ type: 'text', text: `Failed to connect to divination service: ${err.message}` }], isError: true });
         }
@@ -490,8 +517,8 @@ rl.on('line', async (line) => {
       return sendError(id, -32601, `Tool not found: ${toolName}`);
     }
     
-    // Notifications (no id)
-    if (!id) return;
+    // Notifications (no id; note id === 0 is valid JSON-RPC!)
+    if (id === undefined || id === null) return;
 
     // Handle other required MCP methods or send error
     if (method === 'notifications/initialized') return;
@@ -499,8 +526,7 @@ rl.on('line', async (line) => {
     sendError(id, -32601, `Method not found: ${method}`);
 
   } catch (err) {
-    // Parse error should nominally send a response if possible
-    // process.stderr.write(`Protocol error: ${err.message}\n`);
+    sendError(null, -32700, `Protocol error: ${err.message}`);
   }
 });
 

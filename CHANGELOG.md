@@ -4,6 +4,13 @@
 
 ## [2026-12-13]
 
+- **三輪全專案 4 方不分工交叉大審計（Codex × OMP × OpenCode × Antigravity，共 3 輪反覆交叉比對收斂至零 P0/P1）**：
+  - **紫微斗數 ([lib/ziwei.js](lib/ziwei.js)、[lib/ziwei-patterns.js](lib/ziwei-patterns.js))**：修復重大「大限順逆完全反轉」漏洞（十二宮逆時針排列下誤把 `isShun ? i : (12-i)%12` 寫反，修正為 `isShun ? (12-i)%12 : i`）；修復「日月夾命」兩星落同一側宮位誤判；農曆真太陽時改先轉公曆再校正、嚴格驗證農曆大小月／公曆日期與 `HH:MM:SS` 範圍。
+  - **八字與韓式四柱 ([lib/bazi2.js](lib/bazi2.js)、[lib/korean-saju.js](lib/korean-saju.js)、[app.js](app.js))**：修復農曆八字 `Lunar.fromYmd` 丟棄出生時辰、農曆真太陽時誤拿農曆日期當公曆計算、農曆合法日期（如 `2023-02-29`、`2024-02-30`）被公曆檢驗擋掉；修復身弱忌神把「官殺」五行誤取成 `CONTROL[dayElement]`（財星）；修復韓式四柱 `STEM_ELEMENT[hs]` 對藏干物件取值導致 `trueMissingElements` 誤報缺失；修復時辰敏感度忽略 `isLeapMonth`、未知時辰稱骨補註 `isEstimated`、並嚴格驗證 `00:00-23:59` 時分秒。
+  - **奇門遁甲 ([lib/qimen.js](lib/qimen.js)、[lib/qimen-geju.js](lib/qimen-geju.js))**：修復進階模式 13 分鐘段數奇偶小時反轉（修正為奇數小時起始如 23:00-00:59 子時、01:00-02:59 丑時）；修復天禽值符進階調整後 `zhiFuGong` 報成 5 宮；統一四柱、年家與月家全線採立春／節氣精確口徑（`getYearInGanZhiExact`／`getMonthInGanZhiExact`）；修復極端分數 `±3` 時 `jiXiongText` 為 `undefined`；修正用神定位先全盤搜尋主用神再降級輔用神。
+  - **六爻神卦 ([lib/liuyao.js](lib/liuyao.js))**：修復 `yaoci.json` 數字鍵與卦名鍵不合導致永遠查無卦辭與爻辭（新增 `YAOCI_BY_NAME` 索引）；修復未傳 `category` 時提早塞入預設 `'綜合運勢'` 導致忽略 `question` 關鍵字自動辨識用神；修復 `Date` 傳入 `calculateLiuyao` 時區處理並避免 `evaluateDecisionCombo` 重複位移 +8h。
+  - **月老姻緣 ([lib/yinyuan.js](lib/yinyuan.js)、[app.js](app.js)、[public/js/divination-suite.js](public/js/divination-suite.js))**：修復 `peachBlossomLuck` 傳入完整生日字串全數變屬鼠與寫死 2026 流月干支（改動態推算目標年份 12 月干支）；修復 `baziMatchFull` 讀取不存在的 `.element` 與地支對生肖鍵不合、相容 `birthDate`/`isLeapMonth` 並阻擋單人自我合婚與吃掉 `firstTime=0`；修復 `redThreadFull` `oracle.stickNumber`/`type` 漏值與 `timeWindows` JSON 序列化兼顧前端渲染。
+  - **時間邊界、真太陽時、風水、梅花、姓名與 MCP ([lib/civil-time.js](lib/civil-time.js)、[lib/solar-time.js](lib/solar-time.js)、[lib/fengshui.js](lib/fengshui.js)、[lib/meihua.js](lib/meihua.js)、[lib/name-analysis.js](lib/name-analysis.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[mcp-bridge.js](mcp-bridge.js)、[app.js](app.js))**：清理 `lib/` 殘留 3 個 `.sync-conflict-*` 檔；修復 `parseDateRange`/`normalizeDateBoundary` 支援 `timezoneOffset`、數字字串 timestamp、epoch `0` 與 999ms 精度；首頁 `/` 與風水／八字／養生預設年份改採台北 `+08:00`；修復風水 `calculateXuanKong24` 坐向顛倒、八運硬編「九紫當令」、擇日未擋 13 月與簡體建除字；修復五運六氣 5 個簡繁節氣掉回立春與 `searchAuspiciousTimes` 誤標「死門值吉」；修復梅花 `parseInt` 寬鬆截斷、真太陽時越界經度／`stdMeridian` 400 驗證、姓名 `givenNameLength: 0` 與 MCP Bridge 錯誤碼／`isError`／`id: 0` 回應。
 - **全站 12 模組四方深度審計（Codex × OMP × OpenCode × Antigravity）與 25 項真實演算法／邊界漏洞徹底修復**：
   - **奇門遁甲進階補齊 ([lib/qimen.js](lib/qimen.js)、[lib/dipan.js](lib/dipan.js)、[lib/qimen-geju.js](lib/qimen-geju.js))**：
     - 修復 `lunar-javascript` 簡體節氣（`惊蛰`、`小满`、`芒种`、`处暑`）與繁體表鍵不匹配導致全數靜默掉回「陽遁1局」（連陰遁處暑都誤判為陽遁1局）之漏洞。

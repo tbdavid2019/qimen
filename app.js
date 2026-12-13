@@ -20,7 +20,7 @@ const LLMAnalysisService = require('./lib/llm-analysis');
 const { fetchProviderModels, createByokLlmService, resolveLlmService, byokRateLimiter } = require('./lib/byok');
 const DiscordWebhook = require('./lib/discord-webhook');
 const APITimeHandler = require('./lib/api-time-handler');
-const { parseCivilTime, resolveEffectiveTimezone } = require('./lib/civil-time');
+const { parseCivilTime, resolveEffectiveTimezone, formatCivilIso } = require('./lib/civil-time');
 const { drawCards, SPREADS: TAROT_SPREADS, calculateTarotNumerology, getAllTarotCards } = require('./lib/tarot');
 const { calculateBazi, lookupBaziDates, analyzeBaziTimeSensitivity } = require('./lib/bazi2');
 const { calculateKoreanSaju } = require('./lib/korean-saju');
@@ -698,16 +698,43 @@ const handleTimeRange = (req, res) => {
 const handleTimeBoundary = (req, res) => {
     try {
         const payload = { ...(req.query || {}), ...(req.body || {}) };
-        const date = APITimeHandler.normalizeDateBoundary(payload.date || payload.datetime || payload.timestamp, {
+        const rawInput = payload.date !== undefined ? payload.date
+            : (payload.datetime !== undefined ? payload.datetime : payload.timestamp);
+        const date = APITimeHandler.normalizeDateBoundary(rawInput, {
             boundary: payload.boundary || 'start',
             timezone: payload.timezone,
+            timezoneOffset: payload.timezoneOffset,
             precision: payload.precision
         });
+        const hasExplicitTz = (payload.timezone !== undefined && payload.timezone !== null && payload.timezone !== '') ||
+            (payload.timezoneOffset !== undefined && payload.timezoneOffset !== null && payload.timezoneOffset !== '') ||
+            (typeof rawInput === 'string' && /(?:[+-]\d{2}:?\d{2}|Z)$/i.test(rawInput.trim()));
+        let isoStr;
+        let epochMs;
+        if (hasExplicitTz) {
+            const effTz = resolveEffectiveTimezone({
+                datetime: typeof rawInput === 'string' ? rawInput : undefined,
+                timezone: payload.timezone,
+                timezoneOffset: payload.timezoneOffset
+            }, '+00:00');
+            const baseIso = formatCivilIso(date, effTz);
+            const ms = date.getMilliseconds();
+            if (ms > 0) {
+                const tzIdx = baseIso.length - effTz.length;
+                isoStr = `${baseIso.slice(0, tzIdx)}.${String(ms).padStart(3, '0')}${effTz}`;
+            } else {
+                isoStr = baseIso;
+            }
+            epochMs = new Date(isoStr).getTime();
+        } else {
+            isoStr = date.toISOString();
+            epochMs = date.getTime();
+        }
         res.json({
             success: true,
             boundary: payload.boundary || 'start',
-            datetime: date.toISOString(),
-            timestamp: date.getTime()
+            datetime: isoStr,
+            timestamp: epochMs
         });
     } catch (error) {
         res.status(getHttpErrorStatus(error)).json({
@@ -845,10 +872,26 @@ const handleYinyuanReading = async (req, res) => {
         const mode = body.mode || 'fortune';
 
         if (mode === 'bazi-match') {
-            if (!body.firstDate && !body.secondDate && !body.date && !body.first?.date) {
+            const firstDateVal = body.first?.date || body.first?.birthDate || body.firstDate || body.date1;
+            const secondDateVal = body.second?.date || body.second?.birthDate || body.secondDate || body.date2;
+            if (!firstDateVal || !secondDateVal) {
                 return res.status(400).json({ success: false, error: '請提供雙方出生日期以進行八字合婚' });
             }
-            result = baziMatchFull(body.first || body, body.second || body, { scene: body.scene });
+            const firstTimeVal = body.firstTime !== undefined ? body.firstTime : body.firstHour;
+            const secondTimeVal = body.secondTime !== undefined ? body.secondTime : body.secondHour;
+            const firstPerson = body.first || {
+                name: body.firstName || '甲方',
+                date: firstDateVal,
+                time: firstTimeVal,
+                sex: body.firstSex || '男'
+            };
+            const secondPerson = body.second || {
+                name: body.secondName || '乙方',
+                date: secondDateVal,
+                time: secondTimeVal,
+                sex: body.secondSex || '女'
+            };
+            result = baziMatchFull(firstPerson, secondPerson, { scene: body.scene });
         } else if (mode === 'zodiac') {
             const first = body.firstZodiac || body.firstYear || body.first;
             const second = body.secondZodiac || body.secondYear || body.second;
@@ -1032,16 +1075,16 @@ function validateFengShuiQuestion(body) {
             northReference: body.northReference,
             declination: body.declination,
             headingSource: body.headingSource,
-            moveInYear: parseYear(body.moveInYear, 'moveInYear', { required: false }) || new Date().getFullYear(),
+            moveInYear: parseYear(body.moveInYear, 'moveInYear', { required: false }) || parseCivilTime({ timezone: '+08:00' }).getFullYear(),
             residentYear: parseYear(body.residentYear, 'residentYear', { required: false }) || 1990,
             sex: body.sex === '女' ? '女' : '男',
-            year: parseYear(body.year, 'year', { required: false }) || new Date().getFullYear()
+            year: parseYear(body.year, 'year', { required: false }) || parseCivilTime({ timezone: '+08:00' }).getFullYear()
         };
     }
     return {
         ...body,
         mode,
-        year: parseYear(body.year || body.zeriYear, 'year', { required: false }) || new Date().getFullYear()
+        year: parseYear(body.year || body.zeriYear, 'year', { required: false }) || parseCivilTime({ timezone: '+08:00' }).getFullYear()
     };
 }
 
@@ -1059,14 +1102,16 @@ function validateBaziQuestion(body) {
     if (typeof body.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
         throw validationError('請提供出生日期（YYYY-MM-DD）', 'MISSING_BIRTH_DATE', 'date');
     }
-    const [year, month, day] = body.date.split('-').map(Number);
-    const check = new Date(Date.UTC(year, month - 1, day));
-    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
-        throw validationError('出生日期無效', 'INVALID_BIRTH_DATE', 'date');
-    }
     const calendar = body.calendar || 'solar';
     if (!['solar', 'lunar'].includes(calendar)) {
         throw validationError('不支援的曆法', 'INVALID_CALENDAR', 'calendar');
+    }
+    if (calendar !== 'lunar') {
+        const [year, month, day] = body.date.split('-').map(Number);
+        const check = new Date(Date.UTC(year, month - 1, day));
+        if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+            throw validationError('出生日期無效', 'INVALID_BIRTH_DATE', 'date');
+        }
     }
     if (body.sex !== undefined && !['男', '女'].includes(body.sex)) {
         throw validationError('請選擇性別', 'INVALID_SEX', 'sex');
@@ -1372,12 +1417,19 @@ app.post('/api/conversation/send-email', turnstileMiddleware({ action: 'send_ema
     }
 });
 
-// 首頁 - 實時排盤
+// 首頁 - 實時排盤（伺服器 UTC 環境下預設採台北 +08:00，避免偏移 8 小時）
 app.get('/', async (req, res) => {
-    // 獲取時間參數（來自前端或使用伺服器時間）
+    // 獲取時間參數（來自前端或使用台北預設時間）
     let date;
     try {
-        date = parseCivilTime(req.query);
+        const q = req.query || {};
+        const hasExplicitWallTime = Boolean(q.userDateTime || q.datetime || (q.date && q.time));
+        const hasExplicitTz = Boolean(
+            (q.timezone !== undefined && q.timezone !== null && q.timezone !== '') ||
+            (q.timezoneOffset !== undefined && q.timezoneOffset !== null && q.timezoneOffset !== '')
+        );
+        const defaultTz = (!hasExplicitWallTime && !hasExplicitTz) ? '+08:00' : undefined;
+        date = parseCivilTime({ ...q, timezone: q.timezone || defaultTz });
     } catch (error) {
         return res.type('text/plain').status(getHttpErrorStatus(error)).send('排盤錯誤: ' + error.message);
     }
@@ -1587,10 +1639,15 @@ app.post('/api/meihua/qigua', async (req, res) => {
         }
 
         if (method === 'number') {
-            const parsedNum1 = Number.parseInt(num1, 10);
-            const parsedNum2 = Number.parseInt(num2, 10);
+            const parseStrictInt = (v) => {
+                if (typeof v === 'number') return Number.isInteger(v) ? v : NaN;
+                if (typeof v === 'string' && /^-?\d+$/.test(v.trim())) return Number(v.trim());
+                return NaN;
+            };
+            const parsedNum1 = parseStrictInt(num1);
+            const parsedNum2 = parseStrictInt(num2);
             const parsedNum3 = num3 !== null && num3 !== undefined && num3 !== ''
-                ? Number.parseInt(num3, 10)
+                ? parseStrictInt(num3)
                 : null;
 
             if (!Number.isInteger(parsedNum1) || !Number.isInteger(parsedNum2)) {
@@ -1617,15 +1674,22 @@ app.post('/api/meihua/qigua', async (req, res) => {
             if (!text || !String(text).trim()) {
                 return res.status(400).json({ success: false, error: '漢字起卦需要提供文字' });
             }
-            const currentHour = hour !== null && hour !== undefined && hour !== ''
-                ? Number.parseInt(hour, 10)
-                : parseCivilTime({
+            let currentHour;
+            if (hour !== null && hour !== undefined && hour !== '') {
+                const parsedH = typeof hour === 'number' ? hour : (/^\d+$/.test(String(hour).trim()) ? Number(String(hour).trim()) : NaN);
+                if (!Number.isInteger(parsedH) || parsedH < 0 || parsedH > 23) {
+                    return res.status(400).json({ success: false, error: `無效的時辰小時: ${hour}` });
+                }
+                currentHour = parsedH;
+            } else {
+                currentHour = parseCivilTime({
                     userDateTime,
                     datetime,
                     timestamp,
                     timezone: timezone || (timezoneOffset === null || timezoneOffset === undefined || timezoneOffset === '' ? '+08:00' : undefined),
                     timezoneOffset
                 }).getHours();
+            }
             const result = meihua.qiguaByText(String(text).trim(), currentHour);
             result.texts = {
                 bengua: meihuaText.getHexagramText(result.bengua.num),
@@ -2092,10 +2156,15 @@ app.post('/api/meihua-question', async (req, res) => {
             const meihuaDate = APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset });
             meihuaData = meihua.qiguaByGregorianTime(meihuaDate);
         } else if (method === 'number') {
-            const parsedNum1 = Number.parseInt(num1, 10);
-            const parsedNum2 = Number.parseInt(num2, 10);
+            const parseStrictInt = (v) => {
+                if (typeof v === 'number') return Number.isInteger(v) ? v : NaN;
+                if (typeof v === 'string' && /^-?\d+$/.test(v.trim())) return Number(v.trim());
+                return NaN;
+            };
+            const parsedNum1 = parseStrictInt(num1);
+            const parsedNum2 = parseStrictInt(num2);
             const parsedNum3 = num3 !== null && num3 !== undefined && num3 !== ''
-                ? Number.parseInt(num3, 10)
+                ? parseStrictInt(num3)
                 : null;
 
             if (!Number.isInteger(parsedNum1) || !Number.isInteger(parsedNum2)) {
@@ -2121,9 +2190,20 @@ app.post('/api/meihua-question', async (req, res) => {
                     error: '漢字起卦需要提供文字'
                 });
             }
-            const currentHour = req.body.hour !== null && req.body.hour !== undefined && req.body.hour !== ''
-                ? Number.parseInt(req.body.hour, 10)
-                : APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset }).getHours();
+            let currentHour;
+            if (req.body.hour !== null && req.body.hour !== undefined && req.body.hour !== '') {
+                const rawH = req.body.hour;
+                const parsedH = typeof rawH === 'number' ? rawH : (/^\d+$/.test(String(rawH).trim()) ? Number(String(rawH).trim()) : NaN);
+                if (!Number.isInteger(parsedH) || parsedH < 0 || parsedH > 23) {
+                    return res.status(400).json({
+                        success: false,
+                        error: `無效的時辰小時: ${rawH}`
+                    });
+                }
+                currentHour = parsedH;
+            } else {
+                currentHour = APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset }).getHours();
+            }
             meihuaData = meihua.qiguaByText(String(text).trim(), currentHour);
         } else {
             return res.status(400).json({
