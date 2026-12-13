@@ -1347,6 +1347,11 @@
 				sex: { type: "string", enum: ["男", "女"] },
 				calendar: { type: "string", enum: ["solar", "lunar"] },
 				leap: { type: "boolean", description: "農曆是否閏月" },
+				place: { type: "string", description: "出生地（可選，用於真太陽時校正）" },
+				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180，東經正／西經負）" },
+				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90，北緯正／南緯負）" },
+				stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，留空自動推算）" },
+				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間（自動回調 1 小時）" },
 				skipRecord: { type: "boolean", default: true, description: "略過 Discord 紀錄；純排盤工具預設開啟" }
 			}, required: ["date"]
 		}, { skipRecord: true }),
@@ -1355,7 +1360,12 @@
 				date: { type: "string", format: "date", description: "出生日期 YYYY-MM-DD" },
 				time: { type: "string", description: "出生時間 HH:mm" },
 				shichen: { type: "string", enum: ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"] },
-				sex: { type: "string", enum: ["男", "女"] }, calendar: { type: "string", enum: ["solar", "lunar"] }, leap: { type: "boolean" }
+				sex: { type: "string", enum: ["男", "女"] }, calendar: { type: "string", enum: ["solar", "lunar"] }, leap: { type: "boolean" },
+				place: { type: "string", description: "出生地（可選）" },
+				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
+				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+				stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填）" },
+				isDST: { type: "boolean", description: "夏令時間回調 1 小時" }
 			}, required: ["date"]
 		}, { skipRecord: true }),
 		get_ziwei_domain: createSuiteTool("get_ziwei_domain", "獲取紫微斗數 13 大專題（命格總覽、性格、感情、事業、財運、健康、兄弟、子女、遷移、人際、田宅、福德、父母）之深度論斷與古籍依據。", "/api/ziwei/domain", {
@@ -1426,6 +1436,11 @@
 				calendar: { type: "string", enum: ["solar", "lunar"], description: "曆法" },
 				leap: { type: "boolean", description: "農曆是否閏月" },
 				name: { type: "string", description: "姓名或稱謂（可選）" },
+				place: { type: "string", description: "出生地（可選，用於真太陽時校正）" },
+				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180，東經正／西經負）" },
+				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90，北緯正／南緯負）" },
+				stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，留空自動推算）" },
+				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間（自動回調 1 小時）" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 				conversationHistory: { type: "array", description: "可選的續問對話歷史" }
 			},
@@ -1442,7 +1457,12 @@
 					shichen: { type: "string", enum: ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"], description: "出生時辰地支" },
 					sex: { type: "string", enum: ["男"], default: "男", description: "性別（此功能僅限男生命盤）" },
 					calendar: { type: "string", enum: ["solar", "lunar"], description: "曆法" },
-					leap: { type: "boolean", description: "農曆是否閏月" }
+					leap: { type: "boolean", description: "農曆是否閏月" },
+					place: { type: "string", description: "出生地（可選）" },
+					longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
+					latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+					stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填）" },
+					isDST: { type: "boolean", description: "出生時當地是否實施夏令時間" }
 				},
 				required: ["date"]
 			},
@@ -1458,7 +1478,12 @@
 					shichen: args?.shichen,
 					sex: "男",
 					calendar: args?.calendar || "solar",
-					leap: !!args?.leap
+					leap: !!args?.leap,
+					place: args?.place,
+					longitude: args?.longitude,
+					latitude: args?.latitude,
+					stdMeridian: args?.stdMeridian,
+					isDST: !!args?.isDST
 				};
 				const res = await fetch("/api/ziwei/male-size", {
 					method: "POST",
@@ -1488,7 +1513,12 @@
 					shichen: { type: "string", enum: ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"], description: "出生時辰地支" },
 					sex: { type: "string", enum: ["男", "女"], description: "命主性別（男看妻，女看夫）" },
 					calendar: { type: "string", enum: ["solar", "lunar"], description: "曆法" },
-					leap: { type: "boolean", description: "農曆是否閏月" }
+					leap: { type: "boolean", description: "農曆是否閏月" },
+					place: { type: "string", description: "出生地（可選）" },
+					longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
+					latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+					stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填）" },
+					isDST: { type: "boolean", description: "出生時當地是否實施夏令時間" }
 				},
 				required: ["date"]
 			},
@@ -1501,7 +1531,12 @@
 					shichen: args?.shichen,
 					sex: args?.sex || "男",
 					calendar: args?.calendar || "solar",
-					leap: !!args?.leap
+					leap: !!args?.leap,
+					place: args?.place,
+					longitude: args?.longitude,
+					latitude: args?.latitude,
+					stdMeridian: args?.stdMeridian,
+					isDST: !!args?.isDST
 				};
 				const res = await fetch("/api/ziwei/spouse", {
 					method: "POST",
@@ -1630,6 +1665,7 @@
 				place: { type: "string", description: "出生地（可選）" },
 				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180，東經正／西經負）" },
 				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90，北緯正／南緯負）" },
+				stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，留空自動推算）" },
 				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間（自動回調 1 小時）" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 				conversationHistory: { type: "array", description: "可選的續問對話歷史" }
@@ -1651,6 +1687,7 @@
 				place: { type: "string", description: "出生地（可選，如首爾、台北、香港）" },
 				longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
 				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+				stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，留空自動推算）" },
 				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 				mode: { type: "string", enum: ["saju"], description: "固定為 saju 模式" }

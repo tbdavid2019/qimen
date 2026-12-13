@@ -134,6 +134,7 @@ export const Bazi2InputSchema = z.object({
   place: z.string().optional(),
   longitude: z.number().min(-180).max(180).optional(),
   latitude: z.number().min(-90).max(90).optional(),
+  stdMeridian: z.number().min(-180).max(180).optional(),
   isDST: z.boolean().optional().default(false),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema
@@ -151,6 +152,7 @@ export const ZiweiInputSchema = z.object({
   place: z.string().optional(),
   longitude: z.number().min(-180).max(180).optional(),
   latitude: z.number().min(-90).max(90).optional(),
+  stdMeridian: z.number().min(-180).max(180).optional(),
   isDST: z.boolean().optional().default(false),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema

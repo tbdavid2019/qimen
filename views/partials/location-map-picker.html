@@ -34,6 +34,10 @@
             <label for="<%= prefix %>Latitude">緯度 Latitude（北緯正／南緯負）</label>
             <input type="number" step="0.0001" min="-90" max="90" class="form-control" id="<%= prefix %>Latitude" name="latitude" placeholder="例：25.0330 或 -33.8688" inputmode="decimal">
         </div>
+        <div class="suite-form-group">
+            <label for="<%= prefix %>StdMeridian">標準時區經線（選填，留空自動推算）</label>
+            <input type="number" step="0.5" min="-180" max="180" class="form-control" id="<%= prefix %>StdMeridian" name="stdMeridian" placeholder="例：台北120、巴黎15、印度82.5" inputmode="decimal">
+        </div>
     </div>
 
     <div class="map-dst-row">

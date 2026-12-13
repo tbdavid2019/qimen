@@ -290,6 +290,7 @@ const tools = [
         place: { type: "string", description: "出生地（可選）" },
         longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
         latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+        stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，如巴黎 15、印度 82.5）" },
         isDST: { type: "boolean", default: false, description: "是否實施夏令時間（回調 1 小時）" },
         lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
         conversationHistory: { type: "array", description: "可選的續問對話歷史" }
@@ -349,6 +350,7 @@ const tools = [
         place: { type: "string", description: "出生地（可選）" },
         longitude: { type: "number", minimum: -180, maximum: 180, description: "出生經度（-180 至 180）" },
         latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90）" },
+        stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，如巴黎 15、印度 82.5）" },
         isDST: { type: "boolean", default: false, description: "是否實施夏令時間（回調 1 小時）" },
         lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
         conversationHistory: { type: "array", description: "可選的續問對話歷史" }

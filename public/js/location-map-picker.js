@@ -96,11 +96,13 @@
         const placeInput = form?.querySelector('input[name="place"]') || root.querySelector('input[name="place"]');
         const lngInput = root.querySelector('input[name="longitude"]');
         const latInput = root.querySelector('input[name="latitude"]');
+        const stdMeridianInput = root.querySelector('input[name="stdMeridian"]');
         const dstCheckbox = root.querySelector('input[name="isDST"]');
 
         let map = null;
         let marker = null;
         let previewTimer = null;
+        let geocodeSeq = 0;
 
         // Render quick overseas / Southern Hemisphere city pills
         if (quickPillsEl) {
@@ -122,18 +124,19 @@
             if (!previewEl) return;
             const lngRaw = lngInput?.value?.trim();
             const latRaw = latInput?.value?.trim();
-            if (!lngRaw) {
+            const isDST = Boolean(dstCheckbox?.checked);
+            if (!lngRaw && !isDST) {
                 previewEl.textContent = '';
                 previewEl.hidden = true;
                 if (hemisphereEl) hemisphereEl.hidden = true;
                 return;
             }
-            const lng = Number(lngRaw);
-            const lat = latRaw !== '' ? Number(latRaw) : 25.0;
-            if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+            const lng = lngRaw !== '' ? Number(lngRaw) : null;
+            const lat = latRaw !== '' ? Number(latRaw) : (lng !== null ? 25.0 : null);
+            if (lng !== null && (!Number.isFinite(lng) || !Number.isFinite(lat))) return;
 
             if (hemisphereEl) {
-                if (lat < 0) {
+                if (lat !== null && lat < 0) {
                     hemisphereEl.textContent = '🌏 偵測到南半球出生座標（緯度 < 0）：系統將依精確經度與均時差校正真太陽時；傳統排盤仍採北半球節氣口徑，解盤時可同步留意南北半球季節差異。';
                     hemisphereEl.hidden = false;
                 } else {
@@ -143,22 +146,28 @@
 
             const dateEl = dateInputId ? document.getElementById(dateInputId) : form?.querySelector('input[name="date"]');
             const timeEl = timeInputId ? document.getElementById(timeInputId) : form?.querySelector('input[name="time"]');
+            const calEl = form?.querySelector('select[name="calendar"]');
+            const leapEl = form?.querySelector('input[name="leap"]');
             const dateVal = dateEl?.value || '1995-06-15';
             const timeVal = timeEl?.value || '12:00';
             const [hStr, mStr] = timeVal.split(':');
             const hour = Number.isInteger(Number(hStr)) ? Number(hStr) : 12;
             const minute = Number.isInteger(Number(mStr)) ? Number(mStr) : 0;
-            const isDST = Boolean(dstCheckbox?.checked);
 
             try {
                 const qs = new URLSearchParams({
                     date: dateVal,
                     hour: String(hour),
                     minute: String(minute),
-                    longitude: String(lng),
-                    latitude: String(lat),
                     isDST: isDST ? 'true' : 'false'
                 });
+                if (lng !== null) qs.set('longitude', String(lng));
+                if (lat !== null) qs.set('latitude', String(lat));
+                if (stdMeridianInput?.value?.trim()) qs.set('stdMeridian', stdMeridianInput.value.trim());
+                if (calEl?.value === 'lunar') {
+                    qs.set('calendar', 'lunar');
+                    if (leapEl?.checked) qs.set('leap', 'true');
+                }
                 if (placeInput?.value?.trim()) qs.set('place', placeInput.value.trim());
                 const res = await fetch(`/api/solar-time?${qs.toString()}`);
                 const data = await res.json();
@@ -196,6 +205,7 @@
         }
 
         function setLocation(lat, lng, labelText, fly = true) {
+            geocodeSeq++;
             const safeLat = clampLat(lat);
             const safeLng = normalizeLng(lng);
             if (latInput) latInput.value = safeLat.toFixed(4);
@@ -207,6 +217,7 @@
                 if (!marker) {
                     marker = window.L.marker([safeLat, safeLng], { draggable: true }).addTo(map);
                     marker.on('dragend', async () => {
+                        const mySeq = ++geocodeSeq;
                         const pos = marker.getLatLng();
                         const dLat = clampLat(pos.lat);
                         const dLng = normalizeLng(pos.lng);
@@ -214,7 +225,9 @@
                         if (lngInput) lngInput.value = dLng.toFixed(4);
                         schedulePreview();
                         const name = await reverseGeocode(dLat, dLng);
+                        if (mySeq !== geocodeSeq) return;
                         if (placeInput) placeInput.value = name || formatCoordLabel(dLat, dLng);
+                        schedulePreview();
                     });
                 } else {
                     marker.setLatLng([safeLat, safeLng]);
@@ -252,9 +265,12 @@
                     const cLat = clampLat(ev.latlng.lat);
                     const cLng = normalizeLng(ev.latlng.lng);
                     setLocation(cLat, cLng, formatCoordLabel(cLat, cLng), false);
+                    const mySeq = geocodeSeq;
                     const name = await reverseGeocode(cLat, cLng);
+                    if (mySeq !== geocodeSeq) return;
                     if (name && placeInput) {
                         placeInput.value = name;
+                        schedulePreview();
                     }
                 });
 
@@ -357,8 +373,11 @@
         });
 
         clearBtn?.addEventListener('click', () => {
+            geocodeSeq++;
+            if (placeInput) placeInput.value = '';
             if (lngInput) lngInput.value = '';
             if (latInput) latInput.value = '';
+            if (stdMeridianInput) stdMeridianInput.value = '';
             if (dstCheckbox) dstCheckbox.checked = false;
             if (marker && map) {
                 map.removeLayer(marker);
@@ -372,14 +391,17 @@
             if (searchResultsEl) searchResultsEl.hidden = true;
         });
 
-        // Re-sync preview when coordinates, date, time, or DST change
-        [lngInput, latInput, dstCheckbox].forEach((el) => {
+        // Re-sync preview when coordinates, stdMeridian, calendar, leap, date, time, or DST change
+        [lngInput, latInput, stdMeridianInput, dstCheckbox].forEach((el) => {
             el?.addEventListener('change', schedulePreview);
         });
         const dateEl = dateInputId ? document.getElementById(dateInputId) : form?.querySelector('input[name="date"]');
         const timeEl = timeInputId ? document.getElementById(timeInputId) : form?.querySelector('input[name="time"]');
-        dateEl?.addEventListener('change', schedulePreview);
-        timeEl?.addEventListener('change', schedulePreview);
+        const calEl = form?.querySelector('select[name="calendar"]');
+        const leapEl = form?.querySelector('input[name="leap"]');
+        [dateEl, timeEl, calEl, leapEl].forEach((el) => {
+            el?.addEventListener('change', schedulePreview);
+        });
 
         // Ensure map tiles render cleanly when parent <details> opens, and auto-init if visible by default
         const detailsEl = root.closest('details');

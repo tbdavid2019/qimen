@@ -1900,6 +1900,7 @@
                 place: val('place') || undefined,
                 ...(lngRaw !== '' ? { longitude: Number(lngRaw) } : {}),
                 ...(latRaw !== '' ? { latitude: Number(latRaw) } : {}),
+                ...(val('stdMeridian') !== '' ? { stdMeridian: Number(val('stdMeridian')) } : {}),
                 ...(val('isDST') === true ? { isDST: true } : {}),
                 question
             };
@@ -1938,6 +1939,7 @@
                 place: val('place'),
                 ...(lngRaw !== '' ? { longitude: Number(lngRaw) } : {}),
                 ...(latRaw !== '' ? { latitude: Number(latRaw) } : {}),
+                ...(val('stdMeridian') !== '' ? { stdMeridian: Number(val('stdMeridian')) } : {}),
                 ...(val('isDST') === true ? { isDST: true } : {}),
                 question
             };
@@ -2919,6 +2921,7 @@
             const val = ziweiShichenSelect.value;
             if (shichenToTime[val] && ziweiTimeInput) {
                 ziweiTimeInput.value = shichenToTime[val];
+                ziweiTimeInput.dispatchEvent(new Event('change'));
             }
         });
 

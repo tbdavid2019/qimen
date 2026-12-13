@@ -680,15 +680,24 @@ app.get('/api/solar-time', (req, res) => {
         if (!payload.date) return res.status(400).json({ success: false, error: '請提供 date (YYYY-MM-DD)' });
         const hasHour = payload.hour !== undefined && payload.hour !== null && payload.hour !== '';
         const hasMinute = payload.minute !== undefined && payload.minute !== null && payload.minute !== '';
+        let effectiveSolarDate = payload.date;
+        if (payload.calendar === 'lunar' && /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date).trim())) {
+            const { Lunar } = require('lunar-javascript');
+            const [ly, lm, ld] = String(payload.date).trim().split('-').map(Number);
+            const isLeap = payload.leap === true || payload.leap === 'true' || payload.leap === '1';
+            const lObj = Lunar.fromYmd(ly, isLeap ? -lm : lm, ld);
+            const sObj = lObj.getSolar();
+            effectiveSolarDate = `${sObj.getYear()}-${String(sObj.getMonth()).padStart(2, '0')}-${String(sObj.getDay()).padStart(2, '0')}`;
+        }
         const result = calculateTrueSolarTime({
-            date: payload.date,
+            date: effectiveSolarDate,
             hour: hasHour ? Number(payload.hour) : 12,
             minute: hasMinute ? Number(payload.minute) : 0,
             place: payload.place,
             longitude: payload.longitude,
             latitude: payload.latitude,
             stdMeridian: payload.stdMeridian,
-            isDST: payload.isDST,
+            isDST: payload.isDST !== undefined ? payload.isDST : payload.isDst,
             ziMode: payload.ziMode || 'early_late'
         });
         res.json({ success: true, result });

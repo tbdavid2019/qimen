@@ -80,7 +80,10 @@ node skills/bazi2-consultant/scripts/ask_bazi2.js --date 1990-05-15 --time 12:00
 
 ### `ask_bazi2.js` 與 `bazi_cli.js` 參數
 
-支援 inline JSON、stdin JSON，以及下列命令列旗標：`--question`、`--date`（`YYYY-MM-DD`）、`--birthDate`（養生先天體質生日）、`--time`、`--shichen`、`--hour`、`--sex`、`--calendar`、`--leap`、`--mode`（`chart` / `saju` / `wellness` / `inverse` / `sensitivity`）、`--pillars`（四柱反查字串）、`--time-range`（`all` / `morning` / `afternoon` / `evening` / `night`）、`--start-year`、`--end-year`、`--deceasedYear`、`--allowUnknownHour`、`--name`、`--formerName`、`--place`、`--longitude`、`--latitude`、`--is-dst`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+支援 inline JSON、stdin JSON，以及下列命令列旗標：
+- **共用排盤旗標**（`ask_bazi2.js` 與 `bazi_cli.js` 皆支援）：`--date`（`YYYY-MM-DD`）、`--time`、`--shichen`、`--hour`、`--sex`、`--calendar`（`solar` / `lunar`）、`--leap`、`--deceasedYear`、`--allowUnknownHour`、`--name`、`--formerName`、`--place`、`--longitude`、`--latitude`、`--std-meridian`、`--is-dst`。
+- **`ask_bazi2.js`（HTTP AI 諮詢端點）專屬旗標**：`--question`、`--lang`、`--conversationHistory`、`--mode`（`ziping` / `saju`）。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+- **`bazi_cli.js`（離線純計算腳本）專屬旗標**：`--mode`（`chart` / `saju` / `wellness` / `inverse` / `sensitivity`）、`--birthDate`（養生先天體質生日）、`--pillars`（四柱反查字串）、`--time-range`（`all` / `morning` / `afternoon` / `evening` / `night`）、`--start-year`、`--end-year`。
 
 ---
 

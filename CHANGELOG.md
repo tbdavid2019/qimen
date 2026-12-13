@@ -4,6 +4,11 @@
 
 ## [2026-12-13]
 
+- **三方交叉盤查修復（OSM 地圖選點器／DST／`stdMeridian`／Schema 對齊）與 `llms.txt` 強制版本檢查 ([llms.txt](llms.txt)、[lib/solar-time.js](lib/solar-time.js)、[lib/bazi2.js](lib/bazi2.js)、[lib/ziwei.js](lib/ziwei.js)、[app.js](app.js)、[lib/api-docs.js](lib/api-docs.js)、[public/js/location-map-picker.js](public/js/location-map-picker.js)、[public/js/webmcp.js](public/js/webmcp.js)、[mcp-bridge.js](mcp-bridge.js)、[mcp/src/tools/divination.ts](mcp/src/tools/divination.ts))**：
+  - 於 [llms.txt](llms.txt) 頂部新增 `Version & Freshness Check (Run Before Calling Tools)` 強制規範，要求 LLM Agent 每次調用工具前重新抓取最新線上 `llms.txt` / `CONTRACT.md` / `/api/docs` 並執行 `npx -y 888qi-fortune@latest update --if-stale`，嚴禁沿用過期快取。
+  - 修復單獨勾選 `isDST: true`（未填 `place`/`longitude`）時八字與紫微未觸發 -60 分鐘夏令時間回調之問題，並於引擎與 `/api/solar-time` 同時相容 `isDST` 與 `isDst`（對應 CLI `--is-dst` 轉 camelCase）。
+  - 修復 `/api/solar-time` 與地圖即時預覽忽略農曆 (`calendar: 'lunar'` + `leap`) 換算、地圖「清除座標」殘留出生地字串、Nominatim 反向地理編碼非同步回傳亂序覆寫，以及紫微時辰下拉切換未同步觸發預覽更新。
+  - 新增選填 `stdMeridian`（標準時區經線，例如巴黎 `15`、印度 `82.5`）貫穿地圖 UI、`/api/solar-time`、`/api/docs`、WebMCP、MCP TS/Dist/Bridge 與 `bazi_cli.js` / `ziwei_cli.js`（`--std-meridian`）；補齊 `/api/docs` 與 WebMCP 紫微工具群的 `place`/`longitude`/`latitude`/`stdMeridian`/`isDST` 並去除 `api-docs.js` 重複 `leap` 鍵；補齊 `bazi_cli.js --calendar` 旗標並於 `bazi2-consultant/SKILL.md` 明確區分 `ask_bazi2.js` 與 `bazi_cli.js` 專屬旗標。
 - **新增全球開源地圖選點器（Leaflet + OpenStreetMap）與夏令時間／南半球真太陽時校正 ([public/js/location-map-picker.js](public/js/location-map-picker.js)、[views/partials/location-map-picker.html](views/partials/location-map-picker.html)、[views/bazi2.html](views/bazi2.html)、[views/ziwei.html](views/ziwei.html)、[lib/solar-time.js](lib/solar-time.js))**：
   - 於八字（含韓式四柱）與紫微斗數進階區嵌入免費免 API Key 的 Leaflet + OpenStreetMap 互動世界地圖（預設直接展開顯示，免二度點擊，並修復未搜尋時結果框空條顯示）；支援全球點選／拖曳座標、OpenStreetMap Nominatim 全球地名搜尋、熱門海外／南半球城市快選、GPS 目前位置定位與即時 `/api/solar-time` 真太陽時預覽。
   - 升級 [lib/solar-time.js](lib/solar-time.js)、[lib/bazi2.js](lib/bazi2.js)、[lib/ziwei.js](lib/ziwei.js) 與 `/api/solar-time` 支援夏令時間（`isDST: true` 自動回調 60 分鐘）與南半球座標偵測（`hemisphere: 'south'` 與季節提醒），並同步更新前端表單、`/api/docs`、WebMCP、MCP Bridge、MCP TypeScript/Dist、`llms.txt`、`skills/_shared/CONTRACT.md`、`bazi2-consultant`/`ziwei-consultant` 的 `SKILL.md`（含引導 LLM 主動簡短反問出生地點並自動換算經緯度／夏令時間）與 CLI `--is-dst`/`--leap` 旗標。
