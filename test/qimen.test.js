@@ -85,3 +85,40 @@ test('奇門遁甲正確計算十干克應格局與專題用神定位', () => {
     assert.equal(loveResult.category, '感情');
     assert.match(loveResult.mainYongshen, /六合/);
 });
+
+test('奇門遁甲六甲旬首正確遁入六儀，跨日同時刻九星八門八神真實轉盤不卡死', () => {
+    const sixYi = new Set(['戊', '己', '庚', '辛', '壬', '癸']);
+    const dates = [
+        new Date(2026, 11, 13, 7, 46, 0),
+        new Date(2026, 11, 16, 7, 46, 0),
+        new Date(2026, 11, 19, 7, 46, 0),
+        new Date(2026, 11, 22, 7, 46, 0),
+        new Date(2027, 0, 6, 7, 46, 0)
+    ];
+
+    const xunShous = new Set();
+    const zhiFuGongs = new Set();
+    const zhiShiMens = new Set();
+    const overalls = new Set();
+
+    for (const d of dates) {
+        const res = qimen.calculate(d, { purpose: '事業' });
+        assert.ok(sixYi.has(res.xunShou), `旬首應為六儀（戊己庚辛壬癸），不應為 ${res.xunShou}`);
+        assert.notEqual(res.xunShou, '甲');
+        xunShous.add(res.xunShou);
+        zhiFuGongs.add(String(res.zhiFuGong));
+        zhiShiMens.add(res.zhiShiMen);
+        overalls.add(res.analysis.overallJiXiong);
+    }
+
+    assert.ok(xunShous.size >= 3, '跨日同時刻旬首六儀應隨干支輪轉');
+    assert.ok(zhiFuGongs.size >= 3, '跨日同時刻值符落宮應真實轉盤');
+    assert.ok(zhiShiMens.size >= 3, '跨日同時刻值使門應真實轉盤');
+    assert.ok(overalls.size >= 3, '跨日同時刻全局吉凶應依盤面變化，不可永遠卡在單一等級');
+
+    // 驗證地盤三奇六儀正統飛布：陰遁1局戊入1宮、己入9宮；陽遁5局戊入5宮、己入6宮
+    const yin1 = qimen.calculate(new Date(2026, 11, 13, 7, 46, 0), { purpose: '事業', timePrecisionMode: 'traditional' });
+    assert.equal(yin1.sanQiLiuYi['1'], '戊');
+    assert.equal(yin1.sanQiLiuYi['9'], '己');
+    assert.equal(new Set(Object.values(yin1.sanQiLiuYi)).size, 9);
+});

@@ -4,6 +4,9 @@
 
 ## [2026-12-13]
 
+- **修復奇門遁甲核心排盤「旬首卡在甲、星門永不轉盤、三個月同鐘點分數卡死 48」重大演算法漏洞 ([lib/qimen.js](lib/qimen.js)、[lib/jiuxing.js](lib/jiuxing.js)、[lib/bamen.js](lib/bamen.js)、[lib/bashen.js](lib/bashen.js))**：
+  - **六甲遁六儀**：修復 `getXunShou` 直接取 `xun.charAt(0)` 導致永遠回傳 `'甲'`（在三奇六儀盤中查無 `'甲'` 而強制落回中宮 `'5'`）與 `乙醜` 簡繁錯字，改為正統六甲旬首對應六儀（`甲子→戊`、`甲戌→己`、`甲申→庚`、`甲午→辛`、`甲辰→壬`、`甲寅→癸`）。
+  - **正統轉盤時家奇門**：修復 [lib/jiuxing.js](lib/jiuxing.js)（值符隨時干轉盤、天禽寄坤二宮）、[lib/bamen.js](lib/bamen.js)（值使門取旬首原宮本門、陽順陰逆隨時宮轉盤）、[lib/bashen.js](lib/bashen.js)（小值符隨大值符、陽順陰逆）與 `adjustByAdvancedPrecision` 追蹤實際值使門（不再寫死改抓開門）；三個月跨日同時刻排盤不再永遠伏吟卡在 48 分，真實呈現五級吉凶分佈。
 - **全面修復伺服器 UTC 時區偏移、三卜合參確定性／評分與三方 Code Review 發現之邊界漏洞 ([lib/civil-time.js](lib/civil-time.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[lib/liuyao.js](lib/liuyao.js)、[app.js](app.js))**：
   - **UTC 伺服器與 DST 隔離**：[lib/civil-time.js](lib/civil-time.js) 以 UTC 驗證日曆合法性（免受主機 DST 缺口影響）、支援空格分隔 `YYYY-MM-DD HH:MM` 與 UTC `Z` 搭 `timezone`/`timezoneOffset` 換算、新增 `resolveEffectiveTimezone` 與 `formatCivilIso`、並修正 `parseDateRange` 帶 `timezone` 時之 `startEpoch`/`mongo` 實際瞬時值。
   - **嚴格驗證（HTTP 400）與全端點補洞**：`evaluateDecisionCombo` 與 `calculateLiuyao` 不再靜默吞掉非法日期／時區（如 `2026-02-30` 一律回傳 400）；六爻回傳真實帶偏移 ISO 時間而非假 `Z`；補齊 [app.js](app.js) `/api/meihua/qigua` 漏傳 `timezone`、梅花漢字起卦與 `searchAuspiciousTimes`/`calculateYunqiWellness` 主機時鐘預設漏點，以及 `/api/qimen*` 支援 `category` 別名與短／全詞正規化；同步修復 `qimen_cli.js`、`liuyao_cli.js`（補齊 `--timezone` 與 `--method combo`）、`ask_liuyao.js`（修正 `--sex` 被覆蓋與轉發全部時間欄位）、`public/js/liuyao.js`（三卜合參補傳 `gender` 與 `timezoneOffset`）、`public/js/webmcp.js`、`mcp-bridge.js` 與 `mcp/src/tools/divination.ts`（補齊 `timezone`、`liuyao_divination` 與 `combo_decision`）。
