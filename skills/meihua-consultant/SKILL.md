@@ -34,6 +34,9 @@ npx -y 888qi-fortune@latest update --if-stale
 
 ---
 
+## 呼叫前反問規則（遵從 `_shared/CONTRACT.md`）
+- 若使用者未說明具體問題（`question`）或未決定起卦方式（當下時間／自報 2～3 個數字／報字），請先簡短確認問題與問事領域（`purpose`：事業／財運／婚姻／健康／學業／綜合），切勿在無題意下直接空算。
+
 ## CLI 與 HTTP API 調用（遵從 `_shared/CONTRACT.md`）
 
 ```bash

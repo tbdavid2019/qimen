@@ -75,6 +75,11 @@ node skills/name-analysis-consultant/scripts/name_analysis_cli.js --cezi --char 
 - 可選 `--question`（或 `--matter`）：欲占問之事項。
 - 可選 `--birth-date` 與 `--birth-sex`：與八字命盤喜用神進行五行互補合參。
 
+## 呼叫前反問規則（禁止裝死猜字）
+- **驗證姓名（`verify`）**：缺少完整 2～8 字漢字姓名時必須先詢問；若為複姓可順帶確認姓氏。
+- **輔助命名（`generate`）**：至少需先確認**姓氏（`surname`）**與命名風格／字數偏好。
+- **漢字測字（`cezi`）**：必須先請使用者憑直覺報出 **1 個漢字（`char`）** 與**想占問的事情（`question`）**，嚴禁由 LLM 替使用者隨便挑字測算。
+
 ### API 端點
 
 本服務亦提供完整 RESTful API：
