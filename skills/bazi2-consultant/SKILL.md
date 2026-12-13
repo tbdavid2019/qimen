@@ -76,11 +76,11 @@ node skills/bazi2-consultant/scripts/ask_bazi2.js --date 1990-05-15 --time 12:00
 - **四柱反查西曆生辰**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode inverse --pillars "庚午 辛巳 庚辰 壬午"`
 - **時辰敏感度校準分析**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode sensitivity --date 1990-05-15 --time-range morning`
 
-或透過 API 模式發送 `POST /api/bazi2-question`（可指定 `mode: "saju"`）或專屬端點 `POST /api/saju-question`、`POST /api/wellness-question` 獲取結構化排盤與命理解讀。
+或透過 API 模式發送 `POST /api/bazi2-question`（可指定 `mode: "saju"`）或專屬端點 `POST /api/saju-question`、`POST /api/wellness-question` 獲取結構化排盤與命理解讀。海外或南半球出生請直接帶入 `longitude`（東經正／西經負）、`latitude`（北緯正／南緯負）與選填 `isDST: true`（夏令時間回調 1 小時），系統會自動計算真太陽時並標註 `hemisphere: "south"`。
 
 ### `ask_bazi2.js` 與 `bazi_cli.js` 參數
 
-支援 inline JSON、stdin JSON，以及下列命令列旗標：`--question`、`--date`（`YYYY-MM-DD`）、`--time`、`--shichen`、`--hour`、`--sex`、`--calendar`、`--leap`、`--mode`（`chart` / `saju` / `wellness` / `inverse` / `sensitivity`）、`--pillars`（四柱反查字串）、`--time-range`（`all` / `morning` / `afternoon` / `evening` / `night`）、`--start-year`、`--end-year`、`--deceasedYear`、`--allowUnknownHour`、`--name`、`--formerName`、`--place`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+支援 inline JSON、stdin JSON，以及下列命令列旗標：`--question`、`--date`（`YYYY-MM-DD`）、`--birthDate`（養生先天體質生日）、`--time`、`--shichen`、`--hour`、`--sex`、`--calendar`、`--leap`、`--mode`（`chart` / `saju` / `wellness` / `inverse` / `sensitivity`）、`--pillars`（四柱反查字串）、`--time-range`（`all` / `morning` / `afternoon` / `evening` / `night`）、`--start-year`、`--end-year`、`--deceasedYear`、`--allowUnknownHour`、`--name`、`--formerName`、`--place`、`--longitude`、`--latitude`、`--is-dst`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 
 ---
 

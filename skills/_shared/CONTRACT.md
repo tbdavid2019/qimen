@@ -43,7 +43,17 @@
 
 ---
 
-## 三、CLI 與 API 執行規範
+## 三、海外出生經緯度、夏令時間（DST）與南半球真太陽時（八字／韓式四柱／紫微）
+
+針對需要出生時間的命理端點（`/api/bazi2-question`、`/api/bazi2/chart`、`/api/saju-question`、`/api/saju/chart`、`/api/ziwei-question`、`/api/ziwei/chart`、`/api/solar-time` 與對應 MCP／CLI）：
+1. **全球任意經緯度**：除內建城市名 `place` 外，海外／特殊地點請直接傳入 `longitude`（`-180`～`180`，東經正／西經負）與 `latitude`（`-90`～`90`，北緯正／南緯負），系統自動計算經度時差與天文均時差（EOT）並以真太陽時排盤。
+2. **夏令時間（DST）**：若出生當地當時處於日光節約時間，傳入 `isDST: true`（CLI 旗標 `--is-dst`），系統自動回調 `-60` 分鐘後再算真太陽時。
+3. **南半球自動偵測**：當 `latitude < 0` 時，回傳 `solarTimeInfo.hemisphere = "south"` 與 `southernHemisphereNote` 提醒季節差異。
+4. **農曆閏月**：使用 `calendar: "lunar"` 時，閏月出生請額外傳入 `leap: true`（CLI 旗標 `--leap`）。
+
+---
+
+## 四、CLI 與 API 執行規範
 
 1. **零心算原則**：所有排盤、起卦、干支、五行、納甲、飛星、稱骨、測字計算一律交由本機 Node.js 腳本或 `https://qi.david888.com/api/*` 執行，嚴禁由 LLM 憑記憶推算。
 2. **離線與遠端切換**：

@@ -72,6 +72,8 @@ npx -y 888qi-fortune@latest update --if-stale
 node skills/ziwei-consultant/scripts/ziwei_cli.js --input '{"date":"1990-05-15","time":"14:30","sex":"男","calendar":"solar"}'
 ```
 
+> **海外／南半球真太陽時與夏令時間**：可透過 `--place`、`--longitude`（`-180`～`180`）、`--latitude`（`-90`～`90`）與 `--is-dst`（或 API JSON 傳 `longitude`、`latitude`、`isDST: true`）精準校正真太陽時；南半球（`latitude < 0`）自動回傳 `solarTimeInfo.hemisphere = "south"` 與季節提示。農曆閏月請加 `--leap`（或 `leap: true`）。
+
 #### 未來另一半正緣畫像與年齡差深度解析（快速通關模式）
 
 支援「夫妻宮主星 ＋ 吉煞四化」深度推演未來伴侶年齡差區間、外貌氣質畫像、性格脾氣與相遇契機：

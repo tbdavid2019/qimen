@@ -56,6 +56,8 @@ function parseArgs() {
             params.longitude = Number(args[++i]);
         } else if (arg === '--latitude' && args[i + 1]) {
             params.latitude = Number(args[++i]);
+        } else if (arg === '--is-dst' || arg === '--isDST') {
+            params.isDST = true;
         } else if (arg === '--zi-mode' && args[i + 1]) {
             params.ziMode = args[++i];
         } else if (arg === '--deceased-year' && args[i + 1]) {

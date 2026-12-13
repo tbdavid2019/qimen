@@ -73,6 +73,10 @@ function parseArgs() {
             params.longitude = Number(args[++i]);
         } else if (arg === '--latitude' && args[i + 1]) {
             params.latitude = Number(args[++i]);
+        } else if (arg === '--is-dst' || arg === '--isDST') {
+            params.isDST = true;
+        } else if (arg === '--leap') {
+            params.leap = true;
         } else if (!arg.startsWith('--')) {
             rawInline = arg;
         }
