@@ -4,6 +4,10 @@
 
 ## [2026-12-13]
 
+- **同步打包 `888qi-fortune` 升版至 `1.1.0` 並加上 `llms.txt`／`/api/docs` 明確版本比對機制 ([packages/888qi-fortune/package.json](packages/888qi-fortune/package.json)、[llms.txt](llms.txt)、[lib/api-docs.js](lib/api-docs.js)、[AGENTS.md](AGENTS.md))**：
+  - 執行 `scripts/sync-fortune-package.js` 將最新 `lib/`、`skills/`、`data/`、`lang/` 完整同步至 `packages/888qi-fortune/bundle/` 並將套件版本由 `1.0.1` 升版至 `1.1.0`（通過 `test/skills.test.js` 全數 6 項測試）。
+  - 於 [llms.txt](llms.txt) 與 [lib/api-docs.js](lib/api-docs.js) 同步加入明確版本標記（`Spec Version: 2026.12.13-1`、`skillsPackageVersion: 1.1.0`、`updatedAt: 2026-12-13`），強制要求 LLM Agent 每次調用前比對線上版本，只要版本有變即重抓最新 `CONTRACT.md` 與 `SKILL.md`。
+  - 將「變動 `lib/`/`skills/`/`data/` 時必升版、必重跑 `sync-fortune-package.js`、必同步 `llms.txt`/`api-docs.js` 版本號並提醒發布 npm」寫入 [AGENTS.md](AGENTS.md) 強制開發規範。
 - **三方交叉盤查修復（OSM 地圖選點器／DST／`stdMeridian`／Schema 對齊）與 `llms.txt` 強制版本檢查 ([llms.txt](llms.txt)、[lib/solar-time.js](lib/solar-time.js)、[lib/bazi2.js](lib/bazi2.js)、[lib/ziwei.js](lib/ziwei.js)、[app.js](app.js)、[lib/api-docs.js](lib/api-docs.js)、[public/js/location-map-picker.js](public/js/location-map-picker.js)、[public/js/webmcp.js](public/js/webmcp.js)、[mcp-bridge.js](mcp-bridge.js)、[mcp/src/tools/divination.ts](mcp/src/tools/divination.ts))**：
   - 於 [llms.txt](llms.txt) 頂部新增 `Version & Freshness Check (Run Before Calling Tools)` 強制規範，要求 LLM Agent 每次調用工具前重新抓取最新線上 `llms.txt` / `CONTRACT.md` / `/api/docs` 並執行 `npx -y 888qi-fortune@latest update --if-stale`，嚴禁沿用過期快取。
   - 修復單獨勾選 `isDST: true`（未填 `place`/`longitude`）時八字與紫微未觸發 -60 分鐘夏令時間回調之問題，並於引擎與 `/api/solar-time` 同時相容 `isDST` 與 `isDst`（對應 CLI `--is-dst` 轉 camelCase）。

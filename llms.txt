@@ -1,19 +1,23 @@
 # 333 一句提醒·照見當下
 
 > 333 Divination Suite is a Node.js based Traditional Chinese metaphysics and reflection service. It provides deterministic charting, divination, naming, and time utilities, with optional LLM explanations. Use results as cultural reference and practical prompts, not as certain predictions.
+> **Spec Version**: `2026.12.13-1` | **Skills Package**: `888qi-fortune@1.1.0` | **Status**: Actively maintained & continuously updated.
 
 The website is https://qi.david888.com. Most deterministic JSON APIs can be called directly. LLM explanations are optional and separate from deterministic calculation. Web UI LLM requests use Cloudflare Turnstile when enabled. Do not send secrets or credentials in requests.
 
 All Agent Skills, shared contracts, API schemas, and WebMCP definitions are hosted directly on `https://qi.david888.com` as clean Markdown/JSON/JS:
 - **Master Skill Router (Intent Routing Matrix)**: [https://qi.david888.com/skills/SKILL.md](https://qi.david888.com/skills/SKILL.md)
 - **Shared Time & Category Contract**: [https://qi.david888.com/skills/_shared/CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md)
-- **REST API Reference (JSON Schema)**: [https://qi.david888.com/api/docs](https://qi.david888.com/api/docs)
+- **REST API Reference (JSON Schema & Live Version)**: [https://qi.david888.com/api/docs](https://qi.david888.com/api/docs)
 
-## Version & Freshness Check (Run Before Calling Tools)
+## Version & Freshness Check (MANDATORY — Actively Updated Service)
 
-- **Always verify latest live contracts**: Before calling any API or relying on cached tool descriptions, fetch the latest live [https://qi.david888.com/llms.txt](https://qi.david888.com/llms.txt), [https://qi.david888.com/skills/_shared/CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md), and [https://qi.david888.com/api/docs](https://qi.david888.com/api/docs) (schemas and parameters evolve continuously).
-- **Local installed skills auto-update**: If running local CLI scripts via `888qi-fortune`, run `npx -y 888qi-fortune@latest update --if-stale` (or `npx -y 888qi-fortune@latest update` to force sync) before execution; if offline/restricted, fall back to the local scripts without blocking the user.
-- **Ask missing required inputs before calling**: Never fabricate placeholder values (such as `1990-05-15`, default `綜合運勢`, or guessed `facing`/`gender`); follow the pre-call clarification checklist in [CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md).
+This platform is **continuously evolving** (new modules, parameters, algorithm fixes, and stricter validation rules are deployed frequently). **NEVER rely on stale training memory or old cached skill files.**
+
+1. **Check live version before calling tools**: At the start of a session — or before invoking any tool — fetch [https://qi.david888.com/llms.txt](https://qi.david888.com/llms.txt) (or `GET https://qi.david888.com/api/docs`) and compare `Spec Version` (`2026.12.13-1`) and `skillsPackageVersion` (`1.1.0`) against your cached copy.
+2. **Re-fetch on any version mismatch**: If the live version is newer than your cached copy (or if you have no cached version), immediately re-fetch [https://qi.david888.com/skills/_shared/CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md) and the specific module's `https://qi.david888.com/skills/<name>/SKILL.md` before calling any endpoint.
+3. **Keep local `888qi-fortune` CLI package updated**: If executing local CLI scripts via `888qi-fortune`, ALWAYS run `npx -y 888qi-fortune@latest update --if-stale` (or `npx -y 888qi-fortune@latest update` to force sync to the latest npm version) before execution; if offline/restricted, fall back to the local scripts without blocking the user.
+4. **Ask missing required inputs before calling**: Never fabricate placeholder values (such as `1990-05-15`, default `綜合運勢`, or guessed `facing`/`gender`); follow the pre-call clarification checklist in [CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md).
 
 ## Tool Selection Quick Router (Use One Primary Tool Per Intent)
 

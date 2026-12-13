@@ -44,7 +44,7 @@ Qimen Dunjia (奇門遁甲), Ziwei Doushu (紫微斗數), Liuyao (六爻神卦),
         - 100%-verified CLI flags & HTTP API endpoints (ZERO phantom flags; every documented script must implement every documented flag).
       - **MANDATORY**: Register the new tool in the Intent Routing Matrix inside **`skills/fortune-router/SKILL.md`** so LLMs always know unambiguously which single tool to choose!
       - If adding new shared time/category rules, update **`skills/_shared/CONTRACT.md`** (Single Source of Truth).
-      - Verify `packages/888qi-fortune/bin/888qi-fortune.js` picks up the new skill automatically.
+      - **MANDATORY Package Sync & Version Bump**: Whenever `lib/`, `skills/`, or `data/` changes, bump `packages/888qi-fortune/package.json` version, run `node scripts/sync-fortune-package.js` to sync `packages/888qi-fortune/bundle/`, bump `Spec Version` / `skillsPackageVersion` in both `llms.txt` and `lib/api-docs.js`, and remind the user to run `cd packages/888qi-fortune && npm publish` if npm auth is required.
    7. **Self-Hosted `qi.david888.com` Agent Index (`llms.txt` & `app.js` `/skills/*`)**:
       - Update **`llms.txt`** (Quick Router + Modules + APIs and Agent Tools).
       - **IRON RULE**: All Skill, Contract, API Docs, and WebMCP links in `llms.txt` MUST point to **`https://qi.david888.com/...`** (served as raw Markdown/JSON/JS by `app.js`), NEVER to `github.com/.../blob/main/...` HTML pages! (GitHub repo link belongs in `## Optional` only.)
