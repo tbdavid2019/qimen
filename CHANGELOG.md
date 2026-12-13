@@ -4,6 +4,12 @@
 
 ## [2026-12-13]
 
+- **全面盤查並修復全站 12 模組 LLM 解盤提示詞與確定性事實清單 ([lib/llm-analysis.js](lib/llm-analysis.js)、[lib/ziwei-domains.js](lib/ziwei-domains.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：
+  - **中醫五運六氣養生 (`formatWellnessPrompt`)**：修復 8 個鍵名錯配導致先天本命五運六氣、司天在泉指引、時辰區間與穴位在 LLM Prompt 中全數空白之問題（對齊 `birthYearGanZhi`、`greatMovement`、`sixQi`、`constitutionalAdvice`、`guidance`/`organMatch`、`hours`、`acupointAdvice`）。
+  - **六爻神卦 (`formatLiuyaoPrompt`)**：補齊本卦卦辭與動爻爻辭（`data.yaoci`）、各爻 `旬空` 標記與伏神飛伏生剋關係（`fushen[pos].relation`）。
+  - **梅花易數 (`formatMeihuaForLLM`)**：補齊公曆起卦時間、年支數／上下卦數、數字／漢字起卦依據與五卦卦辭摘要。
+  - **紫微專題 (`analyzeZiweiDomain` + `generateSingleDomain`)**：補齊該宮大限年齡區間（`dayun`）、借星標註（`isBorrowed`）與輔星吉煞（`auxStars`）。
+  - **確定性事實清單 (`buildFactChecklist`)**：修復紫微與風水鍵名錯配導致 Fact Checklist 幾乎空白（改正確讀取 `palaces` 命身宮與 `profile.facing`／`period`／`pattern`），並為奇門補入空亡鎖定。
 - **補齊奇門遁甲 LLM 解盤提示詞之天盤干、地盤干、空亡與驛馬星完整欄位 ([lib/llm-analysis.js](lib/llm-analysis.js))**：
   - `formatQimenForLLM` 與 `formatJiuGongForLLM` 原僅傳遞單層 `sanQiLiuYi` 且漏傳 `tianPan`、`diPan`、`kongWangZhi`/`kongWangGong` 與時支驛馬星，導致網頁版 LLM 無法獨立核對天地盤十干克應與空亡馬星；現已完整注入各宮天盤干、地盤干、空亡標記、馬星落宮與格局干支對照。
 - **梅花易數時間起卦升級為正統邵雍年支序數並修復 MCP 測試攔截干擾 ([lib/meihua.js](lib/meihua.js)、[test/meihua.test.js](test/meihua.test.js)、[test/mcp.test.js](test/mcp.test.js))**：
