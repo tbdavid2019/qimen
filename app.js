@@ -664,17 +664,20 @@ app.get('/api/solar-time', (req, res) => {
     try {
         const payload = { ...(req.query || {}), ...(req.body || {}) };
         if (!payload.date) return res.status(400).json({ success: false, error: '請提供 date (YYYY-MM-DD)' });
+        const hasHour = payload.hour !== undefined && payload.hour !== null && payload.hour !== '';
+        const hasMinute = payload.minute !== undefined && payload.minute !== null && payload.minute !== '';
         const result = calculateTrueSolarTime({
             date: payload.date,
-            hour: Number(payload.hour) || 12,
-            minute: Number(payload.minute) || 0,
+            hour: hasHour ? Number(payload.hour) : 12,
+            minute: hasMinute ? Number(payload.minute) : 0,
             place: payload.place,
             longitude: payload.longitude,
             latitude: payload.latitude,
+            stdMeridian: payload.stdMeridian,
             ziMode: payload.ziMode || 'early_late'
         });
         res.json({ success: true, result });
-    } catch (error) { res.status(400).json({ success: false, error: error.message }); }
+    } catch (error) { res.status(error.statusCode || 400).json({ success: false, error: error.message }); }
 });
 
 const handleTimeRange = (req, res) => {
@@ -854,7 +857,8 @@ const handleYinyuanReading = async (req, res) => {
             }
             result = zodiacMatch(first, second);
         } else if (mode === 'fortune') {
-            result = drawFortuneStick(body.question, body.name, body.seed, body.stickNum || body.fortuneStickNum);
+            const explicitStick = body.stickNum !== undefined ? body.stickNum : body.fortuneStickNum;
+            result = drawFortuneStick(body.question, body.name, body.seed, explicitStick);
         } else if (mode === 'ziwei-marriage' || mode === 'marriage-palace') {
             if (!body.birthDate && !body.date) {
                 return res.status(400).json({ success: false, error: '請提供出生日期以分析紫微夫妻宮' });
@@ -871,7 +875,8 @@ const handleYinyuanReading = async (req, res) => {
             }
             result = redThreadFull(body);
         } else {
-            result = drawFortuneStick(body.question, body.name, body.seed, body.stickNum || body.fortuneStickNum);
+            const explicitStick = body.stickNum !== undefined ? body.stickNum : body.fortuneStickNum;
+            result = drawFortuneStick(body.question, body.name, body.seed, explicitStick);
         }
 
         const discord = await sendModuleRecord('姻緣', body, result);
@@ -960,7 +965,18 @@ function validateFengShuiQuestion(body) {
             if (!Number.isFinite(numHeading)) {
                 throw validationError(`無效的角度數值: ${heading}`, 'INVALID_HEADING', 'heading');
             }
-            const orientation = calculateMountainFromHeading(numHeading);
+            if (body.northReference !== undefined && !['magnetic', 'true'].includes(body.northReference)) {
+                throw validationError('northReference 必須為 magnetic 或 true', 'INVALID_NORTH_REFERENCE', 'northReference');
+            }
+            if (body.headingSource !== undefined && !['sensor', 'manual'].includes(body.headingSource)) {
+                throw validationError('headingSource 必須為 sensor 或 manual', 'INVALID_HEADING_SOURCE', 'headingSource');
+            }
+            const decl = (body.declination === undefined || body.declination === null || body.declination === '') ? 0 : Number(body.declination);
+            if (!Number.isFinite(decl)) {
+                throw validationError('declination 必須為有限數字', 'INVALID_DECLINATION', 'declination');
+            }
+            const effectiveHeading = body.northReference === 'true' ? (numHeading - decl) : numHeading;
+            const orientation = calculateMountainFromHeading(effectiveHeading);
             if (facing && !FENGSHUI_FACINGS.has(facing)) {
                 throw validationError('請提供有效的房屋朝向', 'INVALID_FACING', 'facing');
             }
@@ -972,9 +988,6 @@ function validateFengShuiQuestion(body) {
                 if (!matches) {
                     throw validationError(`提供的手機度數 (${heading}° -> ${orientation.mountKey}) 與朝向參數 (${facing}) 互相矛盾`, 'FACING_HEADING_CONFLICT', 'heading');
                 }
-            }
-            if (!facing) {
-                facing = orientation.mountKey;
             }
         } else {
             facing = facing || '南';
@@ -1021,7 +1034,7 @@ function validateFengShuiQuestion(body) {
             headingSource: body.headingSource,
             moveInYear: parseYear(body.moveInYear, 'moveInYear', { required: false }) || new Date().getFullYear(),
             residentYear: parseYear(body.residentYear, 'residentYear', { required: false }) || 1990,
-            sex: body.sex === '男' ? '男' : '女',
+            sex: body.sex === '女' ? '女' : '男',
             year: parseYear(body.year, 'year', { required: false }) || new Date().getFullYear()
         };
     }
@@ -1107,8 +1120,9 @@ function validateYinyuanQuestion(body) {
     if ((mode === 'ziwei-marriage' || mode === 'marriage-palace') && !body.date && !body.birthDate) {
         throw validationError('請提供出生日期（YYYY-MM-DD）以排定紫微夫妻宮', 'MISSING_BIRTH_DATE', 'date');
     }
-    if (mode === 'fortune' && (body.stickNum || body.fortuneStickNum)) {
-        const num = Number(body.stickNum || body.fortuneStickNum);
+    const explicitStick = body.stickNum !== undefined ? body.stickNum : body.fortuneStickNum;
+    if (mode === 'fortune' && explicitStick !== undefined && explicitStick !== null && explicitStick !== '') {
+        const num = Number(explicitStick);
         if (!Number.isInteger(num) || num < 1 || num > 100) {
             throw validationError('靈籤號碼需介於 1 到 100 之間', 'INVALID_STICK_NUM', 'stickNum');
         }
@@ -1137,16 +1151,17 @@ function validateYinyuanQuestion(body) {
 }
 
 function calculateYinyuanQuestion(input) {
+    const explicitStick = input.stickNum !== undefined ? input.stickNum : input.fortuneStickNum;
     switch (input.mode) {
         case 'zodiac': return zodiacMatch(input.firstZodiac || input.firstYear, input.secondZodiac || input.secondYear);
-        case 'fortune': return drawFortuneStick(input.question, input.name, input.seed, input.stickNum || input.fortuneStickNum);
+        case 'fortune': return drawFortuneStick(input.question, input.name, input.seed, explicitStick);
         case 'ziwei-marriage':
         case 'marriage-palace': return ziweiMarriage(input);
         case 'peach-blossom':
         case 'taohua-luck': return peachBlossomLuck(input.firstYear || input.birthDate || input.taohuaBirthDate || input.year || input.date, input.status, input.scope);
         case 'bazi-match': return baziMatchFull(input.first || { date: input.date1 || input.firstDate }, input.second || { date: input.date2 || input.secondDate });
         case 'red-thread': return redThreadFull(input);
-        default: return drawFortuneStick(input.question, input.name, input.seed, input.stickNum || input.fortuneStickNum);
+        default: return drawFortuneStick(input.question, input.name, input.seed, explicitStick);
     }
 }
 

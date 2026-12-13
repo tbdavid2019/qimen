@@ -4,6 +4,24 @@
 
 ## [2026-12-13]
 
+- **全站 12 模組四方深度審計（Codex × OMP × OpenCode × Antigravity）與 25 項真實演算法／邊界漏洞徹底修復**：
+  - **奇門遁甲進階補齊 ([lib/qimen.js](lib/qimen.js)、[lib/dipan.js](lib/dipan.js)、[lib/qimen-geju.js](lib/qimen-geju.js))**：
+    - 修復 `lunar-javascript` 簡體節氣（`惊蛰`、`小满`、`芒种`、`处暑`）與繁體表鍵不匹配導致全數靜默掉回「陽遁1局」（連陰遁處暑都誤判為陽遁1局）之漏洞。
+    - 修復時家/日家上中下元誤用「時支」導致每兩小時跳局之問題，改依正統「日干支符頭」（往回推至最近甲/己日地支）定元；同步修復 `method === '月家'` 呼叫字串 `.getName()` 與農曆閏月負數月崩潰漏洞。
+    - 修復 `DI_ZHI`「醜」錯字、`SAN_QI`/`LIU_YI` 常數顛倒、`getKongWang` 誤用歸貧公式與 `getKongWangGong` 錯宮映射，改以正統六十甲子旬空與後天八卦九宮對應計算；全面實作地盤飛布 (`diPan` 含完整九干含癸) 與隨九星旋轉之天盤干 (`tianPan`)，讓十干克應格局真實依天盤對地盤判定。
+  - **風水與擇日 ([lib/fengshui.js](lib/fengshui.js)、[app.js](app.js))**：
+    - 修復 `calculateMingGua` 跨 2000 年後算錯且將《八宅明鏡》五黃寄宮顛倒（原誤寫女寄坤、男寄艮）之重大公式錯誤，改為跨世紀通用公式並還原正統「男五寄坤(2)、女五寄艮(8)」。
+    - 修復羅盤 352.5° 交界點獨立找坐山/向首產生無效 `丙山子向` 之錯位 Bug（改由向首索引 `+12 % 24` 嚴格取 180° 對沖山）；修復未提供門主灶時虛報「符合吉格準則」、`door.secondary`/`space.kitchen` 誤判為主門/灶台、缺 `pathQuality` 漏報於 `missingData`、未知煞氣靜默偽造「天斬煞」、以及 `/api/fengshui-question` 未先套用磁偏角即合成 `facing` 導致 HTTP 500 衝突與性別預設不一致問題。
+  - **真太陽時 ([lib/solar-time.js](lib/solar-time.js)、[app.js](app.js))**：
+    - 修復 `/api/solar-time` 以 `Number(hour) || 12` 吞掉子夜 `hour=0`（將 `00:30` 篡改為 `12:30`）；新增無效公曆日期（如 `2024-02-30`）與 `hour`/`minute` 越界 400 驗證；自訂經緯度自動依最近 15° 基準經線推算（不再寫死東八區 `120°E`）；補齊巴黎/法蘭克福/墨爾本/多倫多/曼谷/大阪等國際城市，未收錄城市誠實回報 `fallbackUsed: true` 與 `warning`。
+  - **梅花易數與相容封裝 ([lib/meihua.js](lib/meihua.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：
+    - 修復 `qiguaByText` 以假 Unicode 雜湊代替漢字筆畫（導致「一」被算成 14 畫），改接入 [lib/name-analysis.js](lib/name-analysis.js) 20,794 字康熙字典筆畫表並修正預設時辰在 UTC 伺服器之偏差；修復 `QimenDunjia` / `MeihuaYishu` 封裝類使用裸 `new Date()`，改用 `parseCivilTime`。
+  - **塔羅牌 ([lib/tarot.js](lib/tarot.js))**：
+    - 修復卡牌資料簡體「`风`」與統計鍵繁體「`風`」不匹配導致風元素永遠計為 `0`；修正 `getTimeFactor` 預設時間改採台北 `+08:00`；收緊生命靈數 `digits.length !== 8` 拒絕 `1981-08-111` 等 9 位數畸形日期。
+  - **月老姻緣 ([lib/yinyuan.js](lib/yinyuan.js)、[app.js](app.js))**：
+    - 修復 `SIX_HARM_PAIRS` 寫錯為地支鍵 `'申-亥'`/`'酉-戌'` 導致猴豬、雞狗六害永不命中（改為 `'猴-豬'`/`'雞-狗'`）；修復 `parseBaziSimple` 收到數字型 `hour`（含 `0` 點子時）呼叫 `.split` 崩潰；修復 `drawFortuneStick` 吞掉 `stickNum: 0` 與非法籤號靜默落回第 1 籤（改回傳 400 驗證錯誤）。
+  - **姓名分析 ([lib/name-analysis.js](lib/name-analysis.js))**：
+    - 修復超過 81 畫長姓名 `fiveGrid.values.total.number` 被提前 `wrap81` 覆蓋且五行誤取 `lookup % 10`（改保留原始總筆畫並以 `number % 10` 定五行）；修復 `generateNames` Beam Search 遺棄前綴累計分數之排序缺陷。
 - **修復奇門遁甲核心排盤「旬首卡在甲、星門永不轉盤、三個月同鐘點分數卡死 48」重大演算法漏洞 ([lib/qimen.js](lib/qimen.js)、[lib/jiuxing.js](lib/jiuxing.js)、[lib/bamen.js](lib/bamen.js)、[lib/bashen.js](lib/bashen.js))**：
   - **六甲遁六儀**：修復 `getXunShou` 直接取 `xun.charAt(0)` 導致永遠回傳 `'甲'`（在三奇六儀盤中查無 `'甲'` 而強制落回中宮 `'5'`）與 `乙醜` 簡繁錯字，改為正統六甲旬首對應六儀（`甲子→戊`、`甲戌→己`、`甲申→庚`、`甲午→辛`、`甲辰→壬`、`甲寅→癸`）。
   - **正統轉盤時家奇門**：修復 [lib/jiuxing.js](lib/jiuxing.js)（值符隨時干轉盤、天禽寄坤二宮）、[lib/bamen.js](lib/bamen.js)（值使門取旬首原宮本門、陽順陰逆隨時宮轉盤）、[lib/bashen.js](lib/bashen.js)（小值符隨大值符、陽順陰逆）與 `adjustByAdvancedPrecision` 追蹤實際值使門（不再寫死改抓開門）；三個月跨日同時刻排盤不再永遠伏吟卡在 48 分，真實呈現五級吉凶分佈。

@@ -100,3 +100,13 @@ test('梅花時間起卦輸出國曆與農曆資訊，且四季旺衰狀態使�
     assert.match(frontendJs, /國曆 \$\{data\.solar\.year\}/);
     assert.match(frontendJs, /農曆 \$\{data\.lunar\.year\}年/);
 });
+
+test('梅花漢字起卦採用真實康熙筆畫而非 Unicode 假公式', () => {
+    const one = meihua.qiguaByText('一', 12);
+    assert.equal(one.totalStrokes, 1);
+
+    const tianDi = meihua.qiguaByText('天地', 12);
+    assert.equal(tianDi.calculations.upperSum, 4);
+    assert.equal(tianDi.calculations.lowerSum, 6);
+    assert.equal(tianDi.totalStrokes, 10);
+});

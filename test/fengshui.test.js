@@ -8,7 +8,8 @@ test('風水報告提供八宅、九運飛星與流年飛星', () => {
     assert.equal(report.eightMansions.house, '坎宅');
     assert.equal(Object.keys(report.eightMansions.directions).length, 8);
     assert.equal(Object.keys(report.flyingStars.annual).length, 9);
-    assert.equal(report.resident.mingGua.name, '坤');
+    // 1990 庚午年女命逢五黃，依《八宅明鏡》正統「男五寄坤、女五寄艮」應為艮命
+    assert.equal(report.resident.mingGua.name, '艮');
 });
 
 test('八宅遊年星表八宅各具八種星且伏位落在坐山方位', () => {
@@ -588,4 +589,66 @@ test('風水九宮編輯器實時飛星預覽、鍵盤操作與無障礙宣告�
     const itemHtml = elements.get('fsItemButtons').innerHTML;
     assert.ok(itemHtml.includes('role="button"'), '物件 pill 應具備 role="button"');
     assert.ok(itemHtml.includes('aria-pressed="false"'), '未選中物件應標註 aria-pressed="false"');
+});
+
+test('風水四方審計回歸：跨世紀命卦與五黃寄宮、352.5°羅盤對沖、門主灶誠實回饋、未知煞氣與真北磁偏角路由', async (t) => {
+    const { calculateFengShui, calculateMountainFromHeading, diagnoseShaqi } = require('../lib/fengshui');
+    const app = require('../app');
+
+    // 1. 2000 年後命卦與正統「男五寄坤(2)、女五寄艮(8)」
+    assert.equal(calculateFengShui({ residentYear: 1986, sex: '男' }).resident.mingGua.name, '坤');
+    assert.equal(calculateFengShui({ residentYear: 1990, sex: '女' }).resident.mingGua.name, '艮');
+    assert.equal(calculateFengShui({ residentYear: 2001, sex: '男' }).resident.mingGua.name, '艮');
+    assert.equal(calculateFengShui({ residentYear: 2001, sex: '女' }).resident.mingGua.name, '兌');
+
+    // 2. 352.5° 山界對沖保持有效 180° 坐向（不可拼出無效的丙山子向）
+    const boundary3525 = calculateMountainFromHeading(352.5);
+    assert.ok(['午山子向', '丙山壬向'].includes(boundary3525.mountKey), `352.5° 坐向不應錯位：${boundary3525.mountKey}`);
+
+    // 3. 未提供門主灶時不可虛報「符合吉格準則」
+    const noMzz = calculateFengShui({ facing: '南' });
+    assert.equal(noMzz.menZhuZao.provided, false);
+    assert.doesNotMatch(noMzz.menZhuZao.remedies.join(''), /符合《陽宅三要》吉格/);
+
+    // 4. door.secondary / space.kitchen 不誤判為主門/灶台，且缺 pathQuality 誠實列入 missingData
+    const layoutRes = calculateFengShui({
+        facing: '南',
+        layoutObjects: { '北': ['door.secondary'], '南': ['door.main'], '西北': ['space.kitchen'] },
+        entryPath: ['南', '中']
+    });
+    assert.equal(layoutRes.menZhuZao.gateDir, '南');
+    assert.equal(layoutRes.menZhuZao.stoveDir, '');
+    assert.ok(layoutRes.layoutEvaluation.missingData.includes('pathQuality'));
+
+    // 5. 未知煞氣不假造天斬煞
+    const unknownSha = diagnoseShaqi('宇宙射線煞');
+    assert.equal(unknownSha.found, false);
+    assert.notEqual(unknownSha.shaType, '天斬煞');
+
+    // 6. HTTP 路由：/api/fengshui-question 帶 true north + declination 不應報 500 衝突，/api/solar-time 保留 00:30
+    const LLMAnalysisService = require('../lib/llm-analysis');
+    const origAnalyzeFengShui = LLMAnalysisService.prototype.analyzeFengShui;
+    LLMAnalysisService.prototype.analyzeFengShui = async () => ({ success: true, analysis: 'stub' });
+    t.after(() => { LLMAnalysisService.prototype.analyzeFengShui = origAnalyzeFengShui; });
+
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    t.after(() => new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))));
+    const base = `http://127.0.0.1:${server.address().port}`;
+
+    const fsRes = await fetch(`${base}/api/fengshui-question`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ heading: 0, northReference: 'true', declination: 10, question: '請看坐向' })
+    });
+    assert.equal(fsRes.status, 200);
+    const fsJson = await fsRes.json();
+    assert.equal(fsJson.report.orientation.heading, 350);
+    assert.equal(fsJson.report.resident.mingGua.name, '坎');
+
+    const solarRes = await fetch(`${base}/api/solar-time?date=2026-05-15&hour=0&minute=30&place=%E5%8F%B0%E5%8C%97`);
+    assert.equal(solarRes.status, 200);
+    const solarJson = await solarRes.json();
+    assert.equal(solarJson.result.originalTime, '00:30');
+    assert.equal(solarJson.result.solarHour, 0);
 });

@@ -74,4 +74,20 @@ test('天文經緯度真太陽時與均時差 (EOT) 校正精確性', () => {
     });
     assert.ok(chart.profile.solarTimeInfo);
     assert.equal(chart.profile.solarTimeInfo.place, '台北市');
+
+    // 子夜 00:30 不被當 falsy 覆蓋為 12:30
+    const midnight = calculateTrueSolarTime({ date: '2026-05-15', hour: 0, minute: 30, place: '台北' });
+    assert.equal(midnight.originalTime, '00:30');
+    assert.equal(midnight.solarHour, 0);
+
+    // 歐美自訂經度自動對應最近 15° 標準時區經線（不再寫死東八區 120°）
+    const nyCustom = calculateTrueSolarTime({ date: '2026-06-15', hour: 12, minute: 0, longitude: -74.0, latitude: 40.71 });
+    assert.ok(Math.abs(nyCustom.longitudeDiffMinutes) < 15, `紐約自訂經度時差應依 -75° 基準計算，不應出現十多小時偏移 (${nyCustom.longitudeDiffMinutes})`);
+
+    // 未收錄城市誠實標註 fallbackUsed 與 warning；無效日期與超界時間拋出 400 錯誤
+    const unknownCity = calculateTrueSolarTime({ date: '2026-06-15', hour: 12, minute: 0, place: '火星基地' });
+    assert.equal(unknownCity.fallbackUsed, true);
+    assert.ok(unknownCity.warning);
+    assert.throws(() => calculateTrueSolarTime({ date: '2024-02-30', hour: 12, minute: 0 }), /無效的公曆日期/);
+    assert.throws(() => calculateTrueSolarTime({ date: '2026-06-15', hour: 25, minute: 0 }), /0 到 23/);
 });

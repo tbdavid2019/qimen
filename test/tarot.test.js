@@ -76,6 +76,14 @@ test('塔羅生命靈數正確歸約計算並對應大阿爾克那靈魂象徵�
     const leapRes = calculateTarotNumerology('2024-02-29');
     assert.equal(leapRes.lifeNumber, 3);
     assert.equal(leapRes.birthDate, '2024-02-29');
+
+    // 拒絕超過 8 位數字的畸形日期（如 1981-08-111）
+    assert.ok(calculateTarotNumerology('1981-08-111').error);
+
+    // 風元素牌（簡體「风」）正確計入 elementCounts['風']
+    const reading = drawCards({ spread: 'celtic', question: '元素統計', seed: 'wind-check-seed' });
+    const expectedWind = reading.cards.filter((c) => c.element === '风' || c.element === '風').length;
+    assert.equal(reading.relations.elementCounts['風'], expectedWind);
 });
 
 test('塔羅生命靈數獨立 CLI 腳本 (tarot_numerology.js) 正常獨立執行', () => {

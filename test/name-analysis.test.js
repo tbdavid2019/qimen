@@ -13,6 +13,15 @@ test('驗證台灣康熙筆畫與現代筆畫，分開回報來源欄位', () =>
   assert.equal(modern.profile.id, 'modern-stroke-v1');
   assert.equal(kangxi.fiveGrid.values.person.number, kangxi.characters[0].kangxiStroke + kangxi.characters[1].kangxiStroke);
   assert.equal(modern.characters[0].stroke, modern.characters[0].modernStroke);
+
+  // 超過 81 畫長姓名：總格 number 保留原始筆畫總數、lookupNumber 歸約 1..81、五行依 number 尾數推算
+  const heavy = analyzeName({ name: '鬱鬱鬱鬱', surname: '鬱' });
+  const rawSum = heavy.characters.reduce((acc, c) => acc + c.stroke, 0);
+  assert.ok(rawSum > 81);
+  assert.equal(heavy.fiveGrid.values.total.number, rawSum);
+  assert.equal(heavy.fiveGrid.values.total.lookupNumber, ((rawSum - 1) % 81) + 1);
+  const expectedDigitElem = { 1: '木', 2: '木', 3: '火', 4: '火', 5: '土', 6: '土', 7: '金', 8: '金', 9: '水', 0: '水' }[rawSum % 10];
+  assert.equal(heavy.fiveGrid.values.total.element, expectedDigitElem);
 });
 
 test('支援八字姓名、複姓明確指定與多種姓氏切分提示', () => {

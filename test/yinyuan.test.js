@@ -51,3 +51,26 @@ test('紫微夫妻宮、桃花運勢、八字合婚與紅線測算支援豐富�
     assert.ok(red.profile.trait);
     assert.ok(red.timeWindows.nearestRedThread);
 });
+
+test('姻緣六害生肖鍵名、數字型時辰與指定籤號邊界驗證', () => {
+    // 申亥(猴-豬)與酉戌(雞-狗)六害正確命中
+    const monkeyPig = zodiacMatch('猴', '豬');
+    assert.match(monkeyPig.relationship, /六害/);
+    const roosterDog = zodiacMatch('雞', '狗');
+    assert.match(roosterDog.relationship, /六害/);
+
+    // 數字型 hour（含 0 點子時）不再拋錯降級為 null
+    const match = baziMatchFull(
+        { name: '男方', date: '1992-04-10', hour: 0, sex: '男' },
+        { name: '女方', date: '1994-09-22', hour: 14, sex: '女' }
+    );
+    assert.ok(match.score > 0);
+    assert.ok(match.grade);
+    assert.equal(match.error, undefined);
+    assert.ok(Array.isArray(match.first?.fourPillars) && match.first.fourPillars.length === 4);
+    assert.equal(match.first.fourPillars[3].branch, '子');
+
+    // 明確傳入非法籤號（0 或 999）應拋出 400 驗證錯誤而非靜默落回第 1 籤
+    assert.throws(() => drawFortuneStick({ stickNum: 0 }), /1 到 100/);
+    assert.throws(() => drawFortuneStick({ stickNum: 999 }), /1 到 100/);
+});

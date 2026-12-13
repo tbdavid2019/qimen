@@ -122,3 +122,39 @@ test('奇門遁甲六甲旬首正確遁入六儀，跨日同時刻九星八門�
     assert.equal(yin1.sanQiLiuYi['9'], '己');
     assert.equal(new Set(Object.values(yin1.sanQiLiuYi)).size, 9);
 });
+
+test('奇門遁甲四方審計回歸：簡繁節氣標準化、日干支符頭定元、月家不崩潰、真旬空與天盤地盤分離', () => {
+    // 1. 簡體節氣（處暑屬陰遁 147，驚蟄/小滿/芒種不降級陽遁1局）
+    const chushu = qimen.calculate(new Date(2026, 7, 25, 12, 0, 0), { timePrecisionMode: 'traditional' });
+    assert.equal(chushu.juShu.jieQiName, '處暑');
+    assert.equal(chushu.juShu.type, 'yin');
+    assert.ok(['1', '4', '7'].includes(chushu.juShu.number));
+
+    const mangzhong = qimen.calculate(new Date(2026, 5, 10, 12, 0, 0), { timePrecisionMode: 'traditional' });
+    assert.equal(mangzhong.juShu.jieQiName, '芒種');
+    assert.equal(mangzhong.juShu.type, 'yang');
+    assert.ok(['6', '3', '9'].includes(mangzhong.juShu.number));
+
+    // 2. 同日不同時辰依日干支符頭維持相同局數（不每兩小時亂跳上中下元）
+    const h0 = qimen.calculate(new Date(2024, 0, 1, 0, 30, 0), { timePrecisionMode: 'traditional' });
+    const h2 = qimen.calculate(new Date(2024, 0, 1, 2, 30, 0), { timePrecisionMode: 'traditional' });
+    const h4 = qimen.calculate(new Date(2024, 0, 1, 4, 30, 0), { timePrecisionMode: 'traditional' });
+    assert.equal(h0.juShu.fullName, h2.juShu.fullName);
+    assert.equal(h2.juShu.fullName, h4.juShu.fullName);
+
+    // 3. 月家排盤在閏月與平月皆不崩潰
+    const yuejia = qimen.calculate(new Date(2025, 6, 30, 12, 0, 0), { method: '月家', timePrecisionMode: 'traditional' });
+    assert.ok(yuejia.juShu && yuejia.juShu.jieQiName);
+
+    // 4. 空亡地支與空亡宮位（2026-12-13 07:46 時柱壬辰 -> 甲申旬空午未 -> 離9/坤2）
+    const dec13 = qimen.calculate(new Date(2026, 11, 13, 7, 46, 0), { timePrecisionMode: 'traditional' });
+    assert.deepEqual(dec13.kongWangZhi, ['午', '未']);
+    assert.deepEqual(dec13.kongWangGong.sort(), ['2', '9']);
+
+    // 5. 地盤與天盤真實分離（地盤含全部 9 干且含癸；非伏吟時天盤不等於地盤）
+    assert.equal(new Set(Object.values(dec13.diPan)).size, 9);
+    assert.ok(Object.values(dec13.diPan).includes('癸'));
+    assert.ok(dec13.tianPan && new Set(Object.values(dec13.tianPan)).size === 9);
+    const diffCount = Object.keys(dec13.diPan).filter((k) => dec13.tianPan[k] !== dec13.diPan[k]).length;
+    assert.ok(diffCount >= 4, '非伏吟盤天盤干應隨九星旋轉而異於地盤干');
+});
