@@ -112,14 +112,20 @@ function validateZiweiQuestion(body) {
     if (typeof rawDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
         throw validationError('請提供出生日期（YYYY-MM-DD）', 'MISSING_BIRTH_DATE', 'date');
     }
-    const [year, month, day] = rawDate.split('-').map(Number);
-    const check = new Date(Date.UTC(year, month - 1, day));
-    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
-        throw validationError('出生日期無效', 'INVALID_BIRTH_DATE', 'date');
-    }
     const calendar = body.calendar || 'solar';
     if (!['solar', 'lunar'].includes(calendar)) {
         throw validationError('不支援的曆法', 'INVALID_CALENDAR', 'calendar');
+    }
+    const [year, month, day] = rawDate.split('-').map(Number);
+    if (calendar === 'lunar') {
+        if (!Number.isInteger(year) || year < 1900 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(day) || day < 1 || day > 30) {
+            throw validationError('農曆出生日期無效', 'INVALID_BIRTH_DATE', 'date');
+        }
+    } else {
+        const check = new Date(Date.UTC(year, month - 1, day));
+        if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+            throw validationError('出生日期無效', 'INVALID_BIRTH_DATE', 'date');
+        }
     }
     if (body.sex !== undefined && !['男', '女', 'male', 'female'].includes(body.sex)) {
         throw validationError('請選擇性別', 'INVALID_SEX', 'sex');
@@ -330,8 +336,16 @@ app.post('/api/name-analysis-question', async (req, res) => {
         }
 
         const analysis = await activeLlm.analyzeService('nameAnalysis', boundedResult, analyzeOptions);
-        const discord = await sendModuleRecord(recordModuleName, recordInput, result, analysis.analysis || analysis.fallback || '');
-        res.json({ success: true, result, analysis: analysis.analysis || analysis.fallback || null, metadata: analysis.success ? { provider: analysis.provider, model: analysis.model } : null, discord });
+        const resolvedAnalysis = analysis.analysis || analysis.fallback || null;
+        const discord = await sendModuleRecord(recordModuleName, recordInput, result, resolvedAnalysis || '');
+        res.json({
+            success: Boolean(analysis.success || resolvedAnalysis),
+            result,
+            analysis: resolvedAnalysis,
+            ...(analysis.success ? {} : { error: analysis.error || 'AI 解讀暫時不可用' }),
+            metadata: analysis.success ? { provider: analysis.provider, model: analysis.model } : null,
+            discord
+        });
     } catch (error) { res.status(error.statusCode || 400).json({ success: false, error: error.message, code: error.code }); }
 });
 
@@ -893,8 +907,8 @@ const handleYinyuanReading = async (req, res) => {
             };
             result = baziMatchFull(firstPerson, secondPerson, { scene: body.scene });
         } else if (mode === 'zodiac') {
-            const first = body.firstZodiac || body.firstYear || body.first;
-            const second = body.secondZodiac || body.secondYear || body.second;
+            const first = body.firstYear || body.firstZodiac || body.first;
+            const second = body.secondYear || body.secondZodiac || body.second;
             if (!first || !second) {
                 return res.status(400).json({ success: false, error: '請提供雙方生肖或出生年份以進行生肖配對' });
             }
@@ -902,6 +916,9 @@ const handleYinyuanReading = async (req, res) => {
         } else if (mode === 'fortune') {
             const explicitStick = body.stickNum !== undefined ? body.stickNum : body.fortuneStickNum;
             result = drawFortuneStick(body.question, body.name, body.seed, explicitStick);
+            if (body.birthDate || body.date) {
+                result.birthDate = body.birthDate || body.date;
+            }
         } else if (mode === 'ziwei-marriage' || mode === 'marriage-palace') {
             if (!body.birthDate && !body.date) {
                 return res.status(400).json({ success: false, error: '請提供出生日期以分析紫微夫妻宮' });
@@ -911,7 +928,7 @@ const handleYinyuanReading = async (req, res) => {
             if (!body.firstYear && !body.birthDate && !body.taohuaBirthDate && !body.year && !body.date) {
                 return res.status(400).json({ success: false, error: '請提供出生年份或生日以查詢桃花運勢' });
             }
-            result = peachBlossomLuck(body.firstYear || body.birthDate || body.taohuaBirthDate || body.year || body.date, body.status, body.scope);
+            result = peachBlossomLuck(body.birthDate || body.taohuaBirthDate || body.date || body.firstYear || body.year, body.status, body.scope);
         } else if (mode === 'red-thread') {
             if (!body.birthDate && !body.date) {
                 return res.status(400).json({ success: false, error: '請提供出生日期以推演紅線正緣畫像' });
@@ -999,6 +1016,9 @@ function validateTarotQuestion(body) {
 
 function validateFengShuiQuestion(body) {
     const mode = body.mode || 'yangzhai';
+    if (!['yangzhai', 'shaqi', 'zeri'].includes(mode)) {
+        throw validationError(`不支援的風水模式: ${mode}`, 'INVALID_MODE', 'mode');
+    }
     if (mode === 'yangzhai') {
         let facing = body.facing;
         let heading = body.heading;
@@ -1116,7 +1136,13 @@ function validateBaziQuestion(body) {
     if (body.sex !== undefined && !['男', '女'].includes(body.sex)) {
         throw validationError('請選擇性別', 'INVALID_SEX', 'sex');
     }
-    const time = body.time || (body.shichen ? SHICHEN_TIME_MAP[body.shichen] : '12:00');
+    if (body.shichen !== undefined && body.shichen !== null && body.shichen !== '' && !SHICHEN_TIME_MAP[body.shichen]) {
+        throw validationError(`無效的時辰: ${body.shichen}`, 'INVALID_SHICHEN', 'shichen');
+    }
+    const hasHourOrUnknown = body.hour !== undefined && body.hour !== null && body.hour !== ''
+        || body.allowUnknownHour === true
+        || body.allowUnknownHour === 'true';
+    const time = body.time || (body.shichen ? SHICHEN_TIME_MAP[body.shichen] : (hasHourOrUnknown ? '' : '12:00'));
     return { ...body, calendar, time, sex: body.sex || '男' };
 }
 
@@ -1172,12 +1198,28 @@ function validateYinyuanQuestion(body) {
             throw validationError('靈籤號碼需介於 1 到 100 之間', 'INVALID_STICK_NUM', 'stickNum');
         }
     }
-    if (mode === 'zodiac' && (!body.firstZodiac && !body.firstYear) && (!body.secondZodiac && !body.secondYear)) {
-        throw validationError('請提供雙方生肖或出生年份以進行生肖配對', 'MISSING_ZODIAC_INFO', 'firstZodiac');
+    if (mode === 'zodiac') {
+        const VALID_ZODIACS = new Set(['鼠', '牛', '虎', '兔', '龍', '蛇', '馬', '羊', '猴', '雞', '狗', '豬']);
+        const isValidZodiacOrYear = (z, y) => {
+            if (y !== undefined && y !== null && y !== '') {
+                const n = Number(y);
+                return Number.isInteger(n) && n >= 1900 && n <= 2100;
+            }
+            if (z !== undefined && z !== null && z !== '') {
+                const s = String(z).trim();
+                if (VALID_ZODIACS.has(s)) return true;
+                const n = Number(s);
+                return Number.isInteger(n) && n >= 1900 && n <= 2100;
+            }
+            return false;
+        };
+        if (!isValidZodiacOrYear(body.firstZodiac, body.firstYear) || !isValidZodiacOrYear(body.secondZodiac, body.secondYear)) {
+            throw validationError('請提供雙方有效的生肖（鼠牛虎兔龍蛇馬羊猴雞狗豬）或出生年份（1900-2100）', 'INVALID_ZODIAC_INFO', 'firstZodiac');
+        }
     }
     if (mode === 'bazi-match') {
-        const d1 = body.first?.date || body.date1 || body.firstDate;
-        const d2 = body.second?.date || body.date2 || body.secondDate;
+        const d1 = body.first?.date || body.first?.birthDate || body.date1 || body.firstDate;
+        const d2 = body.second?.date || body.second?.birthDate || body.date2 || body.secondDate;
         if (!d1 || !d2) {
             throw validationError('請提供雙方出生日期以進行八字合婚', 'MISSING_BAZI_MATCH_INFO', 'first');
         }
@@ -1198,13 +1240,35 @@ function validateYinyuanQuestion(body) {
 function calculateYinyuanQuestion(input) {
     const explicitStick = input.stickNum !== undefined ? input.stickNum : input.fortuneStickNum;
     switch (input.mode) {
-        case 'zodiac': return zodiacMatch(input.firstZodiac || input.firstYear, input.secondZodiac || input.secondYear);
-        case 'fortune': return drawFortuneStick(input.question, input.name, input.seed, explicitStick);
+        case 'zodiac': return zodiacMatch(input.firstYear || input.firstZodiac, input.secondYear || input.secondZodiac);
+        case 'fortune': {
+            const stick = drawFortuneStick(input.question, input.name, input.seed, explicitStick);
+            if (input.birthDate || input.date) stick.birthDate = input.birthDate || input.date;
+            return stick;
+        }
         case 'ziwei-marriage':
         case 'marriage-palace': return ziweiMarriage(input);
         case 'peach-blossom':
-        case 'taohua-luck': return peachBlossomLuck(input.firstYear || input.birthDate || input.taohuaBirthDate || input.year || input.date, input.status, input.scope);
-        case 'bazi-match': return baziMatchFull(input.first || { date: input.date1 || input.firstDate }, input.second || { date: input.date2 || input.secondDate });
+        case 'taohua-luck': return peachBlossomLuck(input.birthDate || input.taohuaBirthDate || input.date || input.firstYear || input.year, input.status, input.scope);
+        case 'bazi-match': {
+            const firstPerson = input.first
+                ? { ...input.first, date: input.first.date || input.first.birthDate }
+                : {
+                    name: input.firstName || '甲方',
+                    date: input.date1 || input.firstDate,
+                    time: input.time1 || input.firstTime || '12:00',
+                    sex: input.sex1 || input.firstSex || '男'
+                };
+            const secondPerson = input.second
+                ? { ...input.second, date: input.second.date || input.second.birthDate }
+                : {
+                    name: input.secondName || '乙方',
+                    date: input.date2 || input.secondDate,
+                    time: input.time2 || input.secondTime || '12:00',
+                    sex: input.sex2 || input.secondSex || '女'
+                };
+            return baziMatchFull(firstPerson, secondPerson, { scene: input.scene });
+        }
         case 'red-thread': return redThreadFull(input);
         default: return drawFortuneStick(input.question, input.name, input.seed, explicitStick);
     }
@@ -1319,7 +1383,11 @@ const wellnessQuestionHandler = createServiceQuestionHandler({
     calculate: (body) => calculateYunqiWellness({
         targetYear: body.targetYear || body.year,
         currentHour: body.currentHour !== undefined ? body.currentHour : (body.targetHour !== undefined ? body.targetHour : body.hour),
-        date: body.birthDate || body.date
+        date: body.date,
+        birthDate: body.birthDate,
+        datetime: body.datetime || body.userDateTime,
+        timezone: body.timezone,
+        timezoneOffset: body.timezoneOffset
     }),
     analyze: (result, opts, req) => resolveLlmService(req, llmService).analyzeWellness(result, opts),
     streamAnalyze: (result, opts, req, callbacks) => resolveLlmService(req, llmService).streamService('wellness', result, opts, callbacks),
@@ -1337,7 +1405,7 @@ const handleSuiteModuleLlmAnalysis = async (req, res) => {
         return res.status(404).json({ success: false, error: '不支援的服務模組' });
     }
     try {
-        const { result, question = '', conversationHistory = [] } = req.body || {};
+        const { result, question = '', conversationHistory = [], purpose = '綜合', lang = 'zh-tw', language } = req.body || {};
         if (!result) return res.status(400).json({ success: false, error: '缺少計算結果' });
 
         const isSaju = moduleKey === 'saju' || result.mode === 'saju' || Boolean(result.koreanSaju && moduleKey === 'bazi2');
@@ -1348,8 +1416,10 @@ const handleSuiteModuleLlmAnalysis = async (req, res) => {
 
         const activeLlm = resolveLlmService(req, llmService);
         const analyzeOptions = {
+            purpose,
             userQuestion: question,
-            conversationHistory
+            conversationHistory,
+            language: language || lang || 'zh-tw'
         };
 
         if (wantsStream(req)) {
@@ -1743,7 +1813,18 @@ app.post('/api/llm-analysis', turnstileMiddleware({ action: ['llm_analysis', 'qi
         }
 
         if (!qimenData || (typeof qimenData === 'object' && Object.keys(qimenData).length === 0)) {
-            const date = parseCivilTime({ userDateTime, timestamp, timezoneOffset });
+            const hasExplicitTimeOrTz = Boolean(
+                userDateTime || timestamp || req.body?.datetime ||
+                (req.body?.timezone !== undefined && req.body?.timezone !== null && req.body?.timezone !== '') ||
+                (timezoneOffset !== undefined && timezoneOffset !== null && timezoneOffset !== '')
+            );
+            const date = parseCivilTime({
+                userDateTime,
+                datetime: req.body?.datetime,
+                timestamp,
+                timezone: req.body?.timezone || (hasExplicitTimeOrTz ? undefined : '+08:00'),
+                timezoneOffset
+            });
 
             qimenData = normalizeJiuGongAnalysis(qimen.calculate(date, {
                 type: '四柱',
@@ -2152,8 +2233,10 @@ app.post('/api/meihua-question', async (req, res) => {
 
         const effectiveTimezone = resolveEffectiveTimezone({ userDateTime, datetime, timezone, timezoneOffset }, '+08:00');
         let meihuaData;
+        let resolvedMeihuaDate = null;
         if (method === 'time') {
             const meihuaDate = APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset });
+            resolvedMeihuaDate = meihuaDate;
             meihuaData = meihua.qiguaByGregorianTime(meihuaDate);
         } else if (method === 'number') {
             const parseStrictInt = (v) => {
@@ -2260,12 +2343,12 @@ app.post('/api/meihua-question', async (req, res) => {
             question: question.trim(),
             answer: analysisResult.analysis || analysisResult.fallback || '抱歉，暫時無法提供分析',
             meihuaInfo: {
-                ...APITimeHandler.formatTimeInfo(meihuaData.solar ? new Date(
+                ...APITimeHandler.formatTimeInfo(resolvedMeihuaDate || (meihuaData.solar ? new Date(
                     meihuaData.solar.year,
                     meihuaData.solar.month - 1,
                     meihuaData.solar.day,
                     meihuaData.solar.hour
-                ) : APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset }), effectiveTimezone),
+                ) : APITimeHandler.generateQimenDateTime({ userDateTime, datetime, timezone, timezoneOffset })), effectiveTimezone),
                 method,
                 purpose
             },

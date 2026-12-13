@@ -108,7 +108,7 @@ function run() {
         } else if (mode === 'ziwei-marriage' || mode === 'marriage-palace') {
             result = ziweiMarriage(inputData);
         } else if (mode === 'peach-blossom' || mode === 'taohua-luck') {
-            result = peachBlossomLuck(inputData.firstYear || inputData.date || 1990, inputData.status || '單身');
+            result = peachBlossomLuck(inputData.birthDate || inputData.date || inputData.firstYear || inputData.year || 1990, inputData.status || '單身', inputData.scope);
         } else if (mode === 'bazi-match') {
             result = baziMatchFull(
                 inputData.first || { date: inputData.firstDate, sex: inputData.firstSex || '男' },

@@ -79,6 +79,7 @@
                 character: currentCeziData.char,
                 question: q,
                 birthDate: currentCeziData.baziComplement ? birthDate : undefined,
+                sex: currentCeziData.sex || (typeof sexInput !== 'undefined' && sexInput ? sexInput.value : undefined) || '男',
                 conversationHistory: isInitial ? [] : (window.conversationHistory || []),
                 turnstileToken: token || undefined,
                 'cf-turnstile-response': token || undefined

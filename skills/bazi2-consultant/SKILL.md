@@ -72,7 +72,7 @@ node skills/bazi2-consultant/scripts/ask_bazi2.js --date 1990-05-15 --time 12:00
 或使用底層純計算腳本 `bazi_cli.js` / `bazi2.js` 進行高級模式推演：
 - **標準四柱與稱骨、五運六氣**：`node skills/bazi2-consultant/scripts/bazi_cli.js --date 1990-05-15 --time 12:00 --sex 男`
 - **韓式現代四柱 (K-Saju · 18장 평생사주)**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode saju --date 1990-05-15 --time 12:00 --sex 男`
-- **五運六氣與子午流注養生報告**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness --date 1990-05-15`
+- **五運六氣與子午流注養生報告**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness --birthDate 1990-05-15`
 - **四柱反查西曆生辰**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode inverse --pillars "庚午 辛巳 庚辰 壬午"`
 - **時辰敏感度校準分析**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode sensitivity --date 1990-05-15 --time-range morning`
 

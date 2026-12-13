@@ -61,6 +61,7 @@ function parseArgs() {
             params.time = args[++i];
         } else if (arg === '--hour' && args[i + 1]) {
             params.hour = args[++i];
+            delete params.time;
         } else if (arg === '--shichen' && args[i + 1]) {
             params.shichen = args[++i];
             delete params.time;

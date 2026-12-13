@@ -1844,12 +1844,30 @@
 
     const val = (name) => {
         const field = form.elements[name];
+        if (field && field.type === 'checkbox') return Boolean(field.checked);
         if (field && typeof field.value !== 'undefined') return field.value.trim();
         const radio = form.querySelector(`input[name="${name}"]:checked`);
         if (radio) return radio.value.trim();
         const el = document.getElementById(name);
+        if (el && el.type === 'checkbox') return Boolean(el.checked);
         return el ? el.value.trim() : '';
     };
+
+    // Toggle leap-month checkbox visibility when calendar switches between solar & lunar
+    ['ziwei', 'bazi'].forEach((prefix) => {
+        const calSelect = document.getElementById(`${prefix}Calendar`);
+        const leapWrap = document.getElementById(`${prefix}LeapWrap`);
+        const leapBox = document.getElementById(`${prefix}Leap`);
+        if (calSelect && leapWrap) {
+            const syncLeap = () => {
+                const isLunar = calSelect.value === 'lunar';
+                leapWrap.style.display = isLunar ? 'inline-block' : 'none';
+                if (!isLunar && leapBox) leapBox.checked = false;
+            };
+            calSelect.addEventListener('change', syncLeap);
+            syncLeap();
+        }
+    });
 
     document.addEventListener('change', (e) => {
         if (e.target && e.target.type === 'radio' && e.target.closest('.gender-pill-group')) {
@@ -1905,6 +1923,7 @@
                 name: val('name'),
                 formerName: val('formerName'),
                 calendar: val('calendar') || 'solar',
+                leap: val('leap') === 'true' || val('leap') === true,
                 date: val('date'),
                 time: val('time') || '12:00',
                 sex: val('sex') || '男',
@@ -1997,10 +2016,12 @@
                 };
             }
             if (mode === 'peach-blossom') {
+                const birthDateVal = val('taohuaBirthDate');
+                const explicitYearVal = val('taohuaYear');
                 return {
                     mode,
-                    birthDate: val('taohuaBirthDate'),
-                    firstYear: val('taohuaYear') || (val('taohuaBirthDate') ? val('taohuaBirthDate').split('-')[0] : 1995),
+                    birthDate: explicitYearVal ? '' : birthDateVal,
+                    firstYear: explicitYearVal || (birthDateVal ? birthDateVal.split('-')[0] : ''),
                     sex: val('taohuaSex'),
                     status: val('taohuaStatus'),
                     scope: val('taohuaScope'),
@@ -2590,8 +2611,8 @@
         const streamBubble = createStreamingAssistantBubble();
 
         try {
-            const currentMode = (page === 'bazi2') ? (document.getElementById('baziMode')?.value || lastResult?.mode) : null;
-            const aiEndpoint = (page === 'bazi2' && currentMode === 'saju')
+            const isSajuResult = (page === 'bazi2') && (lastResult?.mode === 'saju' || Boolean(lastResult?.koreanSaju));
+            const aiEndpoint = isSajuResult
                 ? '/api/saju/llm-analysis'
                 : `/api/${page}/llm-analysis`;
             const aiData = await window.LLMStreamClient.postStream(aiEndpoint, {
@@ -3188,6 +3209,13 @@
                         const t = b.dataset.time;
                         const dateInput = document.getElementById('baziDate');
                         const timeInput = document.getElementById('baziTime');
+                        const calSelect = document.getElementById('baziCalendar') || form?.elements?.['calendar'];
+                        const leapBox = document.getElementById('baziLeap');
+                        if (calSelect) {
+                            calSelect.value = 'solar';
+                            calSelect.dispatchEvent(new Event('change'));
+                        }
+                        if (leapBox) leapBox.checked = false;
                         if (dateInput) dateInput.value = d;
                         if (timeInput && t) timeInput.value = t;
                         showSuiteToast(`已帶入生辰：${d} ${t}，正在自動生成排盤…`, 'success');
@@ -3219,9 +3247,10 @@
                 }
                 return;
             }
-            const calendar = document.getElementById('baziCalendar')?.value || 'solar';
+            const calendar = document.getElementById('baziCalendar')?.value || form?.elements?.['calendar']?.value || 'solar';
+            const leap = Boolean(document.getElementById('baziLeap')?.checked);
             const sexRadio = form?.querySelector('input[name="sex"]:checked');
-            const sex = sexRadio?.value || '男';
+            const sex = sexRadio?.value || document.getElementById('baziSex')?.value || form?.elements?.['sex']?.value || '男';
             const timeRange = document.getElementById('baziTimeRange')?.value || 'all';
 
             btnSensitivity.disabled = true;
@@ -3235,7 +3264,7 @@
                 const res = await fetch('/api/bazi2/time-sensitivity', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ date, calendar, sex, timeRange })
+                    body: JSON.stringify({ date, calendar, leap, sex, timeRange })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) {

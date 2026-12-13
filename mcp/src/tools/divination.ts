@@ -77,14 +77,14 @@ export const TarotInputSchema = z.object({
 // 4. 易經風水 (24 山玄空飛星 / 煞氣化解 / 協紀辨方擇日)
 export const FengShuiInputSchema = z.object({
   question: z.string().describe("The user's Feng Shui question."),
-  mode: z.enum(["yangzhai", "shaqi", "zeri", "evaluate-layout"]).optional().default("yangzhai").describe("Analysis mode."),
+  mode: z.enum(["yangzhai", "shaqi", "zeri"]).optional().default("yangzhai").describe("Analysis mode."),
   facing: z.enum([
     "南", "北", "東", "西", "東南", "西北", "東北", "西南",
     "壬山丙向", "子山午向", "癸山丁向", "丑山未向", "艮山坤向", "寅山申向",
     "甲山庚向", "卯山酉向", "乙山辛向", "辰山戌向", "巽山乾向", "巳山亥向",
     "丙山壬向", "午山子向", "丁山癸向", "未山丑向", "坤山艮向", "申山寅向",
     "庚山甲向", "酉山卯向", "辛山乙向", "戌山辰向", "乾山巽向", "亥山巳向"
-  ]).optional().default("南").describe("24 mountains or 8 main directions facing."),
+  ]).optional().describe("24 mountains or 8 main directions facing. Omit when supplying compass heading to avoid conflict."),
   moveInYear: z.number().int().min(1).max(9999).optional(),
   residentYear: z.number().int().min(1).max(9999).optional(),
   sex: z.enum(["男", "女"]).optional(),
@@ -117,15 +117,17 @@ export const FengShuiLayoutEvaluationSchema = z.object({
   year: z.number().int().min(1).max(9999).optional()
 }).strict();
 
-// 5. 生辰八字2 (完整神煞、精確起運歲月、未知時辰)
+// 5. 生辰八字2 (完整神煞、精確起運歲月、未知時辰、支援韓式四柱 K-Saju)
 export const Bazi2InputSchema = z.object({
-  question: z.string().describe("The user's 八字命理 question."),
+  question: z.string().describe("The user's 八字命理 / 韓式四柱 question."),
+  mode: z.enum(["ziping", "saju"]).optional().default("ziping").describe("Analysis mode: 'ziping' (traditional) or 'saju' (Korean K-Saju)."),
   date: z.string().describe("Birth date in YYYY-MM-DD format."),
-  time: z.string().optional().default("12:00").describe("Birth time in HH:mm format."),
+  time: z.string().optional().describe("Birth time in HH:mm format. Omit if supplying shichen, hour, or allowUnknownHour."),
   shichen: z.enum(["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]).optional().describe("Traditional Chinese birth shichen (時辰)."),
   hour: z.number().int().min(0).max(23).optional(),
   sex: z.enum(["男", "女"]).optional().default("男"),
   calendar: z.enum(["solar", "lunar"]).optional().default("solar"),
+  leap: z.boolean().optional().default(false).describe("Whether the lunar month is a leap month."),
   deceasedYear: z.number().int().optional().describe("Optional filter year limit for deceased profiles."),
   allowUnknownHour: z.boolean().optional(),
   name: z.string().optional(),
@@ -138,7 +140,7 @@ export const Bazi2InputSchema = z.object({
 export const ZiweiInputSchema = z.object({
   question: z.string().describe("The user's 紫微斗數 question."),
   date: z.string().describe("Birth date in YYYY-MM-DD format."),
-  time: z.string().optional().default("12:00").describe("Birth time in HH:mm format."),
+  time: z.string().optional().describe("Birth time in HH:mm format. Omit if supplying shichen."),
   shichen: z.enum(["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]).optional().describe("Traditional birth shichen."),
   sex: z.enum(["男", "女"]).optional().default("男"),
   calendar: z.enum(["solar", "lunar"]).optional().default("solar"),
@@ -149,7 +151,7 @@ export const ZiweiInputSchema = z.object({
 
 export const ZiweiMaleSizeInputSchema = z.object({
   date: z.string().describe("Birth date in YYYY-MM-DD format."),
-  time: z.string().optional().default("12:00").describe("Birth time in HH:mm format."),
+  time: z.string().optional().describe("Birth time in HH:mm format. Omit if supplying shichen."),
   shichen: z.enum(["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]).optional().describe("Traditional birth shichen."),
   sex: z.enum(["男"]).optional().default("男").describe("性別（此功能僅限男生命盤）"),
   calendar: z.enum(["solar", "lunar"]).optional().default("solar"),
@@ -160,10 +162,17 @@ export const ZiweiMaleSizeInputSchema = z.object({
 export const YinyuanInputSchema = z.object({
   question: z.string().describe("The user's relationship question."),
   mode: z.enum(["fortune", "zodiac", "red-thread", "bazi-match", "ziwei-marriage", "marriage-palace", "peach-blossom", "taohua-luck"]).optional().default("fortune"),
+  name: z.string().optional(),
+  sex: z.enum(["男", "女"]).optional(),
+  calendar: z.enum(["solar", "lunar"]).optional(),
+  time: z.string().optional(),
+  scene: z.enum(["marriage", "partnership", "colleague"]).optional(),
   firstZodiac: z.string().optional(),
   secondZodiac: z.string().optional(),
-  firstYear: z.number().int().min(1).max(9999).optional(),
-  secondYear: z.number().int().min(1).max(9999).optional(),
+  firstYear: z.number().int().min(1900).max(2100).optional(),
+  secondYear: z.number().int().min(1900).max(2100).optional(),
+  firstDate: z.string().optional(),
+  secondDate: z.string().optional(),
   stickNum: z.number().int().min(1).max(100).optional().describe("1-100 fortune stick number."),
   date: z.string().optional(),
   birthDate: z.string().optional(),
@@ -175,6 +184,40 @@ export const YinyuanInputSchema = z.object({
   preference: z.string().optional(),
   scope: z.string().optional(),
   seed: z.string().optional(),
+  lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
+  conversationHistory: ConversationHistorySchema
+}).strict();
+
+// 9. 中醫五運六氣養生
+export const WellnessInputSchema = z.object({
+  question: z.string().describe("The user's TCM wellness / constitutional question."),
+  targetYear: z.number().int().min(1900).max(2100).optional(),
+  currentHour: z.number().int().min(0).max(23).optional(),
+  datetime: z.string().optional().describe("Optional wall-clock datetime (YYYY-MM-DD HH:MM) for solar term and meridian hour."),
+  birthDate: z.string().optional().describe("Optional birth date YYYY-MM-DD for innate constitution."),
+  timezone: z.string().optional().default("+08:00"),
+  lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
+  conversationHistory: ConversationHistorySchema
+}).strict();
+
+// 10. 姓名分析
+export const NameAnalysisInputSchema = z.object({
+  question: z.string().describe("Question about name analysis or naming."),
+  mode: z.enum(["verify", "generate"]).optional().default("verify").describe("'verify' to analyze an existing name; 'generate' to assist naming."),
+  name: z.string().optional().describe("Full Chinese name (2-8 Han characters; required for verify mode unless surname+givenName are both provided)."),
+  surname: z.string().optional().describe("Chinese surname (optional for verify; required for generate mode)."),
+  givenName: z.string().optional().describe("Chinese given name (optional; concatenated with surname when name is omitted)."),
+  profile: z.enum(["taiwanKangxi", "modern"]).optional().default("taiwanKangxi"),
+  lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
+  conversationHistory: ConversationHistorySchema
+}).strict();
+
+// 11. 漢字測字
+export const CeziInputSchema = z.object({
+  character: z.string().min(1).max(2).describe("Single Chinese character to divine."),
+  question: z.string().describe("Specific question for character divination."),
+  birthDate: z.string().optional().describe("Optional birth date YYYY-MM-DD."),
+  sex: z.enum(["男", "女"]).optional().default("男"),
   lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
   conversationHistory: ConversationHistorySchema
 }).strict();
@@ -411,8 +454,8 @@ export function registerDivinationTools(server: McpServer) {
         content: [{
           type: "text",
           text: JSON.stringify({
-            analysis: response.answer || response.analysis || null,
-            rawAnswer: response.rawAnswer || response.result || null,
+            analysis: response.analysis || response.answer || null,
+            rawAnswer: response.rawAnswer || response.answer || response.result || null,
             error: response.error || null
           }, null, 2)
         }]
@@ -449,6 +492,64 @@ export function registerDivinationTools(server: McpServer) {
     },
     async (params) => {
       const response = await makeApiRequest<ServiceResponse>("combo/decision", params);
+      return {
+        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
+        ...(response.success === false ? { isError: true } : {})
+      };
+    }
+  );
+
+  // 11. TCM Wellness (五運六氣養生)
+  server.registerTool(
+    "wellness_analysis",
+    {
+      title: "TCM Five-Movements Six-Qi Wellness Analysis",
+      description: "Calculate annual/birth Yunqi constitution, 24 solar terms, and meridian clock guidance.",
+      inputSchema: WellnessInputSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+    },
+    async (params) => {
+      const response = await makeApiRequest<ServiceResponse>("wellness-question", params);
+      return {
+        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
+        ...(response.success === false ? { isError: true } : {})
+      };
+    }
+  );
+
+  // 12. Chinese Name Analysis (姓名分析)
+  server.registerTool(
+    "name_analysis",
+    {
+      title: "Chinese Name Five-Grids & Sancai Analysis",
+      description: "Analyze or generate Chinese names using Kangxi strokes, Five Grids, and Sancai.",
+      inputSchema: NameAnalysisInputSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+    },
+    async (params) => {
+      const payload = {
+        ...params,
+        name: params.name || (params.surname && params.givenName ? `${params.surname}${params.givenName}` : undefined)
+      };
+      const response = await makeApiRequest<ServiceResponse>("name-analysis-question", payload);
+      return {
+        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
+        ...(response.success === false ? { isError: true } : {})
+      };
+    }
+  );
+
+  // 13. Chinese Character Divination (漢字測字)
+  server.registerTool(
+    "cezi_divination",
+    {
+      title: "Chinese Character Divination (Cezi)",
+      description: "Divine a single Chinese character using Kangxi strokes, 81 numerology, Meihua hexagram, and optional Bazi complement.",
+      inputSchema: CeziInputSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+    },
+    async (params) => {
+      const response = await makeApiRequest<ServiceResponse>("name-analysis-question", { ...params, mode: "cezi" });
       return {
         content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
         ...(response.success === false ? { isError: true } : {})

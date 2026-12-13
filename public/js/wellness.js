@@ -78,7 +78,7 @@
             const data = await window.LLMStreamClient.postStream('/api/wellness/question', {
                 targetYear: currentWellnessData.year,
                 currentHour: currentWellnessData.meridianClock?.currentHour,
-                birthDate: currentWellnessData.birthYunqi?.birthDate || birthDate,
+                birthDate: currentWellnessData.birthYunqi?.birthDate || (currentWellnessData.birthYunqi ? birthDate : undefined),
                 question: q,
                 conversationHistory: isInitial ? [] : (window.conversationHistory || []),
                 turnstileToken: token || undefined,
@@ -244,11 +244,12 @@
     try {
         const currentH = new Date().getHours();
         if (targetHourSelect) {
-            // 尋找最適時辰
+            // 尋找最適時辰（子=23-0, 丑=1-2, 寅=3-4, ..., 亥=21-22）
+            const shichenHour = currentH === 23 ? 0 : (currentH % 2 === 1 ? currentH + 1 : currentH);
             const options = Array.from(targetHourSelect.options);
             for (let i = 0; i < options.length; i++) {
                 const h = Number(options[i].value);
-                if (h === currentH || (currentH % 2 === 0 && h === currentH) || (currentH % 2 === 1 && h === currentH - 1) || (currentH === 23 && h === 0)) {
+                if (h === currentH || h === shichenHour) {
                     targetHourSelect.selectedIndex = i;
                     break;
                 }

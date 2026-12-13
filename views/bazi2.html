@@ -183,11 +183,14 @@
                     <summary>⚙️ 進階選填資訊（曆法／姓名／出生地）</summary>
                     <div class="suite-details-body suite-form-row">
                         <div class="suite-form-group">
-                            <label>曆法選擇</label>
-                            <select class="form-control" name="calendar" toolparamdescription="出生日期使用公曆或農曆">
+                            <label for="baziCalendar">曆法選擇</label>
+                            <select class="form-control" id="baziCalendar" name="calendar" toolparamdescription="出生日期使用公曆或農曆">
                                 <option value="solar" selected>公曆（陽曆）</option>
                                 <option value="lunar">農曆（陰曆）</option>
                             </select>
+                            <label id="baziLeapWrap" style="display:none; margin-top:6px; font-weight:600; cursor:pointer;">
+                                <input type="checkbox" id="baziLeap" name="leap" value="true"> 農曆閏月
+                            </label>
                         </div>
                         <div class="suite-form-group">
                             <label>姓名</label>

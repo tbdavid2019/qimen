@@ -40,6 +40,8 @@ function parseArgs() {
             params.calendar = 'lunar';
         } else if (arg === '--leap') {
             params.leap = true;
+        } else if ((arg === '--birthDate' || arg === '--birth-date') && args[i + 1]) {
+            params.birthDate = args[++i];
         } else if (arg === '--time' && args[i + 1]) {
             params.time = args[++i];
         } else if (arg === '--hour' && args[i + 1]) {
@@ -91,7 +93,7 @@ function parseArgs() {
         } catch {}
     }
 
-    if (!params.date && params.mode !== 'inverse' && params.mode !== 'inverse-lookup') {
+    if (!params.date && !['inverse', 'inverse-lookup', 'wellness', 'yunqi'].includes(params.mode)) {
         params.date = '1990-05-15';
     }
 

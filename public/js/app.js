@@ -1138,9 +1138,10 @@ function ensureTimezoneParams() {
     const seconds = String(now.getSeconds()).padStart(2, '0');
     const currentUserDateTime = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
     
-    const urlUserDateTime = urlParams.get('userDateTime');
+    const urlUserDateTime = urlParams.get('userDateTime') || urlParams.get('datetime') || (urlParams.get('date') && urlParams.get('time') ? `${urlParams.get('date')}T${urlParams.get('time')}` : null);
     const urlTimestamp = urlParams.get('timestamp');
     const urlTimezoneOffset = urlParams.get('timezoneOffset');
+    const isAutoTime = urlParams.get('autoTime') === '1';
     
     // 檢查是否需要添加或更新時區參數
     let needsUpdate = false;
@@ -1149,19 +1150,17 @@ function ensureTimezoneParams() {
     if (!urlUserDateTime && !urlTimestamp) {
         needsUpdate = true;
         reason = '缺少時間參數';
-    } else if (urlTimezoneOffset && parseInt(urlTimezoneOffset) !== currentTimezoneOffset) {
+    } else if (isAutoTime && urlTimezoneOffset && parseInt(urlTimezoneOffset) !== currentTimezoneOffset) {
         needsUpdate = true;
         reason = '時區偏移不匹配';
-    } else if (urlUserDateTime) {
-        // 檢查時間是否太舊（超過10分鐘）
-        const urlTime = new Date(urlUserDateTime);
-        const timeDiff = Math.abs(now.getTime() - urlTime.getTime());
-        if (timeDiff > 10 * 60 * 1000) {
+    } else if (isAutoTime && urlTimestamp) {
+        // 僅對自動產生的首頁當下盤（autoTime=1）檢查 10 分鐘過期，保留顯式歷史/分享盤連結
+        const timestampAge = currentTimestamp - parseInt(urlTimestamp);
+        if (timestampAge > 10 * 60 * 1000) {
             needsUpdate = true;
-            reason = '時間過期';
+            reason = '時間戳過期';
         }
-    } else if (urlTimestamp) {
-        // 檢查時間戳是否太舊（超過10分鐘）
+    } else if (!urlUserDateTime && urlTimestamp) {
         const timestampAge = currentTimestamp - parseInt(urlTimestamp);
         if (timestampAge > 10 * 60 * 1000) {
             needsUpdate = true;
@@ -1174,6 +1173,7 @@ function ensureTimezoneParams() {
         urlParams.set('userDateTime', currentUserDateTime);
         urlParams.set('timestamp', currentTimestamp.toString());
         urlParams.set('timezoneOffset', currentTimezoneOffset.toString());
+        urlParams.set('autoTime', '1');
         
         const newUrl = window.location.pathname + '?' + urlParams.toString();
         window.location.href = newUrl;

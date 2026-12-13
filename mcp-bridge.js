@@ -245,7 +245,7 @@ const tools = [
             "丙山壬向", "午山子向", "丁山癸向", "未山丑向", "坤山艮向", "申山寅向",
             "庚山甲向", "酉山卯向", "辛山乙向", "戌山辰向", "乾山巽向", "亥山巳向"
           ],
-          default: "南"
+          description: "24山或8方位朝向（若提供 heading 羅盤度數請勿同時填寫衝突的 facing）"
         },
         moveInYear: { type: "integer", minimum: 1, maximum: 9999 },
         residentYear: { type: "integer", minimum: 1, maximum: 9999 },
@@ -275,12 +275,14 @@ const tools = [
       type: "object",
       properties: {
         question: { type: "string", description: "您的命理問題" },
+        mode: { type: "string", enum: ["ziping", "saju"], default: "ziping", description: "分析模式：ziping（子平正統）或 saju（韓式現代四柱 K-Saju）" },
         date: { type: "string", description: "出生日期 YYYY-MM-DD" },
-        time: { type: "string", default: "12:00", description: "出生時間 HH:mm" },
+        time: { type: "string", description: "出生時間 HH:mm（省略時依 shichen / hour / allowUnknownHour 判定）" },
         shichen: { type: "string", enum: ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"] },
         hour: { type: "integer", minimum: 0, maximum: 23 },
         sex: { type: "string", enum: ["男", "女"], default: "男" },
         calendar: { type: "string", enum: ["solar", "lunar"], default: "solar" },
+        leap: { type: "boolean", default: false, description: "農曆是否閏月" },
         deceasedYear: { type: "integer" },
         allowUnknownHour: { type: "boolean" },
         name: { type: "string", description: "姓名（可選）" },
@@ -300,8 +302,8 @@ const tools = [
       properties: {
         question: { type: "string", description: "您的感情問題" },
         mode: { type: "string", enum: ["fortune", "zodiac", "ziwei-marriage", "peach-blossom", "bazi-match", "red-thread", "marriage-palace", "taohua-luck"], default: "fortune" },
-        firstYear: { type: "integer", minimum: 1, maximum: 9999 },
-        secondYear: { type: "integer", minimum: 1, maximum: 9999 },
+        firstYear: { type: "integer", minimum: 1900, maximum: 2100 },
+        secondYear: { type: "integer", minimum: 1900, maximum: 2100 },
         firstZodiac: { type: "string" },
         secondZodiac: { type: "string" },
         name: { type: "string" },
@@ -375,6 +377,58 @@ const tools = [
         conversationHistory: { type: "array", description: "問題模式的續問對話歷史" }
       },
       required: []
+    }
+  },
+  {
+    name: "wellness_analysis",
+    description: "中醫五運六氣、二十四節氣與十二時辰子午流注養生排盤與 AI 調理建議。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "您的養生調理問題" },
+        targetYear: { type: "integer", description: "欲分析之流年年份（如 2026）" },
+        currentHour: { type: "integer", minimum: 0, maximum: 23, description: "當前小時（0-23）用於子午流注經絡" },
+        datetime: { type: "string", description: "可選指定牆上日期時間（YYYY-MM-DD HH:MM），用於鎖定當令節氣與時辰" },
+        birthDate: { type: "string", description: "出生公曆日期 YYYY-MM-DD（選填，用於先天體質稟賦）" },
+        timezone: { type: "string", default: "+08:00", description: "時區偏移（±HH:MM）" },
+        lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
+        conversationHistory: { type: "array", description: "可選的續問對話歷史" }
+      },
+      required: ["question"]
+    }
+  },
+  {
+    name: "name_analysis",
+    description: "中文姓名五格數理、三才配置、康熙筆畫與命名建議分析（支援 verify 分析與 generate 命名模式）。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "姓名解讀或命名提問" },
+        mode: { type: "string", enum: ["verify", "generate"], default: "verify", description: "verify 分析現有姓名；generate 輔助命名" },
+        name: { type: "string", description: "完整中文姓名（2至8個漢字，verify 模式必填）" },
+        surname: { type: "string", description: "姓氏（可選；複姓或 generate 命名模式必填）" },
+        givenName: { type: "string", description: "名字（可選；若未傳 name 會自動與 surname 合併）" },
+        profile: { type: "string", enum: ["taiwanKangxi", "modern"], default: "taiwanKangxi", description: "筆畫口徑：taiwanKangxi（康熙）或 modern（現代筆畫）" },
+        lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
+        conversationHistory: { type: "array", description: "可選的續問對話歷史" }
+      },
+      required: ["question"]
+    }
+  },
+  {
+    name: "cezi_divination",
+    description: "漢字測字占事：輸入單一漢字與占問事項，結合說文拆形、康熙筆畫、81數理、梅花字卦與可選八字互參進行 AI 解斷。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        character: { type: "string", description: "欲測單一漢字（1字）" },
+        question: { type: "string", description: "占問具體事項" },
+        birthDate: { type: "string", description: "問事者出生日期 YYYY-MM-DD（選填）" },
+        sex: { type: "string", enum: ["男", "女"], default: "男", description: "性別（提供 birthDate 時適用）" },
+        lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
+        conversationHistory: { type: "array", description: "可選的續問對話歷史" }
+      },
+      required: ["character", "question"]
     }
   }
 ];
@@ -493,6 +547,35 @@ rl.on('line', async (line) => {
         }
       }
 
+      if (toolName === 'cezi_divination') {
+        try {
+          const result = await makeApiRequest('name-analysis-question', { ...args, mode: 'cezi' });
+          const responseText = result.success
+            ? `${result.analysis || result.answer || 'No reading generated.'}\n\n${JSON.stringify(result.result || null, null, 2)}`
+            : `Error: ${result.message || result.error || 'Unknown error'}`;
+          return sendResponse(id, { content: [{ type: 'text', text: responseText }], isError: !result.success });
+        } catch (err) {
+          return sendResponse(id, { content: [{ type: 'text', text: `Failed to connect to divination service: ${err.message}` }], isError: true });
+        }
+      }
+
+      if (toolName === 'name_analysis') {
+        try {
+          const payload = { ...args };
+          if (payload.mode === 'analyze') payload.mode = 'verify';
+          if (!payload.name && payload.surname && payload.givenName) {
+            payload.name = `${payload.surname}${payload.givenName}`;
+          }
+          const result = await makeApiRequest('name-analysis-question', payload);
+          const responseText = result.success
+            ? `${result.analysis || result.answer || 'No reading generated.'}\n\n${JSON.stringify(result.result || null, null, 2)}`
+            : `Error: ${result.message || result.error || 'Unknown error'}`;
+          return sendResponse(id, { content: [{ type: 'text', text: responseText }], isError: !result.success });
+        } catch (err) {
+          return sendResponse(id, { content: [{ type: 'text', text: `Failed to connect to divination service: ${err.message}` }], isError: true });
+        }
+      }
+
       const suiteEndpoints = {
         ziwei_analysis: 'ziwei-question',
         liuyao_divination: 'liuyao-question',
@@ -500,7 +583,8 @@ rl.on('line', async (line) => {
         fengshui_consultation: 'fengshui-question',
         bazi2_analysis: 'bazi2-question',
         yinyuan_reading: 'yinyuan-question',
-        answerbook_reading: 'answerbook-question'
+        answerbook_reading: 'answerbook-question',
+        wellness_analysis: 'wellness-question'
       };
       if (suiteEndpoints[toolName]) {
         try {

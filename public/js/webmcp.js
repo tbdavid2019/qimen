@@ -1162,7 +1162,9 @@
 					meihuaData,
 					userQuestion: question,
 					purpose: args?.purpose || "綜合",
-					conversationHistory: args?.conversationHistory || [],
+					conversationHistory: Array.isArray(args?.conversationHistory)
+						? args.conversationHistory
+						: (typeof window !== "undefined" && Array.isArray(window.meihuaConversationHistory) ? window.meihuaConversationHistory : []),
 					lang: args?.lang || "zh-tw"
 				};
 				if (turnstileToken) {
@@ -1306,13 +1308,21 @@
 
 				const answerText = data.answer || data.analysis || "";
 				const userQuestion = args?.question ? String(args.question).trim() : (args?.name ? `${args.name} 的測算` : "術數測算分析");
+				const extractPayloadResult = (raw) => {
+					if (!raw || typeof raw !== "object") return null;
+					const known = raw.result || raw.combo || raw.reading || raw.report || raw.chart || raw.match || raw.slots || raw.range || raw.topSlots || raw.results || raw.candidates || raw.candidateShichen;
+					if (known !== undefined && known !== null) return known;
+					const { success, answer, analysis, aiAnalysis, mode, domain, topic, metadata, discord, ...rest } = raw;
+					return Object.keys(rest).length > 0 ? rest : null;
+				};
+				const extractedResult = extractPayloadResult(data);
 				if (typeof window !== "undefined") {
 					if (!Array.isArray(window.conversationHistory)) window.conversationHistory = [];
 					if (answerText) {
 						window.conversationHistory.push({ role: "user", content: userQuestion });
 						window.conversationHistory.push({ role: "assistant", content: answerText });
 					}
-					window.lastSuiteResult = data.result || data.combo || data.reading || data.report || data.chart || data.match || data.slots || null;
+					window.lastSuiteResult = extractedResult;
 				}
 
 				return JSON.stringify({
@@ -1321,7 +1331,7 @@
 					mode: data.mode || null,
 					domain: data.domain || null,
 					topic: data.topic || null,
-					result: data.result || data.combo || data.reading || data.report || data.chart || data.match || data.slots || null,
+					result: extractedResult,
 					metadata: data.metadata || null
 				}, null, 2);
 			},
@@ -1355,6 +1365,7 @@
 				shichen: { type: "string", enum: ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"] },
 				sex: { type: "string", enum: ["男", "女"] },
 				calendar: { type: "string", enum: ["solar", "lunar"] },
+				leap: { type: "boolean", description: "農曆是否閏月" },
 				topic: { type: "string", enum: ["overview", "personality", "love", "career", "wealth", "health", "family", "children", "move", "friends", "home", "spirit", "parents"], description: "13大主題代碼" },
 				question: { type: "string", description: "針對此主題的具體諮詢問題（可選）" },
 				ai: { type: "boolean", description: "是否啟動 AI 進行深層解讀" }
@@ -1561,7 +1572,7 @@
 			type: "object",
 			properties: {
 				question: { type: "string", description: "使用者的空間或擇日問題" },
-				mode: { type: "string", enum: ["yangzhai", "shaqi", "zeri", "evaluate-layout"], description: "風水模式" },
+				mode: { type: "string", enum: ["yangzhai", "shaqi", "zeri"], description: "風水模式" },
 				facing: { type: "string", enum: ["南", "北", "東", "西", "東南", "西北", "東北", "西南", "壬山丙向", "子山午向", "癸山丁向", "丑山未向", "艮山坤向", "寅山申向", "甲山庚向", "卯山酉向", "乙山辛向", "辰山戌向", "巽山乾向", "巳山亥向", "丙山壬向", "午山子向", "丁山癸向", "未山丑向", "坤山艮向", "申山寅向", "庚山甲向", "酉山卯向", "辛山乙向", "戌山辰向", "乾山巽向", "亥山巳向"], description: "房屋朝向（陽宅模式，支援8大方位與24山精確坐向）" },
 				moveInYear: { type: "integer", minimum: 1, maximum: 9999, description: "入住或建造年份（陽宅模式）" },
 				residentYear: { type: "integer", minimum: 1, maximum: 9999, description: "主要居住者出生年（陽宅模式）" },
@@ -1611,6 +1622,7 @@
 				hour: { type: "integer", minimum: 0, maximum: 23, description: "出生小時 (0-23)" },
 				sex: { type: "string", enum: ["男", "女"], description: "命主性別" },
 				calendar: { type: "string", enum: ["solar", "lunar"], description: "曆法" },
+				leap: { type: "boolean", description: "農曆是否閏月" },
 				deceasedYear: { type: "integer", description: "已故年份上限過濾" },
 				allowUnknownHour: { type: "boolean", description: "若未提供時辰則保留時柱未知" },
 				name: { type: "string", description: "姓名（可選）" },
@@ -1631,6 +1643,7 @@
 				hour: { type: "integer", minimum: 0, maximum: 23, description: "出生小時 (0-23)" },
 				sex: { type: "string", enum: ["男", "女"], description: "命主性別" },
 				calendar: { type: "string", enum: ["solar", "lunar"], description: "曆法" },
+				leap: { type: "boolean", description: "農曆是否閏月" },
 				name: { type: "string", description: "姓名（可選）" },
 				place: { type: "string", description: "出生地（可選，如首爾、台北、香港）" },
 				lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
@@ -1643,8 +1656,8 @@
 			properties: {
 				question: { type: "string", description: "使用者的感情問題" },
 				mode: { type: "string", enum: ["fortune", "zodiac", "red-thread", "bazi-match", "marriage-palace", "ziwei-marriage", "peach-blossom", "taohua-luck"], description: "姻緣測算模式" },
-				firstYear: { type: "integer", minimum: 1, maximum: 9999, description: "第一人的出生年" },
-				secondYear: { type: "integer", minimum: 1, maximum: 9999, description: "第二人的出生年" },
+				firstYear: { type: "integer", minimum: 1900, maximum: 2100, description: "第一人的出生年 (1900-2100)" },
+				secondYear: { type: "integer", minimum: 1900, maximum: 2100, description: "第二人的出生年 (1900-2100)" },
 				firstZodiac: { type: "string", description: "第一人的生肖" },
 				secondZodiac: { type: "string", description: "第二人的生肖" },
 				name: { type: "string", description: "姓名" },
@@ -1732,13 +1745,16 @@
 		zeri_auspicious_search: createSuiteTool("zeri_auspicious_search", "傳統協紀辨方與奇門吉時獵手綜合擇日吉時搜尋，精選 Top 5 黃金時辰。", "/api/zeri/search", {
 			type: "object",
 			properties: {
-				matter: { type: "string", enum: ["入宅/喬遷", "開業/開市", "動土/裝修", "婚嫁/嫁娶"], default: "入宅/喬遷", description: "擇日事項" },
+				purpose: { type: "string", enum: ["入宅/喬遷", "開業/開市", "動土/裝修", "婚嫁/嫁娶", "祈福", "簽約", "求財", "出門"], default: "入宅/喬遷", description: "擇日事項（同 matter）" },
+				matter: { type: "string", enum: ["入宅/喬遷", "開業/開市", "動土/裝修", "婚嫁/嫁娶", "祈福"], description: "擇日事項別名" },
 				year: { type: "integer", description: "目標年份" },
 				month: { type: "integer", minimum: 1, maximum: 12, description: "目標月份" },
+				startDate: { type: "string", description: "起始日期 YYYY-MM-DD（可取代 year/month）" },
+				days: { type: "integer", minimum: 1, maximum: 14, default: 7, description: "掃描天數" },
 				gateDir: { type: "string", description: "大門或坐向方位（可選）" },
-				residentYear: { type: "integer", description: "福主出生年份（避開生肖相沖）" }
-			},
-			required: ["matter", "year", "month"]
+				birthYear: { type: "integer", description: "福主出生年份（避開生肖相沖，同 residentYear）" },
+				residentYear: { type: "integer", description: "福主出生年份別名" }
+			}
 		}),
 		combo_decision_hecan: createSuiteTool("combo_decision_hecan", "重大決策三卜同參會診，聚合奇門遁甲、六爻神卦、梅花易數三大數術體系，產出共識度、三術比對與明確行動錦囊。", "/api/combo/decision", {
 			type: "object",
@@ -1766,16 +1782,19 @@
 				char: { type: "string", minLength: 1, maxLength: 2, description: "占事測字漢字（1個字）" },
 				character: { type: "string", minLength: 1, maxLength: 2, description: "占事測字漢字（同 char）" },
 				question: { type: "string", description: "占問具體事項" },
-				birthDate: { type: "string", description: "問事者出生日期 (YYYY-MM-DD，選填)" }
+				birthDate: { type: "string", description: "問事者出生日期 (YYYY-MM-DD，選填)" },
+				sex: { type: "string", enum: ["男", "女"], default: "男", description: "性別（提供 birthDate 時適用）" }
 			},
-			required: ["question"]
+			required: ["char", "question"]
 		}),
 		wellness_consultation: createSuiteTool("wellness_consultation", "中醫五運六氣、二十四節氣與十二時辰子午流注養生報告推演。", "/api/bazi2/yunqi-wellness", {
 			type: "object",
 			properties: {
 				targetYear: { type: "integer", default: 2026, description: "欲分析的流年西元年份，如 2026" },
 				currentHour: { type: "integer", minimum: 0, maximum: 23, description: "當前小時 (0-23) 用於子午流注當令經絡" },
-				date: { type: "string", description: "出生公曆日期 (YYYY-MM-DD，選填用於先天本命體質稟賦)" }
+				birthDate: { type: "string", description: "出生公曆日期 (YYYY-MM-DD，選填用於先天本命體質稟賦)" },
+				date: { type: "string", description: "出生公曆日期別名 (YYYY-MM-DD)" },
+				timezone: { type: "string", default: "+08:00", description: "時區偏移 (±HH:MM)" }
 			}
 		})
 	});
