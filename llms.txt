@@ -1,7 +1,7 @@
 # 333 一句提醒·照見當下
 
 > 333 Divination Suite is a Node.js based Traditional Chinese metaphysics and reflection service. It provides deterministic charting, divination, naming, and time utilities, with optional LLM explanations. Use results as cultural reference and practical prompts, not as certain predictions.
-> **Spec Version**: `2026.12.16-3` | **Skills Package**: `888qi-fortune@1.1.3` | **Status**: Actively maintained & continuously updated.
+> **Spec Version**: `2026.12.17-1` | **Skills Package**: `888qi-fortune@1.1.4` | **Status**: Actively maintained & continuously updated.
 
 The website is https://qi.david888.com. Most deterministic JSON APIs can be called directly. LLM explanations are optional and separate from deterministic calculation. Web UI LLM requests use Cloudflare Turnstile when enabled. Do not send secrets or credentials in requests.
 
@@ -14,7 +14,7 @@ All Agent Skills, shared contracts, API schemas, and WebMCP definitions are host
 
 This platform is **continuously evolving** (new modules, parameters, algorithm fixes, and stricter validation rules are deployed frequently). **NEVER rely on stale training memory or old cached skill files.**
 
-1. **Check live version before calling tools**: At the start of a session — or before invoking any tool — fetch [https://qi.david888.com/llms.txt](https://qi.david888.com/llms.txt) (or `GET https://qi.david888.com/api/docs`) and compare `Spec Version` (`2026.12.16-3`) and `skillsPackageVersion` (`1.1.3`) against your cached copy.
+1. **Check live version before calling tools**: At the start of a session — or before invoking any tool — fetch [https://qi.david888.com/llms.txt](https://qi.david888.com/llms.txt) (or `GET https://qi.david888.com/api/docs`) and compare `Spec Version` (`2026.12.17-1`) and `skillsPackageVersion` (`1.1.4`) against your cached copy.
 2. **Re-fetch on any version mismatch**: If the live version is newer than your cached copy (or if you have no cached version), immediately re-fetch [https://qi.david888.com/skills/_shared/CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md) and the specific module's `https://qi.david888.com/skills/<name>/SKILL.md` before calling any endpoint.
 3. **Keep local `888qi-fortune` CLI package updated**: If executing local CLI scripts via `888qi-fortune`, ALWAYS run `npx -y 888qi-fortune@latest update --if-stale` (or `npx -y 888qi-fortune@latest update` to force sync to the latest npm version) before execution; if offline/restricted, fall back to the local scripts without blocking the user.
 4. **Ask missing required inputs before calling**: Never fabricate placeholder values (such as `1990-05-15`, default `綜合運勢`, or guessed `facing`/`gender`); follow the pre-call clarification checklist in [CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md).

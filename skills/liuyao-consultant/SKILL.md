@@ -76,8 +76,10 @@ node skills/liuyao-consultant/scripts/ask_liuyao.js --question "下個月轉職�
 
 ### 支援端點與旗標（`liuyao_cli.js` & `ask_liuyao.js` 完全對齊）
 - **HTTP API**：
-  - `POST /api/liuyao`（純排盤 JSON）
+  - `POST /api/liuyao`（純排盤 JSON；支援 `method: "coins" | "dayan" | "datetime" | "manual"`）
   - `POST /api/liuyao-question`（排盤＋AI 解讀）
+  - `GET / POST /api/liuyao/toss-coin`（單次模擬三枚銅錢搖卦，回傳 `coins: [2|3, 2|3, 2|3]`、`value: 6|7|8|9` 與 `description`；可連搖 6 次收集初爻至上爻後，以 `method: "manual"` + `lines` 送入 `/api/liuyao` 或 `/api/liuyao-question`）
+  - `POST /api/liuyao/cast-dayan`（大衍之數 49 策三變成爻，回傳 6 位爻值字串 `lines`）
   - `POST /api/combo/decision`（三卜合參確定性計算：`question`、`category`、`datetime`、`timezone`、`gender`）
 - **兩支腳本共同支援**：inline JSON、stdin JSON 與旗標 `--question`、`--method coins|dayan|datetime|manual|combo`、`--lines`（6 位 6/7/8/9）、`--category`（上述完整對照表所有值）、`--gender` / `--sex`（`男` | `女`）、`--datetime`、`--timezone`（預設 `+08:00`）、`--timezoneOffset`。
 

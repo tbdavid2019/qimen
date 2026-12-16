@@ -2,6 +2,11 @@
 
 所有本專案的重要更新都將記錄在此文件中。
 
+## [2026-12-17]
+
+- **補齊六爻銅錢搖卦與大衍筮法子端點文件並同步 `888qi-fortune@1.1.4` ([skills/liuyao-consultant/SKILL.md](skills/liuyao-consultant/SKILL.md)、[lib/api-docs.js](lib/api-docs.js)、[llms.txt](llms.txt)、[packages/888qi-fortune/package.json](packages/888qi-fortune/package.json))**：
+  - 於 `liuyao-consultant` Skill 與 `/api/docs` 補齊 `GET / POST /api/liuyao/toss-coin`（單次三枚銅錢搖卦模擬）與 `POST /api/liuyao/cast-dayan`（大衍之數 49 策起卦）之完整端點說明與回傳範例，並對齊 `package.json` `engines.node: "26.x"` 與 `888qi-fortune@1.1.4` 離線打包版本標記。
+
 ## [2026-12-16]
 
 - **三卜合參標明三術評分維度（「大勢格局（奇門）｜推進時機（六爻）｜互動磁場（梅花）」）並同步 `888qi-fortune@1.1.3` ([lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[public/js/liuyao.js](public/js/liuyao.js)、[skills/liuyao-consultant/SKILL.md](skills/liuyao-consultant/SKILL.md))**：
