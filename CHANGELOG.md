@@ -10,8 +10,8 @@
     - 奇門改採 `qm.analysis.overallScore`，消除同旬內跨時辰連續卡死在 `46` 分的現象。
     - 六爻除月令旺相休囚死外，納入日辰生剋沖合、用神持世／臨應、用神發動變爻回頭生剋與他爻原神／忌神發動，使「官鬼持世發動」與「忌神子孫旺動剋官」不再雙雙撞分 `38`。
     - 梅花除本卦體用外，疊加體卦季節旺衰、變卦（結果趨勢）與互卦（過程趨勢）生剋，並清除 `evidence`/`summary` 雙句號 `。。`。
-  - **擇日吉時獵手 ([lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：修復原本檢查不存在的 `overallJiXiong === 'ji'`、漏看天盤三奇、未依八門／格局／門迫／空亡加減分，導致 12 時辰全數卡在 `60` 分之問題。
-  - **套件同步與測試 ([test/tier1-4-features.test.js](test/tier1-4-features.test.js))**：新增 12 時辰評分鑑別度與凶門排除回歸測試，升版 `888qi-fortune` 至 `1.1.1` 並執行 `scripts/sync-fortune-package.js` 同步離線 bundle 及 `llms.txt` / `/api/docs` 版本標記。
+  - **擇日吉時獵手 ([lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：修復原本檢查不存在的 `overallJiXiong === 'ji'`、漏看天盤三奇、未依八門／格局／門迫／空亡加減分，導致 12 時辰全數卡在 `60` 分之問題；並新增黃曆簡繁與古詞映射（如繁體「動土／開市／簽約／搬家」對應 `lunar-javascript` 簡體「动土／开市／立券／交易／移徙」），修復跨日宜忌未命中導致不同目的挑出相同吉日之問題。
+  - **套件同步與測試 ([test/tier1-4-features.test.js](test/tier1-4-features.test.js))**：新增 12 時辰與跨日評分鑑別度、凶門排除與黃曆簡繁宜忌對齊回歸測試，升版 `888qi-fortune` 至 `1.1.2` 並執行 `scripts/sync-fortune-package.js` 同步離線 bundle 及 `llms.txt` / `/api/docs` 版本標記。
 
 ## [2026-12-13]
 

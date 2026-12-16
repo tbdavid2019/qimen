@@ -440,6 +440,23 @@ test('Tier 2B - evaluateDecisionCombo 時區偏移不轉 UTC、確定性起卦�
     const zeriDay = searchAuspiciousTimes({ startDate: '2026-12-16', days: 1, purpose: '簽約' });
     const zeriScores = new Set(zeriDay.topSlots.map(s => s.score));
     assert.ok(zeriScores.size >= 3, `擇日 12 時辰不應全卡同分，實際分數集合：${[...zeriScores].join(',')}`);
+
+    // 跨日驗證：2026-12-16 黃曆「忌动土／宜交易」，繁體目的須能正確比對簡體黃曆宜忌
+    const zeriDongtu = searchAuspiciousTimes({ startDate: '2026-12-16', days: 1, purpose: '動土' });
+    assert.ok(zeriDay.topSlots[0].score > zeriDongtu.topSlots[0].score + 15, '宜交易/簽約日應顯著高於忌動土評分');
+
+    // 跨 10 日（含冬至節氣切換）三卜合參評分應有充分離散度且零凶門吉方
+    const crossQm = new Set();
+    const crossLy = new Set();
+    const crossMh = new Set();
+    for (let day = 16; day <= 25; day++) {
+        const r = evaluateDecisionCombo({ question: '未來合作', category: '事業', datetime: `2026-12-${day} 10:30` });
+        assert.ok(!['死門', '傷門', '驚門', '杜門'].includes(r.qimen.door));
+        crossQm.add(r.qimen.score);
+        crossLy.add(r.liuyao.score);
+        crossMh.add(r.meihua.score);
+    }
+    assert.ok(crossQm.size >= 6 && crossLy.size >= 5 && crossMh.size >= 5, '跨 10 日三卜評分應有高度鑑別度');
 });
 
 // ==========================================
