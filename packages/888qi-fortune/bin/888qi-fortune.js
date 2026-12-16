@@ -62,12 +62,22 @@ const AGENT_DEFS = {
 
 function getSourceRoot() {
     const bundleRoot = path.join(PKG_DIR, 'bundle');
-    if (fs.existsSync(path.join(bundleRoot, 'skills', '_shared', 'runtime.js'))) {
+    const bundleVersionFile = path.join(bundleRoot, 'VERSION');
+    const bundleVersion = fs.existsSync(bundleVersionFile)
+        ? fs.readFileSync(bundleVersionFile, 'utf8').trim()
+        : null;
+    if (
+        fs.existsSync(path.join(bundleRoot, 'skills', '_shared', 'runtime.js'))
+        && bundleVersion === PKG_JSON.version
+    ) {
         return bundleRoot;
     }
     const repoRoot = path.resolve(PKG_DIR, '../..');
     if (fs.existsSync(path.join(repoRoot, 'skills', '_shared', 'runtime.js'))) {
         return repoRoot;
+    }
+    if (fs.existsSync(path.join(bundleRoot, 'skills', '_shared', 'runtime.js'))) {
+        return bundleRoot;
     }
     throw new Error('Could not locate 888qi-fortune bundle/ or repo skills/ files.');
 }
@@ -419,6 +429,19 @@ async function runUpdate(opts) {
 
     const allAvailableSkills = getSkillNames(sourceRoot);
     const prevSkills = Array.isArray(manifest?.skills) ? manifest.skills : null;
+    const isMajorV1Migration = Boolean(
+        fs.existsSync(path.join(engineDir, 'lib', 'qimen.js'))
+        || (installedVersion && installedVersion.startsWith('1.'))
+    );
+    if (isMajorV1Migration && opts.only.length > 0 && prevSkills) {
+        const requested = new Set(opts.only);
+        const missing = prevSkills.filter((s) => !requested.has(s));
+        if (missing.length > 0) {
+            throw new Error(
+                `偵測到 v1 離線安裝升級至 v2 純線上架構，不可使用 --only 僅更新部分技能（未涵蓋：${missing.join(', ')}），以免舊版離線技能失效。請直接執行 "npx -y 888qi-fortune@latest update" 同步全部已安裝技能。`
+            );
+        }
+    }
     // 若使用者曾以 --only 安裝子集，更新時維持其選擇；若原本為全套安裝（含舊版 10 技能），則自動補齊新增的總路由技能
     const isLegacyFullInstall = prevSkills && prevSkills.length >= allAvailableSkills.filter((n) => n.endsWith('-consultant')).length;
     const isSelective = opts.only.length > 0

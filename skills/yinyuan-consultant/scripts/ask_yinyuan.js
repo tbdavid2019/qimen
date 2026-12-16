@@ -11,15 +11,18 @@ async function main() {
     const input = await readInput();
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
     let endpoint = '/api/yinyuan-question';
-    if (input.mode === 'match' || (input.mode === 'zodiac' && (input.chartOnly === true || !input.question))) {
+    if (input.mode === 'match') {
         endpoint = '/api/yinyuan/match';
     } else if (input.chartOnly === true || !input.question) {
         endpoint = '/api/yinyuan/reading';
     }
+    const payload = { ...input };
+    delete payload.chartOnly;
+
     const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input)
+        body: JSON.stringify(payload)
     });
     const body = await response.json();
     process.stdout.write(`${JSON.stringify(body, null, 2)}\n`);

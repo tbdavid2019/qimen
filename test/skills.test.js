@@ -100,12 +100,17 @@ test('各薄型 HTTP 腳本正確路由至線上 API 端點（含 --chart-only �
 
         await run(process.execPath, [
             path.join(root, 'skills/qimen-consultant/scripts/ask_qimen.js'),
-            '--chart-only', '--datetime', '2026-08-28 15:00:00', '--purpose', '事業'
+            '--chart-only', '--mode', 'traditional', '--datetime', '2026-08-28 15:00:00', '--purpose', '事業'
         ], { env });
 
         await run(process.execPath, [
             path.join(root, 'skills/ziwei-consultant/scripts/ask_ziwei.js'),
-            '--mode', 'spouse', '--date', '1990-05-15', '--time', '12:00', '--sex', '男'
+            '--chart-only', '--date', '1990-05-15', '--time', '12:00', '--sex', '男'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/ziwei-consultant/scripts/ask_ziwei.js'),
+            '--mode', 'domain', '--chart-only', '--date', '1990-05-15', '--topic', 'career', '--question', '問事業'
         ], { env });
 
         await run(process.execPath, [
@@ -115,12 +120,27 @@ test('各薄型 HTTP 腳本正確路由至線上 API 端點（含 --chart-only �
 
         await run(process.execPath, [
             path.join(root, 'skills/tarot-consultant/scripts/ask_tarot.js'),
-            '--mode', 'numerology', '--birth-date', '1981-08-11'
+            '--mode', 'reading', '--spread', 'three', '--birth-date', '1981-08-11'
         ], { env });
 
         await run(process.execPath, [
             path.join(root, 'skills/name-analysis-consultant/scripts/ask_name_analysis.js'),
-            '--cezi', '--chart-only', '--char', '安'
+            '--generate', '--surname', '歐陽', '--given-name-length', '3', '--desired-elements', '["木","水"]', '--birth-sex', '女'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/meihua-consultant/scripts/ask_meihua.js'),
+            '--chart-only', '--method', 'time', '--datetime', '2026-12-13 07:46'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/yinyuan-consultant/scripts/ask_yinyuan.js'),
+            '--mode', 'zodiac', '--chart-only', '--first-year', '1990', '--second-year', '1991'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/fengshui-consultant/scripts/ask_fengshui.js'),
+            '--mode', 'zeri', '--move-in', '2004', '--zeri-year', '2026', '--zeri-month', '9'
         ], { env });
     } finally {
         server.closeAllConnections?.();
@@ -132,11 +152,24 @@ test('各薄型 HTTP 腳本正確路由至線上 API 端點（含 --chart-only �
     assert.equal(requests[1].url, '/api/combo/decision');
     assert.equal(requests[2].url, '/api/liuyao/toss-coin');
     assert.equal(requests[3].method, 'GET');
-    assert.match(requests[3].url, /^\/api\/qimen\?/);
-    assert.equal(requests[4].url, '/api/ziwei/spouse');
-    assert.equal(requests[5].url, '/api/saju/chart');
-    assert.equal(requests[6].url, '/api/tarot/numerology');
-    assert.equal(requests[7].url, '/api/name-analysis/cezi');
+    assert.match(requests[3].url, /timePrecisionMode=traditional/);
+    assert.equal(requests[4].url, '/api/ziwei/chart');
+    assert.equal(requests[4].body.skipRecord, true);
+    assert.equal(requests[5].url, '/api/ziwei/domain');
+    assert.equal(requests[5].body.ai, false);
+    assert.equal(requests[5].body.question, undefined);
+    assert.equal(requests[6].url, '/api/saju/chart');
+    assert.equal(requests[7].url, '/api/tarot/reading');
+    assert.equal(requests[8].url, '/api/name-analysis/generate');
+    assert.deepEqual(requests[8].body.desiredElements, ['木', '水']);
+    assert.equal(requests[8].body.sex, '女');
+    assert.equal(requests[8].body.givenNameLength, 3);
+    assert.equal(requests[9].url, '/api/meihua/qigua');
+    assert.equal(requests[10].url, '/api/yinyuan/reading');
+    assert.equal(requests[11].url, '/api/fengshui/report');
+    assert.equal(requests[11].body.moveInYear, '2004');
+    assert.equal(requests[11].body.year, '2026');
+    assert.equal(requests[11].body.month, '9');
 });
 
 test('888qi-fortune CLI 僅打包輕量線上 Skills（不打包離線 lib/data/lunar），安裝後可從外部目錄呼叫線上 API', async () => {
@@ -204,6 +237,21 @@ test('888qi-fortune CLI 僅打包輕量線上 Skills（不打包離線 lib/data/
         assert.equal(removeJson.ok, true);
         assert.equal(fs.existsSync(path.join(agentSkillsDir, 'qimen-consultant')), false);
         assert.equal(fs.existsSync(fortuneHome), false);
+
+        // P1 回歸：模擬 v1 離線安裝後以 --only 局部升級 v2，必須拒絕以免破壞其餘未升級之 v1 技能
+        fs.mkdirSync(path.join(fortuneHome, 'engine', 'lib'), { recursive: true });
+        fs.writeFileSync(path.join(fortuneHome, 'engine', 'lib', 'qimen.js'), '// v1 stub\n');
+        fs.writeFileSync(path.join(fortuneHome, 'engine', 'VERSION'), '1.1.3\n');
+        fs.writeFileSync(path.join(fortuneHome, 'install-manifest.json'), JSON.stringify({
+            name: '888qi-fortune',
+            version: '1.1.3',
+            skills: ['qimen-consultant', 'ziwei-consultant'],
+            targets: [agentSkillsDir]
+        }));
+        assert.throws(
+            () => execSync(`node "${cliBin}" update --only qimen-consultant`, { encoding: 'utf-8', env, cwd: os.tmpdir(), stdio: 'pipe' }),
+            /不可使用 --only 僅更新部分技能/
+        );
     } finally {
         server.closeAllConnections?.();
         await new Promise(resolve => server.close(resolve));

@@ -22,9 +22,14 @@ async function main() {
     if (input.chartOnly === true || input.mode === 'chart' || !input.question) {
         const params = new URLSearchParams();
         for (const [k, v] of Object.entries(input)) {
-            if (v !== undefined && v !== null && k !== 'chartOnly' && k !== 'question') {
-                params.set(k, String(v));
+            if (v === undefined || v === null || k === 'chartOnly' || k === 'question') continue;
+            if (k === 'mode') {
+                if (v === 'advanced' || v === 'traditional') {
+                    params.set('timePrecisionMode', String(v));
+                }
+                continue;
             }
+            params.set(k, String(v));
         }
         const qs = params.toString();
         const response = await fetch(`${baseUrl}/api/qimen${qs ? `?${qs}` : ''}`);

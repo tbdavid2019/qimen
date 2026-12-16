@@ -11,15 +11,20 @@ async function main() {
     const input = await readInput();
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
     let endpoint = '/api/tarot-question';
-    if (input.mode === 'numerology' || input.numerology === true || input.birthDate) {
+    if (input.mode === 'reading') {
+        endpoint = '/api/tarot/reading';
+    } else if (input.mode === 'numerology' || input.numerology === true || (!input.mode && input.birthDate && !input.question && !input.spread)) {
         endpoint = '/api/tarot/numerology';
-    } else if (input.chartOnly === true || input.mode === 'reading' || !input.question) {
+    } else if (input.chartOnly === true || !input.question) {
         endpoint = '/api/tarot/reading';
     }
+    const payload = { ...input };
+    delete payload.chartOnly;
+
     const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input)
+        body: JSON.stringify(payload)
     });
     const body = await response.json();
     process.stdout.write(`${JSON.stringify(body, null, 2)}\n`);

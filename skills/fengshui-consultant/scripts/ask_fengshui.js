@@ -9,6 +9,16 @@ async function readInput() {
 
 async function main() {
     const input = await readInput();
+    if (input.moveIn !== undefined && input.moveInYear === undefined) {
+        input.moveInYear = input.moveIn;
+        delete input.moveIn;
+    }
+    if (input.zeriYear !== undefined && input.year === undefined) {
+        input.year = input.zeriYear;
+    }
+    if (input.zeriMonth !== undefined && input.month === undefined) {
+        input.month = input.zeriMonth;
+    }
     if (typeof input.layout === 'string' && input.layoutObjects === undefined) {
         try { input.layoutObjects = JSON.parse(input.layout); } catch { input.layoutObjects = input.layout; }
         delete input.layout;
@@ -19,20 +29,25 @@ async function main() {
     if (typeof input.entryPath === 'string') {
         try { input.entryPath = JSON.parse(input.entryPath); } catch { input.entryPath = input.entryPath.split(',').map(value => value.trim()).filter(Boolean); }
     }
+
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
     let endpoint = '/api/fengshui-question';
     if (input.mode === 'evaluate-layout') {
         endpoint = '/api/fengshui/evaluate-layout';
         delete input.question;
-    } else if (input.mode === 'zeri-search' || (input.mode === 'zeri' && (input.chartOnly === true || !input.question))) {
+    } else if (input.mode === 'qimen-zeri' || input.mode === 'zeri-search') {
         endpoint = '/api/zeri/search';
     } else if (input.chartOnly === true || !input.question) {
         endpoint = '/api/fengshui/report';
     }
+
+    const payload = { ...input };
+    delete payload.chartOnly;
+
     const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input)
+        body: JSON.stringify(payload)
     });
     const body = await response.json();
     process.stdout.write(`${JSON.stringify(body, null, 2)}\n`);

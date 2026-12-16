@@ -57,7 +57,7 @@
   - **官司合約**：驚門、開門（法官合約）、天心星（律師）。
   - **主客動靜**：辨析「宜主宜靜（防守等待）」或「宜客宜動（主動出擊）」。
 - **時間精度模式**：傳統時辰（兩小時一盤）與進階九宮拆補 13 分鐘法。
-- **標準 CLI 工具**：`skills/qimen-consultant/scripts/qimen_cli.js` 遵循 `mainline-cn-v1` 規格輸出標準排盤與用神定位。
+- **線上薄型 CLI 工具**：`skills/qimen-consultant/scripts/ask_qimen.js`（支援 `--chart-only` 呼叫 `GET /api/qimen` 純排盤與 `POST /api/qimen-question` AI 解讀）。
 
 ### 2. 🔮 紫微斗數 (`/ziwei` & `/api/ziwei-question`)
 - **正統三合安星訣**：
@@ -78,7 +78,7 @@
   - **嚴格性別防呆與 UI 置灰保護**：此項功能僅限男性命盤，若為女性命盤不進行私密尺寸評估。前端介面在切換至此模式時會自動預選「男」並將「女」設為置灰鎖定與標註「限男盤」；使用者若點選女性按鈕將觸發即時 Toast 提示引導女生輸入男方生辰並選男，徹底杜絕誤會。
 - **三合一 Canonical 路由直達體系**：
   - `/ziwei` (完整排盤) · `/ziwei/spouse` (未來另一半) · `/ziwei/male-size` (男生尺寸) 具備獨立 SEO Canonical Tags 與 History API 無縫切換。
-- **標準 CLI 工具**：`skills/ziwei-consultant/scripts/ziwei_cli.js` 支援 `--spouse` 與 `--male-size` 旗標直接輸出對應的結構化 JSON。
+- **線上薄型 CLI 工具**：`skills/ziwei-consultant/scripts/ask_ziwei.js` 支援 `--chart-only`、`--mode spouse` 與 `--mode male-size` 直接呼叫線上 API 輸出結構化 JSON。
 - **🏛️ 十三大主題與宮位全息深度論斷系統 (`/api/ziwei/domain` & 前端互動導覽)**：
   - **完整覆蓋 13 大人生主題**：命格總覽 (`overview`)、性格特質 (`personality`)、感情婚姻 (`love`)、事業職業 (`career`)、財富運勢 (`wealth`)、健康狀況 (`health`)、兄弟合夥 (`family`)、子女緣分 (`children`)、遷移外出 (`move`)、人際貴人 (`friends`)、田宅不動產 (`home`)、精神福德 (`spirit`)、父母長輩 (`parents`)。
   - **確定性多維論斷庫**：包含 14 主星在 12 宮之星情細緻論斷表、六吉六煞輔星加會影響表、生年四化催化表、空宮借對宮主星機制、三方四正聯動、理性實踐建議與古籍經典名句（《紫微斗數全書》、《骨髓賦》、《太微賦》與倪海廈《天紀》心法）。
@@ -180,7 +180,7 @@
 - **塔羅生命靈數（靈魂本命牌）模組 (`/tarot/numerology` & `/api/tarot/numerology`)**：
   - 依出生西元年月日連加歸約至 1~9 個位數，精準對應大阿爾克那 1~9 號靈魂象徵牌（魔術師、女祭司、皇后、皇帝、教皇、戀人、戰車、力量、隱士）。
   - 提供生日數字九宮格、1–9 生命數與生日數特質、缺數反思題、12 組數字連線觀察、實踐建議與 AI 補充解讀；缺數不代表能力不足，也不作心理診斷或命運預測。
-  - 網頁直達路由 `/tarot/numerology` 可獨立完成純計算，不需要 AI；確定性 API `GET|POST /api/tarot/numerology` 與 CLI `tarot_numerology.js` 回傳結構化計算資料。每次計算的輸入與完整結果會送至 Discord webhook；使用 AI 補充解讀時，完整計算資料會送至設定的 LLM。
+  - 網頁直達路由 `/tarot/numerology` 可獨立完成純計算，不需要 AI；確定性 API `GET|POST /api/tarot/numerology` 與薄型 CLI `ask_tarot.js --mode numerology` 回傳結構化計算資料。每次計算的輸入與完整結果會送至 Discord webhook；使用 AI 補充解讀時，完整計算資料會送至設定的 LLM。
 - **78 張全牌庫圖鑑 (`/tarot/gallery` & `/api/tarot/cards`)**：全牌庫分類篩選（大牌、權杖、聖杯、寶劍、錢幣），點選牌卡即可檢視高清原畫、占星對應與正逆位牌義。
 
 ### 9. 📖 解答之書 (`/answerbook` & `/api/answerbook-question`)
@@ -225,18 +225,18 @@
 
 | 服務模組 | 核心參數集合 (Full Parameters) | Web UI 路由 | API 端點 | CLI Skill 腳本 | WebMCP 工具名稱 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **奇門遁甲** | `question`, `purpose` (8大專題), `mode` (advanced/traditional), `datetime`, `conversationHistory` | `/` & `/custom` | `POST /api/qimen-question` | `skills/qimen-consultant/scripts/qimen_cli.js` & `ask_qimen.js` | `qimen_divination`, `qimen_question`, `qimen_custom_paipan` |
-| **紫微斗數** | `question`, `date`, `time`, `shichen`, `sex`, `calendar`, `leap`, `name`, `conversationHistory`, `mode` (chart/spouse/male-size/match), `first`, `second`, `patterns` | `/ziwei`, `/ziwei/spouse`, `/ziwei/male-size`、雙人合盤 | `POST /api/ziwei-question`, `POST /api/ziwei/chart`, `POST /api/ziwei/spouse`, `POST /api/ziwei/male-size`, `POST /api/ziwei/match` | `skills/ziwei-consultant/scripts/ziwei_cli.js` & `ask_ziwei.js` | `ziwei_chart`, `ziwei_chart_only`, `calculate_ziwei_chart`, `match_ziwei_charts`, `ziwei_future_spouse`, `ziwei_male_size` |
+| **奇門遁甲** | `question`, `purpose` (8大專題), `mode` (advanced/traditional), `datetime`, `conversationHistory` | `/` & `/custom` | `GET /api/qimen`, `POST /api/qimen-question` | `skills/qimen-consultant/scripts/ask_qimen.js` | `qimen_divination`, `qimen_question`, `qimen_custom_paipan` |
+| **紫微斗數** | `question`, `date`, `time`, `shichen`, `sex`, `calendar`, `leap`, `name`, `conversationHistory`, `mode` (chart/spouse/male-size/match/domain), `first`, `second`, `topic` | `/ziwei`, `/ziwei/spouse`, `/ziwei/male-size`、雙人合盤 | `POST /api/ziwei-question`, `POST /api/ziwei/chart`, `POST /api/ziwei/spouse`, `POST /api/ziwei/male-size`, `POST /api/ziwei/match`, `POST /api/ziwei/domain` | `skills/ziwei-consultant/scripts/ask_ziwei.js` | `ziwei_chart`, `ziwei_chart_only`, `calculate_ziwei_chart`, `match_ziwei_charts`, `ziwei_future_spouse`, `ziwei_male_size` |
 | **梅花易數** | `question`, `method` (time/number/text), `text`, `num1..3`, `purpose`, `conversationHistory` | `/meihua` | `POST /api/meihua-question` | `skills/meihua-consultant/scripts/ask_meihua.js` | `meihua_qigua_time`, `meihua_qigua_numbers`, `meihua_qigua_text`, `meihua_question`, `meihua_divination` |
 | **六爻神卦** | `question`, `category`, `method` (coins/dayan/datetime/manual), `lines`, `datetime`, `conversationHistory` | `/liuyao` | `POST /api/liuyao-question`, `POST /api/liuyao` | `skills/liuyao-consultant/scripts/ask_liuyao.js` | `liuyao_cast_divination` |
-| **生辰八字2 / 韓式四柱** | `question`, `name`, `formerName`, `calendar`, `date`, `time`, `sex`, `place`, `conversationHistory`, `yearPillar`, `monthPillar`, `dayPillar`, `hourPillar`, `mode` (ziping/saju) | `/bazi2`, `/saju` (別名 `/bazi2/saju`) | `POST /api/bazi2-question`, `POST /api/saju-question`, `POST /api/saju/chart`, `POST /api/bazi2/inverse-lookup`, `POST /api/bazi2/time-sensitivity` | `skills/bazi2-consultant/scripts/bazi_cli.js` & `ask_bazi2.js` | `bazi2_chart`, `korean_saju_chart`, `bazi_inverse_lookup`, `bazi_time_sensitivity` |
+| **生辰八字2 / 韓式四柱** | `question`, `name`, `formerName`, `calendar`, `date`, `time`, `sex`, `place`, `conversationHistory`, `yearPillar`, `monthPillar`, `dayPillar`, `hourPillar`, `mode` (ziping/saju) | `/bazi2`, `/saju` (別名 `/bazi2/saju`) | `POST /api/bazi2-question`, `POST /api/saju-question`, `POST /api/saju/chart`, `POST /api/bazi2/inverse-lookup`, `POST /api/bazi2/time-sensitivity` | `skills/bazi2-consultant/scripts/ask_bazi2.js` | `bazi2_chart`, `korean_saju_chart`, `bazi_inverse_lookup`, `bazi_time_sensitivity` |
 | **月老姻緣** | `question`, `mode` (6大模式), `scene` (marriage/partnership/colleague), `name`, `sex`, `stickNum` (1-100), `calendar`, `date`, `time`, `status`, `stage`, `scope`, `seekingSex`, `first/secondZodiac`, `first/secondYear`, `first/second` (雙方四柱), `preference` | `/yinyuan` | `POST /api/yinyuan-question` | `skills/yinyuan-consultant/scripts/ask_yinyuan.js` | `yinyuan_reading` |
-| **易經風水** | `question`, `mode` (yangzhai/shaqi/zeri/evaluate-layout), `gateDir`, `masterDir`, `stoveDir`, `facing`, `heading`, `northReference`, `declination`, `headingSource`, `layoutObjects`, `entryPath`, `pathQuality`, `moveInYear`, `residentYear`, `sex`, `year`, `shaType`, `matter`, `zeriYear`, `zeriMonth` | `/fengshui` | `POST /api/fengshui-question`, `POST /api/fengshui/evaluate-layout`, `POST /api/fengshui/report` | `skills/fengshui-consultant/scripts/fengshui_cli.js` & `ask_fengshui.js` | `fengshui_report`, `fengshui_layout_evaluation`, `zeri_auspicious_search` |
+| **易經風水** | `question`, `mode` (yangzhai/shaqi/zeri/evaluate-layout), `gateDir`, `masterDir`, `stoveDir`, `facing`, `heading`, `northReference`, `declination`, `headingSource`, `layoutObjects`, `entryPath`, `pathQuality`, `moveInYear`, `residentYear`, `sex`, `year`, `shaType`, `matter`, `zeriYear`, `zeriMonth` | `/fengshui` | `POST /api/fengshui-question`, `POST /api/fengshui/evaluate-layout`, `POST /api/fengshui/report` | `skills/fengshui-consultant/scripts/ask_fengshui.js` | `fengshui_report`, `fengshui_layout_evaluation`, `zeri_auspicious_search` |
 | **韋特塔羅** | `question`, `spread` (6大牌陣), `variant` (4種視角), `time_factor`, `seed`, `conversationHistory` | `/tarot` | `POST /api/tarot-question` | `skills/tarot-consultant/scripts/ask_tarot.js` | `tarot_reading` |
 | **解答之書** | `mode` (direct/question), `question`, `conversationHistory` | `/answerbook` | `POST /api/answerbook-question` | `skills/answerbook-consultant/scripts/ask_answerbook.js` | `answerbook_reading` |
-| **中文姓名分析** | 驗名 `name` (2–8 字), `surname`, `profile`; 取名 `givenNameLength` (1–4), `includeChars`, `excludeChars`, `desiredElements`, `nameStyle`, `birthData`, `limit`; 測字 `text`, `matter`, `sex` | `/name-analysis` | `POST /api/name-analysis/verify`, `/api/name-analysis/generate`, `/api/name-analysis/cezi`, `/api/name-analysis-question` | `skills/name-analysis-consultant/scripts/name_analysis_cli.js` | `name_analysis_verify`, `name_analysis_generate`, `name_analysis_question`, `name_cezi_divination` |
-| **獨立測字占事** | `char` (單字), `question` (事項), `birthDate` (選填八字互補), `sex` | `/cezi` | `POST /api/name-analysis/cezi`, `POST /api/name-analysis-question` | `skills/name-analysis-consultant/scripts/name_analysis_cli.js` | `cezi_divination`, `name_cezi_divination` |
-| **五運六氣養生** | `targetYear`, `currentHour` (時辰 0-23), `birthDate` (先天體質), `question` | `/wellness` (`/yunqi`) | `POST /api/bazi2/yunqi-wellness`, `POST /api/wellness/question` | `skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness` | `wellness_consultation` |
+| **中文姓名分析** | 驗名 `name` (2–8 字), `surname`, `profile`; 取名 `givenNameLength` (1–4), `includeChars`, `excludeChars`, `desiredElements`, `nameStyle`, `birthData`, `limit`; 測字 `text`, `matter`, `sex` | `/name-analysis` | `POST /api/name-analysis/verify`, `/api/name-analysis/generate`, `/api/name-analysis/cezi`, `/api/name-analysis-question` | `skills/name-analysis-consultant/scripts/ask_name_analysis.js` | `name_analysis_verify`, `name_analysis_generate`, `name_analysis_question`, `name_cezi_divination` |
+| **獨立測字占事** | `char` (單字), `question` (事項), `birthDate` (選填八字互補), `sex` | `/cezi` | `POST /api/name-analysis/cezi`, `POST /api/name-analysis-question` | `skills/name-analysis-consultant/scripts/ask_name_analysis.js` | `cezi_divination`, `name_cezi_divination` |
+| **五運六氣養生** | `targetYear`, `currentHour` (時辰 0-23), `birthDate` (先天體質), `question` | `/wellness` (`/yunqi`) | `POST /api/bazi2/yunqi-wellness`, `POST /api/wellness/question` | `skills/bazi2-consultant/scripts/ask_bazi2.js --mode wellness` | `wellness_consultation` |
 | **三術同參會診** | `question`, `category`, `datetime`, `timezone`, `gender`, `method` | `/liuyao` | `POST /api/combo/decision` | `skills/liuyao-consultant/scripts/ask_liuyao.js` | `combo_decision_hecan` |
 | **時間範圍校正** | `startDate`, `endDate`, `timezone`, `precision` | `/` | `GET/POST /api/time/range` | `lib/civil-time.js` | `date_range_normalize` |
 
@@ -283,9 +283,9 @@
 - 數理：五格採 `data/name-analysis/method-profiles.json` 所列版本；81 數理與三才分項呈現，不合併成單一「命運分數」。名字部分超過兩字時標示延伸算法，生肖部首喜忌則因缺乏可驗證來源而未啟用。風格字表可由 `GET /data/name-analysis/name-style-profiles.json` 讀取，方法／來源可由 `GET /data/name-analysis/method-profiles.json` 讀取。
 - 命名候選字取自專案整理且符合字義／筆畫資料的字池，排序參考來源與限制見 `data/name-analysis/SOURCES.md`。CCNC 是中國大陸來源且以一至二字名字為主；長名字僅使用字頻與首兩字的相鄰字統計。語料量不等於台灣新生兒頻率，這些統計不是個人性別判定或姓名品質評分。統計檔可由 `GET /data/name-analysis/name-corpus-profile.json` 查閱，來源授權為 GPL-3.0 並保留授權全文；專案及衍生統計採 AGPL-3.0。
 - 可選 `birthData` 以本地既有 `lib/bazi2.js` 計算；需提供日期、排盤性別，以及出生時間/時辰或明確標示未知，可指定曆法、農曆閏月及子時換日口徑。結果列出四柱、日主、五行分布、強弱依據與喜忌參考，缺時辰時明示時柱未知。出生日期與時間不加入 LLM prompt；姓名驗證／取名輸入與完整結果會送至 Discord webhook。若使用補充解讀，姓名、結果與派生八字摘要（含排盤性別與四柱）會送至設定的 LLM。缺出生地時不做真太陽時校正。性別化風格與生肖部首規則分開處理：風格用字為可覆寫排序偏好，生肖規則因缺乏可驗證來源而未啟用。
-- CLI 範例：`node skills/name-analysis-consultant/scripts/name_analysis_cli.js --verify --name 王小明 --surname 王`；取名範例：`node skills/name-analysis-consultant/scripts/name_analysis_cli.js --generate --surname 王 --length 3 --name-style feminine --include 安`。也接受 JSON stdin。來源授權與欄位清單見 `data/name-analysis/SOURCES.md`。
+- CLI 範例（全走線上 API）：`node skills/name-analysis-consultant/scripts/ask_name_analysis.js --verify --name 王小明 --surname 王`；取名範例：`node skills/name-analysis-consultant/scripts/ask_name_analysis.js --generate --surname 王 --given-name-length 3 --name-style feminine --include-chars 安`。也接受 JSON stdin。來源授權與欄位清單見 `data/name-analysis/SOURCES.md`。
 
-補充問答的 `mode` 請明確指定 `verify` 或 `generate`；驗名需 `name`，取名需 `surname`。紫微純排盤 API `POST /api/ziwei/chart` 可設 `skipRecord: true` 僅回傳命盤、不送 Discord 紀錄；CLI 可用 `skills/ziwei-consultant/scripts/ziwei_cli.js` 直接取得不經 LLM 的排盤。
+補充問答的 `mode` 請明確指定 `verify` 或 `generate`；驗名需 `name`，取名需 `surname`。紫微純排盤 API `POST /api/ziwei/chart` 可設 `skipRecord: true` 僅回傳命盤、不送 Discord 紀錄；薄型 CLI 可用 `skills/ziwei-consultant/scripts/ask_ziwei.js --chart-only` 直接取得不經 LLM 的排盤。
 
 ---
 
@@ -334,43 +334,39 @@ node skills/yinyuan-consultant/scripts/ask_yinyuan.js '{"mode":"fortune","stickN
 # 風水擇日
 node skills/fengshui-consultant/scripts/ask_fengshui.js '{"mode":"zeri","matter":"movein","zeriYear":2026,"zeriMonth":9,"question":"推薦入宅吉日"}'
 
-# 紫微斗數十二宮排盤
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1981-08-11 --shichen 巳 --sex male
+# 紫微斗數十二宮純排盤（線上 API，免耗 LLM）
+node skills/ziwei-consultant/scripts/ask_ziwei.js --chart-only --date 1981-08-11 --shichen 巳 --sex male
 
-# 中文姓名驗證與命名
-node skills/name-analysis-consultant/scripts/name_analysis_cli.js --verify --name 歐陽明月清風
-node skills/name-analysis-consultant/scripts/name_analysis_cli.js --generate --surname 歐陽 --length 3 --include 安
+# 中文姓名驗證與命名（線上 API）
+node skills/name-analysis-consultant/scripts/ask_name_analysis.js --verify --name 歐陽明月清風
+node skills/name-analysis-consultant/scripts/ask_name_analysis.js --generate --surname 歐陽 --given-name-length 3 --include-chars 安
 
 # 紫微斗數未來另一半正緣年齡差與特質速測（免等 LLM）
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1981-08-11 --shichen 巳 --sex male --spouse
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode spouse --date 1981-08-11 --shichen 巳 --sex male
 
 # 紫微斗數男生真實尺寸與戰鬥力快速測算（免等 LLM）
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1981-08-11 --shichen 巳 --sex male --male-size
-
-# 紫微斗數格局明細（可加 --patterns "君臣慶會,日月同宮" 篩選）
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1981-08-11 --shichen 巳 --sex male --patterns
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode male-size --date 1981-08-11 --shichen 巳 --sex male
 
 # 紫微斗數雙人合盤
-node skills/ziwei-consultant/scripts/ziwei_cli.js --match \
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode match \
   --first '{"date":"1981-08-11","shichen":"巳","sex":"male"}' \
   --second '{"date":"1984-03-22","shichen":"午","sex":"female"}'
 
-# 紫微斗數 13 大主題深度論斷（如事業、感情，或一次性輸出全盤）
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --shichen 午 --sex 男 --domain career
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --shichen 午 --sex 男 --all-domains
+# 紫微斗數 13 大主題深度論斷
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode domain --chart-only --date 1990-05-15 --shichen 午 --sex 男 --topic career
 
-# 六爻神卦本機純排盤（純 Node.js 離線，支援銅錢搖卦、大衍筮法、指定爻值）
-node skills/liuyao-consultant/scripts/liuyao_cli.js --question "今年投資運勢" --category "求財投資" --method coins
-node skills/liuyao-consultant/scripts/liuyao_cli.js --question "今年下半年換工作發展如何？" --lines 789687
+# 六爻神卦純排盤（線上 API，支援銅錢搖卦、大衍筮法、指定爻值）
+node skills/liuyao-consultant/scripts/ask_liuyao.js --chart-only --question "今年投資運勢" --category "求財投資" --method coins
+node skills/liuyao-consultant/scripts/ask_liuyao.js --chart-only --question "今年下半年換工作發展如何？" --lines 789687
 
 # 六爻神卦一站式問答解讀
 node skills/liuyao-consultant/scripts/ask_liuyao.js --question "今年下半年換工作發展如何？" --category "事業升遷" --method coins
 
-# 五運六氣與子午流注養生報告（本機離線純計算）
-node skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness --date 1990-05-15
+# 五運六氣與子午流注養生報告（線上純計算）
+node skills/bazi2-consultant/scripts/ask_bazi2.js --mode wellness --chart-only --date 1990-05-15
 
-# 漢字測字占事（本機離線純計算）
-node skills/name-analysis-consultant/scripts/name_analysis_cli.js --cezi --char 安 --question "近期轉職是否順利？" --birth-date 1990-05-15
+# 漢字測字占事（線上純計算）
+node skills/name-analysis-consultant/scripts/ask_name_analysis.js --cezi --char 安 --question "近期轉職是否順利？" --birth-date 1990-05-15
 ```
 
 ---
