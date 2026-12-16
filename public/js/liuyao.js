@@ -1176,9 +1176,9 @@
                             <div class="decision-system-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px;">
                                 <!-- 1. 奇門遁甲 -->
                                 <div class="system-card" style="background: var(--suite-bg-card, rgba(255,255,255,0.03)); border: 1px solid var(--suite-border); border-radius: 10px; padding: 14px;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                                        <strong style="color: var(--suite-primary); font-size: 16.5px;">🚪 奇門遁甲</strong>
-                                        <span class="suite-tag" style="background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 13.5px;">${escapeHtml(qimenData.grade || '吉格')}</span>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 6px;">
+                                        <strong style="color: var(--suite-primary); font-size: 16px;">🚪 奇門遁甲 · ${escapeHtml(qimenData.dimension || '大勢格局')}</strong>
+                                        <span class="suite-tag" style="background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 13px;">${qimenData.score != null ? `${escapeHtml(String(qimenData.score))}分 · ` : ''}${escapeHtml(qimenData.grade || '吉格')}</span>
                                     </div>
                                     <div style="font-size: 15px; color: var(--suite-text-muted); margin-bottom: 6px;">
                                         吉方：<strong>${escapeHtml(qimenData.bestDirection || qimenData.direction || '開門吉方')}</strong> ｜ 門星：<strong>${escapeHtml(qimenData.door || '開門')} · ${escapeHtml(qimenData.star || '天心')}</strong>
@@ -1188,9 +1188,9 @@
 
                                 <!-- 2. 六爻神卦 -->
                                 <div class="system-card" style="background: var(--suite-bg-card, rgba(255,255,255,0.03)); border: 1px solid var(--suite-border); border-radius: 10px; padding: 14px;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                                        <strong style="color: var(--suite-primary); font-size: 16.5px;">🪙 六爻神卦</strong>
-                                        <span class="suite-tag" style="background: #fef3c7; color: #92400e; font-weight: 700; font-size: 13.5px;">${escapeHtml(liuyaoData.grade || '用神有氣')}</span>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 6px;">
+                                        <strong style="color: var(--suite-primary); font-size: 16px;">🪙 六爻神卦 · ${escapeHtml(liuyaoData.dimension || '推進時機')}</strong>
+                                        <span class="suite-tag" style="background: #fef3c7; color: #92400e; font-weight: 700; font-size: 13px;">${liuyaoData.score != null ? `${escapeHtml(String(liuyaoData.score))}分 · ` : ''}${escapeHtml(liuyaoData.grade || '用神有氣')}</span>
                                     </div>
                                     <div style="font-size: 15px; color: var(--suite-text-muted); margin-bottom: 6px;">
                                         主卦：<strong>${escapeHtml(liuyaoData.guaName || '當前卦象')}</strong> ｜ 用神：<strong>${escapeHtml(liuyaoData.yongShen || '世爻得助')}</strong>
@@ -1200,9 +1200,9 @@
 
                                 <!-- 3. 梅花易數 -->
                                 <div class="system-card" style="background: var(--suite-bg-card, rgba(255,255,255,0.03)); border: 1px solid var(--suite-border); border-radius: 10px; padding: 14px;">
-                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                                        <strong style="color: var(--suite-primary); font-size: 16.5px;">🌸 梅花易數</strong>
-                                        <span class="suite-tag" style="background: #fce7f3; color: #be185d; font-weight: 700; font-size: 13.5px;">${escapeHtml(meihuaData.grade || '體用比和')}</span>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 6px;">
+                                        <strong style="color: var(--suite-primary); font-size: 16px;">🌸 梅花易數 · ${escapeHtml(meihuaData.dimension || '互動磁場')}</strong>
+                                        <span class="suite-tag" style="background: #fce7f3; color: #be185d; font-weight: 700; font-size: 13px;">${meihuaData.score != null ? `${escapeHtml(String(meihuaData.score))}分 · ` : ''}${escapeHtml(meihuaData.grade || '體用比和')}</span>
                                     </div>
                                     <div style="font-size: 15px; color: var(--suite-text-muted); margin-bottom: 6px;">
                                         體用：<strong>${escapeHtml(meihuaData.tiYong || '用生體')}</strong> ｜ 卦象：<strong>${escapeHtml(meihuaData.hexagram || '成卦')}</strong>

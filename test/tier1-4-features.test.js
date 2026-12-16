@@ -421,6 +421,10 @@ test('Tier 2B - evaluateDecisionCombo 時區偏移不轉 UTC、確定性起卦�
     const s1330 = evaluateDecisionCombo({ question: '未來合作', category: '事業', datetime: '2026-12-16 13:30' });
     assert.ok(s0930.liuyao.score > s1330.liuyao.score, `官鬼持世發動 (${s0930.liuyao.score}) 應高於忌神子孫旺動剋官 (${s1330.liuyao.score})`);
     assert.notEqual(s0930.meihua.score, s1330.meihua.score, '不同卦象梅花分數應有鑑別度');
+    assert.equal(s0930.qimen.dimension, '大勢格局');
+    assert.equal(s0930.liuyao.dimension, '推進時機');
+    assert.equal(s0930.meihua.dimension, '互動磁場');
+    assert.match(s0930.summary, /大勢格局（奇門）.*推進時機（六爻）.*互動磁場（梅花）/);
 
     const hours12 = ['00:30', '02:30', '04:30', '06:30', '08:30', '10:30', '12:30', '14:30', '16:30', '18:30', '20:30', '22:30'];
     const qmScores = new Set();

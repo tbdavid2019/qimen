@@ -4,6 +4,8 @@
 
 ## [2026-12-16]
 
+- **三卜合參標明三術評分維度（「大勢格局（奇門）｜推進時機（六爻）｜互動磁場（梅花）」）並同步 `888qi-fortune@1.1.3` ([lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[public/js/liuyao.js](public/js/liuyao.js)、[skills/liuyao-consultant/SKILL.md](skills/liuyao-consultant/SKILL.md))**：
+  - 於 `evaluateDecisionCombo` 的 `qimen` / `liuyao` / `meihua` 物件新增 `dimension` 與 `dimensionDesc`，並同步顯示於 `summary`、Web UI 三列卡片標頭與 `liuyao-consultant` Skill 輸出規範，讓使用者直覺理解三術評分落差來自不同決策維度。
 - **修復三卜合參（奇門 × 六爻 × 梅花）與擇日吉時獵手跨時辰撞分與奇門死門誤選吉方問題，並同步 `888qi-fortune@1.1.1` ([lib/qimen.js](lib/qimen.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[packages/888qi-fortune/package.json](packages/888qi-fortune/package.json)、[llms.txt](llms.txt)、[lib/api-docs.js](lib/api-docs.js))**：
   - **奇門遁甲 ([lib/qimen.js](lib/qimen.js))**：改為先算 `geju`（十干克應／門迫／宮迫）與 `yongshen`（專題用神宮）再執行 `overallAnalysis`，將落宮格局、門迫、宮迫、空亡與天盤三奇納入 `overallScore` 連續評分與 `bestGong` 篩選；徹底排除中五宮與四凶門（死門／傷門／驚門／杜門）被誤選為「吉氣最佳方位」。
   - **三卜合參 ([lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：
