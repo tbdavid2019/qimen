@@ -63,25 +63,25 @@ npx -y 888qi-fortune@latest update --if-stale
 ## CLI 與 HTTP API 調用
 
 ```bash
-# 1. 本機純 Node.js 六爻排盤（支援 coins / dayan / datetime / manual / combo）
-node skills/liuyao-consultant/scripts/liuyao_cli.js --question "今年投資運勢" --category "財運" --method coins
-node skills/liuyao-consultant/scripts/liuyao_cli.js --question "轉換工作跑道" --category "事業" --lines 789687
+# 1. 線上純排盤 JSON（POST /api/liuyao，支援 coins / dayan / datetime / manual）
+node skills/liuyao-consultant/scripts/ask_liuyao.js --chart-only --question "今年投資運勢" --category "財運" --method coins
+node skills/liuyao-consultant/scripts/ask_liuyao.js --chart-only --question "轉換工作跑道" --category "事業" --lines 789687
 
-# 2. 重大決策三卜合參（確定性時間起卦，liuyao_cli.js 與 ask_liuyao.js 均支援）
-node skills/liuyao-consultant/scripts/liuyao_cli.js --method combo --question "下個月轉職是否順利？" --category "事業" --datetime "2026-12-13 07:46"
+# 2. 重大決策三卜合參（POST /api/combo/decision，確定性時間起卦）
+node skills/liuyao-consultant/scripts/ask_liuyao.js --method combo --question "下個月轉職是否順利？" --category "事業" --datetime "2026-12-13 07:46"
 
-# 3. API 與 LLM 問答腳本
+# 3. 線上排盤＋AI 解讀（POST /api/liuyao-question）
 node skills/liuyao-consultant/scripts/ask_liuyao.js --question "下個月轉職是否順利？" --category "事業升遷" --method datetime --datetime "2026-12-13 07:46"
 ```
 
-### 支援端點與旗標（`liuyao_cli.js` & `ask_liuyao.js` 完全對齊）
+### 支援端點與旗標（全走 `https://qi.david888.com` 線上 API）
 - **HTTP API**：
   - `POST /api/liuyao`（純排盤 JSON；支援 `method: "coins" | "dayan" | "datetime" | "manual"`）
   - `POST /api/liuyao-question`（排盤＋AI 解讀）
   - `GET / POST /api/liuyao/toss-coin`（單次模擬三枚銅錢搖卦，回傳 `coins: [2|3, 2|3, 2|3]`、`value: 6|7|8|9` 與 `description`；可連搖 6 次收集初爻至上爻後，以 `method: "manual"` + `lines` 送入 `/api/liuyao` 或 `/api/liuyao-question`）
   - `POST /api/liuyao/cast-dayan`（大衍之數 49 策三變成爻，回傳 6 位爻值字串 `lines`）
   - `POST /api/combo/decision`（三卜合參確定性計算：`question`、`category`、`datetime`、`timezone`、`gender`）
-- **兩支腳本共同支援**：inline JSON、stdin JSON 與旗標 `--question`、`--method coins|dayan|datetime|manual|combo`、`--lines`（6 位 6/7/8/9）、`--category`（上述完整對照表所有值）、`--gender` / `--sex`（`男` | `女`）、`--datetime`、`--timezone`（預設 `+08:00`）、`--timezoneOffset`。
+- **`ask_liuyao.js`（線上薄型 HTTP CLI）**：支援 inline JSON、stdin JSON 與旗標 `--chart-only`、`--question`、`--method coins|dayan|datetime|manual|combo|toss-coin|cast-dayan`、`--lines`（6 位 6/7/8/9）、`--category`（上述完整對照表所有值）、`--gender` / `--sex`（`男` | `女`）、`--datetime`、`--timezone`（預設 `+08:00`）、`--timezoneOffset`。可用 `QIMEN_API_BASE_URL` 覆寫站址。
 
 ---
 

@@ -3,7 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const http = require('node:http');
+const os = require('node:os');
+const { execFile, execSync } = require('node:child_process');
+const { promisify } = require('node:util');
 
+const run = promisify(execFile);
 const root = path.join(__dirname, '..');
 const skills = [
     ['qimen-consultant', 'ask_qimen.js'],
@@ -18,12 +22,17 @@ const skills = [
     ['name-analysis-consultant', 'ask_name_analysis.js']
 ];
 
-test('新增服務都有 JavaScript Skill 與獨立腳本', () => {
+test('所有服務都有 JavaScript Skill 與純線上薄型 HTTP 腳本（無離線計算腳本）', () => {
     for (const [skillName, scriptName] of skills) {
-        const skillPath = path.join(root, 'skills', skillName, 'SKILL.md');
-        const scriptPath = path.join(root, 'skills', skillName, 'scripts', scriptName);
+        const skillDir = path.join(root, 'skills', skillName);
+        const skillPath = path.join(skillDir, 'SKILL.md');
+        const scriptPath = path.join(skillDir, 'scripts', scriptName);
         assert.equal(fs.existsSync(skillPath), true, `${skillName} 缺少 SKILL.md`);
         assert.equal(fs.existsSync(scriptPath), true, `${skillName} 缺少 ${scriptName}`);
+
+        const scriptFiles = fs.readdirSync(path.join(skillDir, 'scripts')).filter(f => f.endsWith('.js'));
+        assert.deepEqual(scriptFiles, [scriptName], `${skillName} 應僅保留薄型 HTTP 腳本 ${scriptName}，不得殘留離線腳本`);
+
         const content = fs.readFileSync(skillPath, 'utf8');
         assert.match(content, new RegExp(`name:\\s*${skillName}`));
         assert.match(content, /description:\s*.+/);
@@ -32,12 +41,12 @@ test('新增服務都有 JavaScript Skill 與獨立腳本', () => {
     }
 });
 
-test('Skill 腳本只使用 Node.js JavaScript，不依賴 Python', () => {
+test('Skill 腳本皆為零依賴 Node.js 薄型 HTTP 轉發器（不使用 Python 或本地離線 lib/）', () => {
     for (const [skillName, scriptName] of skills) {
         const scriptPath = path.join(root, 'skills', skillName, 'scripts', scriptName);
-        if (!fs.existsSync(scriptPath)) continue;
         const content = fs.readFileSync(scriptPath, 'utf8');
         assert.doesNotMatch(content, /python|\.py\b/i, skillName);
+        assert.doesNotMatch(content, /requireLib|lunar-javascript/i, `${skillName} 不得直接依賴本地離線計算核心`);
         assert.match(content, /fetch\(/, skillName);
     }
 });
@@ -58,115 +67,103 @@ test('共用 Skill CLI 輸入解析器支援 JSON、旗標與位置參數', asyn
     );
 });
 
-test('所有獨立 CLI 腳本（bazi, qimen, ziwei, fengshui, yinyuan, tarot）均可正常獨立執行', () => {
-    const { execSync } = require('child_process');
-
-    const fsStdout = execSync('node skills/fengshui-consultant/scripts/fengshui_cli.js --mode yangzhai --facing 南', { encoding: 'utf-8' });
-    const fsRes = JSON.parse(fsStdout);
-    assert.equal(fsRes.eightMansions.house, '坎宅');
-
-    const yyStdout = execSync('node skills/yinyuan-consultant/scripts/yinyuan_cli.js --mode fortune --seed 12345', { encoding: 'utf-8' });
-    const yyRes = JSON.parse(yyStdout);
-    assert.ok(yyRes.poem);
-
-    const zwStdout = execSync('node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --time 12:00', { encoding: 'utf-8' });
-    const zwRes = JSON.parse(zwStdout);
-    assert.equal(zwRes.bureau, '土五局');
-
-    const bzStdout = execSync('node skills/bazi2-consultant/scripts/bazi_cli.js --date 1990-05-15 --time 12:00', { encoding: 'utf-8' });
-    const bzRes = JSON.parse(bzStdout);
-    assert.equal(bzRes.fourPillars.length, 4);
-
-    const qmStdout = execSync('node skills/qimen-consultant/scripts/qimen_cli.js --time-input "2026-08-28 15:00:00"', { encoding: 'utf-8' });
-    const qmRes = JSON.parse(qmStdout);
-    assert.equal(qmRes.schema_version, 'mainline-cn-v1');
-    assert.ok(qmRes.chart.palaces.length === 9);
-    assert.ok(qmRes.normalized_input.solar_time.startsWith('2026-08-28'), 'qimen_cli.js 必須實際套用 --time-input 日期');
-    assert.equal(qmRes.warnings.includes('使用執行當前時間自動起盤'), false);
-
-    assert.throws(
-        () => execSync('node skills/qimen-consultant/scripts/qimen_cli.js --datetime --mode advanced', { encoding: 'utf-8', stdio: 'pipe' }),
-        /缺少有效的值/
-    );
-    assert.throws(
-        () => execSync('node skills/qimen-consultant/scripts/qimen_cli.js --mode advance', { encoding: 'utf-8', stdio: 'pipe' }),
-        /不支援的時間精度模式/
-    );
-
-    const zwGenderStdout = execSync('node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --time 12:00 --gender 女', { encoding: 'utf-8' });
-    const zwGenderRes = JSON.parse(zwGenderStdout);
-    assert.equal(zwGenderRes.normalized_input.sex, '女');
-
-    const trStdout = execSync('node skills/tarot-consultant/scripts/tarot_cli.js --spread three --seed 999', { encoding: 'utf-8' });
-    const trRes = JSON.parse(trStdout);
-    assert.equal(trRes.cards.length, 3);
-
-    const lyLocalStdout = execSync('node skills/liuyao-consultant/scripts/liuyao_cli.js --lines 789687 --question 測試', { encoding: 'utf-8' });
-    const lyLocalRes = JSON.parse(lyLocalStdout);
-    assert.equal(lyLocalRes.benGua.name, '山火賁');
-    assert.equal(lyLocalRes.zhuxiRule.movingCount, 2);
-
-    const bzWellnessStdout = execSync('node skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness --date 1990-05-15', { encoding: 'utf-8' });
-    const bzWellnessRes = JSON.parse(bzWellnessStdout);
-    assert.ok(bzWellnessRes.annualYunqi);
-    assert.ok(bzWellnessRes.meridianClock);
-
-    const ceziStdout = execSync('node skills/name-analysis-consultant/scripts/name_analysis_cli.js --cezi --char 安 --question 轉職', { encoding: 'utf-8' });
-    const ceziRes = JSON.parse(ceziStdout);
-    assert.equal(ceziRes.success, true);
-    assert.equal(ceziRes.result.char, '安');
-
-    const lyStdout = execSync('node skills/liuyao-consultant/scripts/ask_liuyao.js --lines 789687 --question 測試', { encoding: 'utf-8' });
-    const lyRes = JSON.parse(lyStdout);
-    assert.equal(lyRes.result.benGua.name, '山火賁');
-});
-
-test('風水 Skill evaluate-layout 模式路由本地 API 且不要求 question', async () => {
+test('各薄型 HTTP 腳本正確路由至線上 API 端點（含 --chart-only 與專題模式）', async () => {
     const requests = [];
     const server = http.createServer((req, res) => {
         let body = '';
         req.on('data', chunk => { body += chunk; });
         req.on('end', () => {
-            requests.push({ method: req.method, url: req.url, body: JSON.parse(body) });
+            requests.push({ method: req.method, url: req.url, body: body ? JSON.parse(body) : null });
             res.writeHead(200, { 'content-type': 'application/json' });
-            res.end(JSON.stringify({ success: true, layoutEvaluation: { findings: [] } }));
+            res.end(JSON.stringify({ success: true, ok: true }));
         });
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const { execFile } = require('node:child_process');
-    const { promisify } = require('node:util');
-    const run = promisify(execFile);
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    const env = { ...process.env, QIMEN_API_BASE_URL: baseUrl };
+
     try {
-        const baseUrl = `http://127.0.0.1:${server.address().port}`;
         await run(process.execPath, [
             path.join(root, 'skills/fengshui-consultant/scripts/ask_fengshui.js'),
             JSON.stringify({ mode: 'evaluate-layout', layoutObjects: { '南': ['door.main'] } })
-        ], { env: { ...process.env, QIMEN_API_BASE_URL: baseUrl } });
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/liuyao-consultant/scripts/ask_liuyao.js'),
+            '--method', 'combo', '--question', '轉職是否順利', '--category', '事業'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/liuyao-consultant/scripts/ask_liuyao.js'),
+            '--mode', 'toss-coin'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/qimen-consultant/scripts/ask_qimen.js'),
+            '--chart-only', '--datetime', '2026-08-28 15:00:00', '--purpose', '事業'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/ziwei-consultant/scripts/ask_ziwei.js'),
+            '--mode', 'spouse', '--date', '1990-05-15', '--time', '12:00', '--sex', '男'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/bazi2-consultant/scripts/ask_bazi2.js'),
+            '--mode', 'saju', '--chart-only', '--date', '1990-05-15', '--time', '12:00', '--sex', '男'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/tarot-consultant/scripts/ask_tarot.js'),
+            '--mode', 'numerology', '--birth-date', '1981-08-11'
+        ], { env });
+
+        await run(process.execPath, [
+            path.join(root, 'skills/name-analysis-consultant/scripts/ask_name_analysis.js'),
+            '--cezi', '--chart-only', '--char', '安'
+        ], { env });
     } finally {
+        server.closeAllConnections?.();
         await new Promise(resolve => server.close(resolve));
     }
-    assert.equal(requests.length, 1);
-    assert.equal(requests[0].method, 'POST');
+
     assert.equal(requests[0].url, '/api/fengshui/evaluate-layout');
-    assert.equal(requests[0].body.mode, 'evaluate-layout');
     assert.equal(requests[0].body.question, undefined);
-    assert.deepEqual(requests[0].body.layoutObjects, { '南': ['door.main'] });
+    assert.equal(requests[1].url, '/api/combo/decision');
+    assert.equal(requests[2].url, '/api/liuyao/toss-coin');
+    assert.equal(requests[3].method, 'GET');
+    assert.match(requests[3].url, /^\/api\/qimen\?/);
+    assert.equal(requests[4].url, '/api/ziwei/spouse');
+    assert.equal(requests[5].url, '/api/saju/chart');
+    assert.equal(requests[6].url, '/api/tarot/numerology');
+    assert.equal(requests[7].url, '/api/name-analysis/cezi');
 });
 
-test('888qi-fortune CLI 支援同步打包、安裝至外部目錄並以共享計算核心離線執行', () => {
-    const os = require('node:os');
-    const { execSync } = require('node:child_process');
+test('888qi-fortune CLI 僅打包輕量線上 Skills（不打包離線 lib/data/lunar），安裝後可從外部目錄呼叫線上 API', async () => {
     const { syncBundle } = require('../scripts/sync-fortune-package');
 
     const bundleDir = syncBundle();
-    assert.equal(fs.existsSync(path.join(bundleDir, 'lib/qimen.js')), true);
+    assert.equal(fs.existsSync(path.join(bundleDir, 'lib')), false, '不應打包離線 lib/');
+    assert.equal(fs.existsSync(path.join(bundleDir, 'data')), false, '不應打包離線 data/');
     assert.equal(fs.existsSync(path.join(bundleDir, 'skills/_shared/runtime.js')), true);
 
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), '888qi-fortune-test-'));
     const fortuneHome = path.join(tmpRoot, '.888qi-fortune');
     const agentSkillsDir = path.join(tmpRoot, 'agent-skills');
     const cliBin = path.join(root, 'packages/888qi-fortune/bin/888qi-fortune.js');
-    const env = { ...process.env, QIMEN_FORTUNE_HOME: fortuneHome };
+
+    const seenUrls = [];
+    const server = http.createServer((req, res) => {
+        seenUrls.push(req.url);
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ success: true, source: 'mock-online-api' }));
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const env = {
+        ...process.env,
+        QIMEN_FORTUNE_HOME: fortuneHome,
+        QIMEN_API_BASE_URL: `http://127.0.0.1:${server.address().port}`
+    };
 
     try {
         const installOut = execSync(
@@ -176,30 +173,17 @@ test('888qi-fortune CLI 支援同步打包、安裝至外部目錄並以共享�
         assert.match(installOut, /安裝完成/);
         assert.equal(fs.existsSync(path.join(agentSkillsDir, '_shared')), false, 'Agent skills 目錄不應污染 _shared 資料夾');
         assert.equal(fs.existsSync(path.join(agentSkillsDir, 'qimen-consultant/SKILL.md')), true);
-        assert.equal(fs.existsSync(path.join(fortuneHome, 'engine/node_modules/lunar-javascript/package.json')), true);
+        assert.equal(fs.existsSync(path.join(fortuneHome, 'engine/lib')), false, '不應安裝離線計算核心');
 
-        // 完全脫離 repo 工作目錄執行安裝後的離線算盤腳本
-        const qimenOut = execSync(
-            `node "${path.join(agentSkillsDir, 'qimen-consultant/scripts/qimen_cli.js')}" --time-input "2026-08-28 15:00:00"`,
+        // 脫離 repo 工作目錄執行安裝後的薄型 HTTP 腳本
+        const { stdout: liuyaoOut } = await run(
+            process.execPath,
+            [path.join(agentSkillsDir, 'liuyao-consultant/scripts/ask_liuyao.js'), '--chart-only', '--lines', '789687'],
             { encoding: 'utf-8', env, cwd: os.tmpdir() }
         );
-        const qimenJson = JSON.parse(qimenOut);
-        assert.equal(qimenJson.schema_version, 'mainline-cn-v1');
+        assert.equal(JSON.parse(liuyaoOut).source, 'mock-online-api');
+        assert.equal(seenUrls.includes('/api/liuyao'), true);
 
-        const ziweiOut = execSync(
-            `node "${path.join(agentSkillsDir, 'ziwei-consultant/scripts/ziwei_cli.js')}" --date 1990-05-15 --time 12:00`,
-            { encoding: 'utf-8', env, cwd: os.tmpdir() }
-        );
-        const ziweiJson = JSON.parse(ziweiOut);
-        assert.equal(ziweiJson.bureau, '土五局');
-
-        const ceziOut = execSync(
-            `node "${path.join(agentSkillsDir, 'name-analysis-consultant/scripts/name_analysis_cli.js')}" --cezi --char 安 --question 轉職`,
-            { encoding: 'utf-8', env, cwd: os.tmpdir() }
-        );
-        assert.equal(JSON.parse(ceziOut).result.char, '安');
-
-        // 24 小時內再次執行 --if-stale 應秒速略過
         const staleOut = execSync(
             `node "${cliBin}" update --if-stale`,
             { encoding: 'utf-8', env, cwd: os.tmpdir() }
@@ -207,25 +191,22 @@ test('888qi-fortune CLI 支援同步打包、安裝至外部目錄並以共享�
         assert.match(staleOut, /已為最新狀態/);
 
         const statusOut = execSync(`node "${cliBin}" status`, { encoding: 'utf-8', env, cwd: os.tmpdir() });
-        assert.match(statusOut, /曆法核心 \(lunar-javascript\): OK/);
+        assert.match(statusOut, /online API-first/);
 
         const statusJson = JSON.parse(execSync(`node "${cliBin}" ls --json`, { encoding: 'utf-8', env, cwd: os.tmpdir() }));
+        assert.equal(statusJson.mode, 'online-api-first');
         assert.equal(statusJson.engineReady, true);
-        assert.equal(statusJson.lunarReady, true);
         assert.equal(statusJson.targets.length, 1);
         assert.equal(statusJson.targets[0].skillCount, 11);
         assert.ok(statusJson.skills.includes('fortune-router'));
-
-        const helpOut = execSync(`node "${cliBin}" --help`, { encoding: 'utf-8', env, cwd: os.tmpdir() });
-        assert.match(helpOut, /antigravity/);
-        assert.match(helpOut, /cursor/);
-        assert.match(helpOut, /--json/);
 
         const removeJson = JSON.parse(execSync(`node "${cliBin}" remove --json`, { encoding: 'utf-8', env, cwd: os.tmpdir() }));
         assert.equal(removeJson.ok, true);
         assert.equal(fs.existsSync(path.join(agentSkillsDir, 'qimen-consultant')), false);
         assert.equal(fs.existsSync(fortuneHome), false);
     } finally {
+        server.closeAllConnections?.();
+        await new Promise(resolve => server.close(resolve));
         fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
 });

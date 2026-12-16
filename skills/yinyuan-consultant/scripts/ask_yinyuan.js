@@ -10,7 +10,13 @@ async function readInput() {
 async function main() {
     const input = await readInput();
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
-    const response = await fetch(`${baseUrl}/api/yinyuan-question`, {
+    let endpoint = '/api/yinyuan-question';
+    if (input.mode === 'match' || (input.mode === 'zodiac' && (input.chartOnly === true || !input.question))) {
+        endpoint = '/api/yinyuan/match';
+    } else if (input.chartOnly === true || !input.question) {
+        endpoint = '/api/yinyuan/reading';
+    }
+    const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input)

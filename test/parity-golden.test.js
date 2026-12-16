@@ -148,20 +148,6 @@ test('6. 風水：三元玄空 24 山九運四大格局與動態擇日三煞排�
     }
 });
 
-test('7. 奇門：CLI 支援 inline JSON 與 stdin 輸入，輸出 mainline-cn-v1 結構', () => {
-    const scriptPath = path.join(__dirname, '..', 'skills', 'qimen-consultant', 'scripts', 'qimen_cli.js');
-    const inlineJson = JSON.stringify({ question: '測試inline', time_input: '2026-08-28 14:00' });
-    const stdout = execSync(`node "${scriptPath}" '${inlineJson}'`, {
-        encoding: 'utf8'
-    });
-
-    const output = JSON.parse(stdout);
-    assert.equal(output.schema_version, 'mainline-cn-v1');
-    assert.equal(output.normalized_input.question, '測試inline');
-    assert.ok(output.chart.palaces.length === 9);
-    assert.ok(output.chart.hidden_yi);
-});
-
 test('8. 姻緣：單人生肖或缺少雙方資訊時嚴格拒絕假配對', () => {
     // 缺少第二方生肖
     assert.throws(() => {

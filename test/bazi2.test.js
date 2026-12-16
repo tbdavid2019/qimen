@@ -38,14 +38,6 @@ test('八字二完整計算各類吉凶神煞（天乙、文昌、天德、太�
     assert.ok(chart.profile.startYunAge.includes('歲'));
 });
 
-test('八字二 CLI 腳本可正常執行並輸出 JSON', () => {
-    const { execSync } = require('child_process');
-    const stdout = execSync('node skills/bazi2-consultant/scripts/bazi_cli.js --date 1990-05-15 --time 12:00 --sex 男', { encoding: 'utf-8' });
-    const result = JSON.parse(stdout);
-    assert.equal(result.fourPillars.length, 4);
-    assert.ok(result.shensha.length > 0);
-});
-
 test('天文經緯度真太陽時與均時差 (EOT) 校正精確性', () => {
     const { calculateTrueSolarTime, CITY_COORDINATES } = require('../lib/solar-time');
     assert.ok(CITY_COORDINATES['台北市']);

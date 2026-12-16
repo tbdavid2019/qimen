@@ -63,27 +63,35 @@ npx -y 888qi-fortune@latest update --if-stale
 
 ## 第二階段：排盤計算與分析
 
-排盤交由本地純 Node.js CLI 腳本與 API 計算：
+排盤一律交由線上 API（`https://qi.david888.com`）透過薄型 HTTP 腳本 `ask_bazi2.js` 計算：
 
 ```bash
+# 標準四柱與 AI 深度諮詢（POST /api/bazi2-question）
 node skills/bazi2-consultant/scripts/ask_bazi2.js --date 1990-05-15 --time 12:00 --sex 男 --question "我想了解未來的事業格局與財運"
+
+# 純排盤 JSON（POST /api/bazi2/chart，不耗遠端 LLM）
+node skills/bazi2-consultant/scripts/ask_bazi2.js --chart-only --date 1990-05-15 --time 12:00 --sex 男
+
+# 韓式現代四柱 (K-Saju · 18장 평생사주，POST /api/saju/chart)
+node skills/bazi2-consultant/scripts/ask_bazi2.js --mode saju --chart-only --date 1990-05-15 --time 12:00 --sex 男
+
+# 五運六氣與子午流注養生報告（POST /api/bazi2/yunqi-wellness）
+node skills/bazi2-consultant/scripts/ask_bazi2.js --mode wellness --chart-only --birthDate 1990-05-15
+
+# 四柱反查西曆生辰（POST /api/bazi2/inverse-lookup）
+node skills/bazi2-consultant/scripts/ask_bazi2.js --mode inverse-lookup --pillars "庚午 辛巳 庚辰 壬午"
+
+# 時辰敏感度校準分析（POST /api/bazi2/time-sensitivity）
+node skills/bazi2-consultant/scripts/ask_bazi2.js --mode time-sensitivity --date 1990-05-15 --time-range morning
 ```
 
-或使用底層純計算腳本 `bazi_cli.js` / `bazi2.js` 進行高級模式推演：
-- **標準四柱與稱骨、五運六氣**：`node skills/bazi2-consultant/scripts/bazi_cli.js --date 1990-05-15 --time 12:00 --sex 男`
-- **韓式現代四柱 (K-Saju · 18장 평생사주)**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode saju --date 1990-05-15 --time 12:00 --sex 男`
-- **五運六氣與子午流注養生報告**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode wellness --birthDate 1990-05-15`
-- **四柱反查西曆生辰**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode inverse --pillars "庚午 辛巳 庚辰 壬午"`
-- **時辰敏感度校準分析**：`node skills/bazi2-consultant/scripts/bazi_cli.js --mode sensitivity --date 1990-05-15 --time-range morning`
+亦可直接發送 `POST /api/bazi2/chart`、`POST /api/bazi2-question`、`POST /api/saju/chart`、`POST /api/saju-question`、`POST /api/bazi2/yunqi-wellness`、`POST /api/wellness-question` 獲取結構化排盤與命理解讀。海外或南半球出生請直接帶入 `longitude`（東經正／西經負）、`latitude`（北緯正／南緯負）與選填 `isDST: true`（夏令時間回調 1 小時），系統會自動計算真太陽時並標註 `hemisphere: "south"`。
 
-或透過 API 模式發送 `POST /api/bazi2-question`（可指定 `mode: "saju"`）或專屬端點 `POST /api/saju-question`、`POST /api/wellness-question` 獲取結構化排盤與命理解讀。海外或南半球出生請直接帶入 `longitude`（東經正／西經負）、`latitude`（北緯正／南緯負）與選填 `isDST: true`（夏令時間回調 1 小時），系統會自動計算真太陽時並標註 `hemisphere: "south"`。
-
-### `ask_bazi2.js` 與 `bazi_cli.js` 參數
+### `ask_bazi2.js`（線上薄型 HTTP CLI）參數
 
 支援 inline JSON、stdin JSON，以及下列命令列旗標：
-- **共用排盤旗標**（`ask_bazi2.js` 與 `bazi_cli.js` 皆支援）：`--date`（`YYYY-MM-DD`）、`--time`、`--shichen`、`--hour`、`--sex`、`--calendar`（`solar` / `lunar`）、`--leap`、`--deceasedYear`、`--allowUnknownHour`、`--name`、`--formerName`、`--place`、`--longitude`、`--latitude`、`--std-meridian`、`--is-dst`。
-- **`ask_bazi2.js`（HTTP AI 諮詢端點）專屬旗標**：`--question`、`--lang`、`--conversationHistory`、`--mode`（`ziping` / `saju`）。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
-- **`bazi_cli.js`（離線純計算腳本）專屬旗標**：`--mode`（`chart` / `saju` / `wellness` / `inverse` / `sensitivity`）、`--birthDate`（養生先天體質生日）、`--pillars`（四柱反查字串）、`--time-range`（`all` / `morning` / `afternoon` / `evening` / `night`）、`--start-year`、`--end-year`。
+- **核心排盤旗標**：`--date`（`YYYY-MM-DD`）、`--time`、`--shichen`、`--hour`、`--sex`、`--calendar`（`solar` / `lunar`）、`--leap`、`--deceasedYear`、`--allowUnknownHour`、`--name`、`--formerName`、`--place`、`--longitude`、`--latitude`、`--std-meridian`、`--is-dst`。
+- **模式與問答旗標**：`--chart-only`（純排盤免 LLM）、`--mode`（`chart` / `ziping` / `saju` / `wellness` / `inverse-lookup` / `time-sensitivity`）、`--question`、`--birthDate`、`--pillars`、`--time-range`（`all` / `morning` / `afternoon` / `evening` / `night`）、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 
 ---
 

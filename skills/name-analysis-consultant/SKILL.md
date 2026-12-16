@@ -30,45 +30,44 @@ npx -y 888qi-fortune@latest update --if-stale
 - **不適用時請轉交**：純時間／數字起卦 → `meihua-consultant`；重大決策多術交叉驗證 → `fortune-router`（三卜合參）。
 
 
-以 Node.js 本地姓名引擎進行中文姓名驗證與命名候選整理。輸出只供文化參考，不做命運保證或恐懼式解讀。
+以線上姓名與測字 API（`https://qi.david888.com`）進行中文姓名驗證、命名候選整理與單字測字占事。輸出只供文化參考，不做命運保證或恐懼式解讀。
 
 ## 指令
 
-腳本：`scripts/name_analysis_cli.js`。可將一個 JSON 物件透過 stdin 傳入，也可使用命令列參數。標準輸出為 JSON；錯誤輸出到 stderr 並以非零狀態結束。
+薄型 HTTP 腳本：`scripts/ask_name_analysis.js`（預設呼叫 `https://qi.david888.com`，可用 `QIMEN_API_BASE_URL` 覆寫）。支援 inline JSON、stdin JSON 與命令列旗標。
 
-### 驗證姓名
+### 驗證姓名（`POST /api/name-analysis/verify`）
 
 ```sh
-node skills/name-analysis-consultant/scripts/name_analysis_cli.js --verify --name 王小明 --surname 王 --profile taiwanKangxi
+node skills/name-analysis-consultant/scripts/ask_name_analysis.js --verify --name 王小明 --surname 王 --profile taiwanKangxi
 ```
 
 必填 `--name`：2–8 個漢字。可選 `--surname` 明確指定姓名開頭的 1–7 個漢字；若省略，從姓氏索引推測並回報切分歧義。`--profile` 為 `taiwanKangxi`（預設）或 `modern`。
 
-### 產生命名候選
+### 產生命名候選（`POST /api/name-analysis/generate`）
 
 ```sh
-node skills/name-analysis-consultant/scripts/name_analysis_cli.js --generate --surname 歐陽 --length 3 --include 安 --exclude 凶 --element 木 --name-style feminine --limit 20
+node skills/name-analysis-consultant/scripts/ask_name_analysis.js --generate --surname 歐陽 --given-name-length 3 --name-style feminine --limit 20
 ```
 
 - `--surname`：1–3 個漢字。
-- `--length`：名字部分 1–4 個漢字；完整姓名最長 7 個漢字。
-- `--include`、`--exclude`：字串中的每個漢字視為一項硬條件。
-- `--element`：以逗號分隔的五行偏好，例如 `木,水`；只影響候選排序，缺失五行不補猜。
-- `--name-style`：`auto`（預設）、`feminine`、`masculine` 或 `neutral`。`auto` 參照已提供的 `birthData.sex`／`--birth-sex` 作常見命名風格排序；沒有性別資料時採中性。排序結合獨立整理的風格字表與 CCNC 365 萬筆語料的聚合用字／相鄰字組統計，不是性別分類器；可以明確覆寫，也不會把其他名字排除。每個候選會回報相符及風格不同的字、統計參考數。來源範圍與授權見 `data/name-analysis/SOURCES.md`。
+- `--given-name-length`：名字部分 1–4 個漢字；完整姓名最長 7 個漢字。
+- `--include-chars`、`--exclude-chars`：硬性必含／排除漢字。
+- `--desired-elements`：五行偏好（如 `["木","水"]`）；只影響候選排序，缺失五行不補猜。
+- `--name-style`：`auto`（預設）、`feminine`、`masculine` 或 `neutral`。
 - `--limit`：最多 50，預設 20。
 - `--profile`：`taiwanKangxi` 或 `modern`。
-- 可選八字參考：`--birth-date 1990-01-02 --birth-sex 女 --birth-calendar lunar --leap-month --birth-time 13:20 --zi-mode early_late`。如不清楚出生時間，使用 `--unknown-hour` 明確改用三柱參考。出生資料以本地既有 Node.js 八字算法計算；未提供出生地座標時不作真太陽時校正。
 
 stdin 範例：
 
 ```sh
-echo '{"mode":"verify","name":"歐陽明月清風","profile":"taiwanKangxi"}' | node skills/name-analysis-consultant/scripts/name_analysis_cli.js
+echo '{"mode":"verify","name":"歐陽明月清風","profile":"taiwanKangxi","chartOnly":true}' | node skills/name-analysis-consultant/scripts/ask_name_analysis.js
 ```
 
-### 測字占事 (`--cezi` / `--mode cezi`)
+### 測字占事（`POST /api/name-analysis/cezi` / `/api/name-analysis-question`）
 
 ```sh
-node skills/name-analysis-consultant/scripts/name_analysis_cli.js --cezi --char 安 --question "近期轉職是否順利？" --birth-date 1990-05-15
+node skills/name-analysis-consultant/scripts/ask_name_analysis.js --cezi --char 安 --question "近期轉職是否順利？" --birth-date 1990-05-15
 ```
 
 - 必填 `--char`（或 `--text` / `--character`）：單一正體或簡體漢字。

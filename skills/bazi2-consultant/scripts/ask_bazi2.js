@@ -10,7 +10,20 @@ async function readInput() {
 async function main() {
     const input = await readInput();
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
-    const response = await fetch(`${baseUrl}/api/bazi2-question`, {
+    let endpoint = '/api/bazi2-question';
+    if (input.mode === 'saju') {
+        endpoint = (input.chartOnly === true || !input.question) ? '/api/saju/chart' : '/api/saju-question';
+    } else if (input.mode === 'wellness' || input.mode === 'yunqi') {
+        endpoint = (input.chartOnly === true || !input.question) ? '/api/bazi2/yunqi-wellness' : '/api/wellness-question';
+    } else if (input.mode === 'inverse-lookup') {
+        endpoint = '/api/bazi2/inverse-lookup';
+    } else if (input.mode === 'time-sensitivity') {
+        endpoint = '/api/bazi2/time-sensitivity';
+    } else if (input.chartOnly === true || input.mode === 'chart' || !input.question) {
+        endpoint = '/api/bazi2/chart';
+    }
+
+    const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input)

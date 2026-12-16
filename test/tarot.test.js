@@ -86,15 +86,6 @@ test('塔羅生命靈數正確歸約計算並對應大阿爾克那靈魂象徵�
     assert.equal(reading.relations.elementCounts['風'], expectedWind);
 });
 
-test('塔羅生命靈數獨立 CLI 腳本 (tarot_numerology.js) 正常獨立執行', () => {
-    const { execSync } = require('child_process');
-    const stdout = execSync('node skills/tarot-consultant/scripts/tarot_numerology.js --birth-date 1981-08-11', { encoding: 'utf-8' });
-    const result = JSON.parse(stdout);
-    assert.equal(result.success, true);
-    assert.equal(result.lifeNumber, 2);
-    assert.equal(result.soulCard.name, '女祭司');
-});
-
 test('塔羅 API /api/tarot/numerology 與 /api/tarot/cards 正常運作', async () => {
     const http = require('node:http');
     const app = require('../app');

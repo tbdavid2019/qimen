@@ -4,6 +4,9 @@
 
 ## [2026-12-17]
 
+- **全面改為純線上 API-First 架構，徹底移除離線計算引擎並升版 `888qi-fortune@2.0.0` ([scripts/sync-fortune-package.js](scripts/sync-fortune-package.js)、[packages/888qi-fortune/bin/888qi-fortune.js](packages/888qi-fortune/bin/888qi-fortune.js)、[skills/_shared/runtime.js](skills/_shared/runtime.js)、[AGENTS.md](AGENTS.md))**：
+  - 移除全部 11 支本機離線計算腳本（`*_cli.js`、`bazi2.js`、`fengshui.js`、`tarot_numerology.js`），所有 `ask_*.js` 統一為零依賴薄型 HTTP 轉發器並完整支援 `--chart-only` 與各專題子端點（`combo`、`toss-coin`、`saju`、`wellness`、`spouse`、`male-size`、`match`、`domain`、`numerology`、`verify`、`generate`、`cezi`、`zeri`）。
+  - `888qi-fortune@2.0.0` 移除 `lunar-javascript` 依賴且不再打包 `lib/`、`data/`、`lang/`，確保日後修復演算法推上 Vercel 即全體客戶端立即生效，杜絕舊版離線客戶端算錯。
 - **補齊六爻銅錢搖卦與大衍筮法子端點文件並同步 `888qi-fortune@1.1.4` ([skills/liuyao-consultant/SKILL.md](skills/liuyao-consultant/SKILL.md)、[lib/api-docs.js](lib/api-docs.js)、[llms.txt](llms.txt)、[packages/888qi-fortune/package.json](packages/888qi-fortune/package.json))**：
   - 於 `liuyao-consultant` Skill 與 `/api/docs` 補齊 `GET / POST /api/liuyao/toss-coin`（單次三枚銅錢搖卦模擬）與 `POST /api/liuyao/cast-dayan`（大衍之數 49 策起卦）之完整端點說明與回傳範例，並對齊 `package.json` `engines.node: "26.x"` 與 `888qi-fortune@1.1.4` 離線打包版本標記。
 

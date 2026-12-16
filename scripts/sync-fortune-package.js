@@ -7,18 +7,6 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const PKG_DIR = path.join(REPO_ROOT, 'packages', '888qi-fortune');
 const BUNDLE_DIR = path.join(PKG_DIR, 'bundle');
 
-const LIB_EXCLUDE = new Set([
-    'answerbook.js',
-    'byok.js',
-    'discord-webhook.js',
-    'email-formatter.js',
-    'email.js',
-    'llm-analysis.js',
-    'pwa-sw.js',
-    'service-question.js',
-    'turnstile.js'
-]);
-
 function copyFiltered(src, dest, filterFn) {
     const stat = fs.statSync(src);
     if (stat.isDirectory()) {
@@ -43,20 +31,9 @@ function syncBundle() {
     fs.rmSync(BUNDLE_DIR, { recursive: true, force: true });
     fs.mkdirSync(BUNDLE_DIR, { recursive: true });
 
-    copyFiltered(path.join(REPO_ROOT, 'lib'), path.join(BUNDLE_DIR, 'lib'), (srcPath) => {
-        if (srcPath.startsWith(path.join(REPO_ROOT, 'lib') + path.sep)) {
-            const rel = path.relative(path.join(REPO_ROOT, 'lib'), srcPath);
-            if (LIB_EXCLUDE.has(rel)) return false;
-        }
-        return true;
-    });
-
-    const skillsRefDir = path.join(REPO_ROOT, 'data', 'skills_reference');
-    copyFiltered(path.join(REPO_ROOT, 'data'), path.join(BUNDLE_DIR, 'data'), (srcPath) => {
-        return srcPath !== skillsRefDir && !srcPath.startsWith(skillsRefDir + path.sep);
-    });
-
-    copyFiltered(path.join(REPO_ROOT, 'lang'), path.join(BUNDLE_DIR, 'lang'));
+    // Online API-first: bundle ONLY lightweight skills/ (SKILL.md + thin HTTP ask_*.js + _shared/).
+    // Calculation engines (lib/, data/, lang/) stay exclusively on https://qi.david888.com so bug fixes
+    // take effect immediately for all clients without stale offline copies.
     copyFiltered(path.join(REPO_ROOT, 'skills'), path.join(BUNDLE_DIR, 'skills'));
 
     fs.writeFileSync(path.join(BUNDLE_DIR, 'VERSION'), `${pkgJson.version}\n`, 'utf8');
@@ -66,7 +43,7 @@ function syncBundle() {
 
 if (require.main === module) {
     const target = syncBundle();
-    process.stdout.write(`Synced 888qi-fortune bundle to ${target}\n`);
+    process.stdout.write(`Synced 888qi-fortune lightweight skills bundle to ${target}\n`);
 }
 
 module.exports = { syncBundle, BUNDLE_DIR, PKG_DIR };

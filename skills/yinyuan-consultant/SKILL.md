@@ -148,15 +148,15 @@ npx -y 888qi-fortune@latest update --if-stale
 
 ## 腳本與 API 調用
 
-排盤交由本地純 Node.js CLI 腳本與 API 計算：
+排盤一律交由線上 API（`https://qi.david888.com`）透過薄型 HTTP 腳本 `ask_yinyuan.js` 計算：
 
 ```bash
 node skills/yinyuan-consultant/scripts/ask_yinyuan.js --mode ziwei-marriage --date 1995-10-24 --time 14:30 --sex 女 --question "我想了解我的未來伴侶特質"
 ```
 
-或發送 `POST /api/yinyuan-question` 獲取結構化測算與行動建議。
+亦可直接發送 `POST /api/yinyuan/reading`、`POST /api/yinyuan/match` 或 `POST /api/yinyuan-question` 獲取結構化測算與行動建議。
 
-### `ask_yinyuan.js` 與 `yinyuan_cli.js` 參數
+### `ask_yinyuan.js`（線上薄型 HTTP CLI）參數
 
 支援 inline JSON、stdin JSON，以及命令列旗標：`--question`（必填）、`--mode fortune|zodiac|ziwei-marriage|peach-blossom|bazi-match|red-thread|marriage-palace|taohua-luck`、`--scene marriage|partnership|colleague`（雙人全息合盤場景：八字合婚、創業合夥合盤、職場搭檔合參）、`--firstYear`、`--secondYear`、`--firstZodiac`、`--secondZodiac`、`--name`、`--sex`、`--stickNum`、`--calendar`、`--date`、`--time`、`--stage`、`--seekingSex`、`--preference`、`--status`、`--scope`、`--seed`、`--chart`、`--firstChart`、`--secondChart`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 

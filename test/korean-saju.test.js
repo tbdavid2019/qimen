@@ -116,18 +116,6 @@ describe('韓式現代四柱命理 (K-Saju · 18장 평생사주) 核心引擎�
         assert.equal(hourPalace.pillarValue, '未知');
     });
 
-    test('CLI 腳本支援 --mode saju 獨立運行輸出 JSON', () => {
-        const cliPath = path.join(__dirname, '../skills/bazi2-consultant/scripts/bazi_cli.js');
-        const cmd = `node "${cliPath}" --mode saju --date 1995-06-15 --time 12:00 --sex 男`;
-        const output = execSync(cmd, { encoding: 'utf-8' });
-        const json = JSON.parse(output);
-
-        assert.ok(json.koreanSaju, 'CLI 輸出必須包含 koreanSaju 物件');
-        assert.equal(json.koreanSaju.archetype.stem, '丁');
-        assert.ok(json.koreanSaju.energyMeter.score > 0);
-        assert.equal(json.koreanSaju.chapters.length, 18);
-    });
-
     test('API 端點 /api/saju/chart 即使未傳入 mode 亦預設以 saju 模式排盤', async () => {
         const http = require('node:http');
         const app = require('../app');

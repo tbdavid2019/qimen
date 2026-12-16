@@ -65,63 +65,50 @@ npx -y 888qi-fortune@latest update --if-stale
 - **出生地點（選填，建議主動詢問）**：若使用者未提供出生地，排盤前可簡短反問「出生城市／國家（用於真太陽時校正；若在台灣或不想提供可直接略過）」。若為海外或南半球城市，請由 LLM 自行換算該城市經緯度帶入 `longitude`／`latitude`（切勿要使用者自己查經緯度），並視需要確認是否為當地夏令時間（`isDST: true`）。
 - 求測焦點（本命性格、事業官祿、財帛求財、夫妻婚姻、當前大限流年運勢）
 
-### 第 2 步：執行本機排盤計算
+### 第 2 步：執行線上排盤計算（全走 `https://qi.david888.com` API）
 
-排盤必須交由本機純 Node.js CLI 腳本計算：
+排盤一律交由線上伺服器透過 `ask_ziwei.js`（薄型 HTTP CLI）或直接呼叫 REST API 計算：
 
 ```bash
-node skills/ziwei-consultant/scripts/ziwei_cli.js --input '{"date":"1990-05-15","time":"14:30","sex":"男","calendar":"solar"}'
+# 純排盤 JSON（POST /api/ziwei/chart，不耗遠端 LLM）
+node skills/ziwei-consultant/scripts/ask_ziwei.js --chart-only --date 1990-05-15 --time 14:30 --sex 男 --calendar solar
 ```
 
 > **海外／南半球真太陽時與夏令時間**：可透過 `--place`、`--longitude`（`-180`～`180`）、`--latitude`（`-90`～`90`）與 `--is-dst`（或 API JSON 傳 `longitude`、`latitude`、`isDST: true`）精準校正真太陽時；南半球（`latitude < 0`）自動回傳 `solarTimeInfo.hemisphere = "south"` 與季節提示。農曆閏月請加 `--leap`（或 `leap: true`）。
 
-#### 未來另一半正緣畫像與年齡差深度解析（快速通關模式）
+#### 未來另一半正緣畫像與年齡差深度解析（`POST /api/ziwei/spouse`）
 
 支援「夫妻宮主星 ＋ 吉煞四化」深度推演未來伴侶年齡差區間、外貌氣質畫像、性格脾氣與相遇契機：
 
 ```bash
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1981-08-11 --time 09:00 --sex 男 --spouse
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode spouse --date 1981-08-11 --time 09:00 --sex 男
 ```
 
-#### 男生真實尺寸與實戰體魄速測（快速通關模式）
+#### 男生真實尺寸與實戰體魄速測（`POST /api/ziwei/male-size`）
 
 支援「子位出廠氣象 ＋ 疾厄宮實體肉身」雙核合參速測男生真實尺寸（公分區間與實戰風格）：
 
 ```bash
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1981-08-11 --time 10:00 --sex 男 --male-size
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode male-size --date 1981-08-11 --time 10:00 --sex 男
 ```
 > **注意**：男生真實尺寸速測僅適用於男性命盤，`--sex` 僅支援 `男`（傳入 `女` 將拒絕計算）。
 
-#### 雙人紫微合盤（Dual Chart Match）
+#### 雙人紫微合盤（`POST /api/ziwei/match`）
 
-`--match` 接受 JSON stdin、`--input` 檔案，或用 `--first` 與 `--second` 傳入兩個 JSON 物件。輸出包含 0–100 契合分數、雙方夫妻宮深度畫像、命宮/夫妻宮/四化/煞星四項互動分析與理性相處建議：
+傳入 `--first` 與 `--second` 兩個 JSON 物件（或 stdin JSON），輸出 0–100 契合分數、雙方夫妻宮深度畫像、命宮/夫妻宮/四化/煞星四項互動分析與理性相處建議：
 
 ```bash
-node skills/ziwei-consultant/scripts/ziwei_cli.js --match \
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode match \
   --first '{"date":"1990-05-15","time":"12:00","sex":"男"}' \
   --second '{"date":"1992-08-20","time":"10:00","sex":"女"}'
 ```
 
-#### 古籍格局檢視
+#### 十三大主題深度論斷（`POST /api/ziwei/domain`）
 
-使用 `--patterns` 只輸出結構化格局；可再加逗號分隔的格局名稱篩選。每筆格局包含 `level`、向下相容的 `type`/`desc`、`required`、`bonus`、`breaking` 與 `source`。
-
-```bash
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --time 12:00 --sex 男 --patterns
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --patterns '日月同宮,化祿入財'
-```
-
-#### 十三大主題深度論斷（13-Domain Deep-Dive）
-
-支援抽取或全盤輸出「命格總覽、性格特質、感情婚姻、事業職業、財富運勢、健康狀況、兄弟合夥、子女緣分、遷移外出、人際貴人、田宅不動產、精神福德、父母長輩」之完整論斷（定調、星情深度、三方四正、理性建議與古籍出處）：
+支援抽取單一或全套 13 大主題（「命格總覽、性格特質、感情婚姻、事業職業、財富運勢、健康狀況、兄弟合夥、子女緣分、遷移外出、人際貴人、田宅不動產、精神福德、父母長輩」）：
 
 ```bash
-# 查詢單一專題（如事業、感情、財運等）
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --domain career
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --domain love
-
-# 一次性輸出全套 13 大主題結構
-node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --all-domains
+node skills/ziwei-consultant/scripts/ask_ziwei.js --mode domain --date 1990-05-15 --time 12:00 --sex 男 --topic career
 ```
 
 #### Canonical Routes 直達體系與 API
@@ -132,11 +119,9 @@ node skills/ziwei-consultant/scripts/ziwei_cli.js --date 1990-05-15 --all-domain
 - 雙人合盤：`POST /api/ziwei/match`，傳入 `{ first: {...}, second: {...} }`，回傳契合分數與四項互動分析。
 - 男生真實尺寸直達：`GET /ziwei/male-size` (Canonical: `https://qi.david888.com/ziwei/male-size`)，支援 `POST /api/ziwei/male-size`
 
-或透過 API 模式呼叫 `node skills/ziwei-consultant/scripts/ask_ziwei.js`。
+### `ask_ziwei.js`（線上薄型 HTTP CLI）參數
 
-### `ask_ziwei.js` 參數
-
-支援 inline JSON、stdin JSON，以及命令列旗標：`--question`（排盤解讀時必填）、`--mode chart|male-size|spouse`、`--date`（必填，`YYYY-MM-DD`）、`--time`、`--shichen`、`--sex`、`--calendar solar|lunar`、`--leap`、`--name`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+支援 inline JSON、stdin JSON，以及命令列旗標：`--chart-only`、`--question`（AI 解讀時必填）、`--mode chart|male-size|spouse|match|domain`、`--date`（必填，`YYYY-MM-DD`）、`--time`、`--shichen`、`--sex`、`--calendar solar|lunar`、`--leap`、`--topic`、`--first`、`--second`、`--name`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 
 ### 第 3 步：結構化解盤輸出
 

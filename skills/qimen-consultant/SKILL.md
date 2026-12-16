@@ -55,10 +55,10 @@ npx -y 888qi-fortune@latest update --if-stale
 ### 第 2 步：執行確定性排盤（禁止模型心算）
 
 ```bash
-# 本機純 Node.js 離線排盤
-node skills/qimen-consultant/scripts/qimen_cli.js --input '{"question_type":"career","question_goal":"求職結果","datetime":"2026-12-13 07:46"}'
+# 線上純排盤 JSON（GET /api/qimen，不耗遠端 LLM）
+node skills/qimen-consultant/scripts/ask_qimen.js --chart-only --datetime "2026-12-13 07:46" --timezone "+08:00" --purpose "事業"
 
-# HTTP API 問答腳本（呼叫 POST /api/qimen-question）
+# 線上排盤＋AI 解讀（POST /api/qimen-question）
 node skills/qimen-consultant/scripts/ask_qimen.js --question "近期轉職談判是否有利？" --purpose "事業" --datetime "2026-12-13 07:46" --timezone "+08:00"
 ```
 
@@ -66,8 +66,7 @@ node skills/qimen-consultant/scripts/ask_qimen.js --question "近期轉職談判
 - **HTTP API**：
   - `POST /api/qimen-question`（排盤＋AI 解讀）：`question`（必填）、`datetime`、`timezone`（預設 `+08:00`）、`purpose`（相容 `category`）、`mode`（`advanced` | `traditional`）、`lang`（`zh-tw` | `zh-cn`）、`conversationHistory`。
   - `GET /api/qimen`（純排盤 JSON）：`datetime` / `date`+`time`、`timezone`、`purpose`（相容 `category`）、`timePrecisionMode`。
-- **`ask_qimen.js`**：支援 inline JSON、stdin JSON、位置參數 `question datetime purpose mode` 與旗標 `--question`、`--datetime`、`--timezone`、`--purpose`、`--mode advanced|traditional`、`--lang`、`--conversationHistory`。可用 `QIMEN_API_BASE_URL` 覆寫 API 站址。
-- **`qimen_cli.js`**：支援 `--input JSON`、`--time-input` / `--datetime`、`--timezone`、`--purpose`、`--mode advanced|traditional`。
+- **`ask_qimen.js`（線上薄型 HTTP CLI）**：支援 inline JSON、stdin JSON、位置參數 `question datetime purpose mode` 與旗標 `--chart-only`、`--question`、`--datetime`、`--timezone`、`--purpose`、`--mode advanced|traditional`、`--lang`、`--conversationHistory`。可用 `QIMEN_API_BASE_URL` 覆寫 API 站址（預設 `https://qi.david888.com`）。
 
 ### 第 3 步：結構化解盤輸出
 1. **已確認資訊**：復述事項、牆上時間、時區與 `purpose`。

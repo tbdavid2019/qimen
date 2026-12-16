@@ -9,7 +9,6 @@ async function readInput() {
 
 async function main() {
     const input = await readInput();
-    // Keep documented --layout/--entry-path flags equivalent to API JSON.
     if (typeof input.layout === 'string' && input.layoutObjects === undefined) {
         try { input.layoutObjects = JSON.parse(input.layout); } catch { input.layoutObjects = input.layout; }
         delete input.layout;
@@ -21,8 +20,15 @@ async function main() {
         try { input.entryPath = JSON.parse(input.entryPath); } catch { input.entryPath = input.entryPath.split(',').map(value => value.trim()).filter(Boolean); }
     }
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
-    const endpoint = input.mode === 'evaluate-layout' ? '/api/fengshui/evaluate-layout' : '/api/fengshui-question';
-    if (input.mode === 'evaluate-layout') delete input.question;
+    let endpoint = '/api/fengshui-question';
+    if (input.mode === 'evaluate-layout') {
+        endpoint = '/api/fengshui/evaluate-layout';
+        delete input.question;
+    } else if (input.mode === 'zeri-search' || (input.mode === 'zeri' && (input.chartOnly === true || !input.question))) {
+        endpoint = '/api/zeri/search';
+    } else if (input.chartOnly === true || !input.question) {
+        endpoint = '/api/fengshui/report';
+    }
     const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

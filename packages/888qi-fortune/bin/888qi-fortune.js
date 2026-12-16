@@ -62,14 +62,14 @@ const AGENT_DEFS = {
 
 function getSourceRoot() {
     const bundleRoot = path.join(PKG_DIR, 'bundle');
-    if (fs.existsSync(path.join(bundleRoot, 'lib', 'qimen.js')) && fs.existsSync(path.join(bundleRoot, 'skills'))) {
+    if (fs.existsSync(path.join(bundleRoot, 'skills', '_shared', 'runtime.js'))) {
         return bundleRoot;
     }
     const repoRoot = path.resolve(PKG_DIR, '../..');
-    if (fs.existsSync(path.join(repoRoot, 'lib', 'qimen.js')) && fs.existsSync(path.join(repoRoot, 'skills'))) {
+    if (fs.existsSync(path.join(repoRoot, 'skills', '_shared', 'runtime.js'))) {
         return repoRoot;
     }
-    throw new Error('Could not locate 888qi-fortune bundle/ or repo runtime files.');
+    throw new Error('Could not locate 888qi-fortune bundle/ or repo skills/ files.');
 }
 
 function getStateHome() {
@@ -277,49 +277,14 @@ async function resolveTargetDirs(opts) {
     }
 }
 
-function resolveLunarPackageDir(sourceRoot) {
-    try {
-        return path.dirname(require.resolve('lunar-javascript/package.json', { paths: [PKG_DIR, sourceRoot, __dirname] }));
-    } catch (_err) {
-        const fallback = path.join(sourceRoot, '..', '..', 'node_modules', 'lunar-javascript');
-        if (fs.existsSync(fallback)) return fallback;
-        return null;
-    }
-}
-
 function installRuntimeEngine(sourceRoot, engineDir) {
     fs.rmSync(engineDir, { recursive: true, force: true });
     fs.mkdirSync(engineDir, { recursive: true });
 
     const excludes = new Set(['.DS_Store', 'node_modules']);
-    for (const sub of ['lib', 'data', 'lang']) {
-        const src = path.join(sourceRoot, sub);
-        if (fs.existsSync(src)) {
-            if (sub === 'data') {
-                // Exclude docs-only skills_reference if copied from repo root
-                const destData = path.join(engineDir, 'data');
-                fs.mkdirSync(destData, { recursive: true });
-                for (const entry of fs.readdirSync(src)) {
-                    if (entry === 'skills_reference' || entry === '.DS_Store') continue;
-                    const entrySrc = path.join(src, entry);
-                    const entryDest = path.join(destData, entry);
-                    if (fs.statSync(entrySrc).isDirectory()) copyDirClean(entrySrc, entryDest, excludes);
-                    else fs.copyFileSync(entrySrc, entryDest);
-                }
-            } else {
-                copyDirClean(src, path.join(engineDir, sub), excludes);
-            }
-        }
-    }
-
     const sharedSrc = path.join(sourceRoot, 'skills', '_shared');
     if (fs.existsSync(sharedSrc)) {
         copyDirClean(sharedSrc, path.join(engineDir, 'skills', '_shared'), excludes);
-    }
-
-    const lunarSrc = resolveLunarPackageDir(sourceRoot);
-    if (lunarSrc && fs.existsSync(lunarSrc)) {
-        copyDirClean(lunarSrc, path.join(engineDir, 'node_modules', 'lunar-javascript'), excludes);
     }
 
     fs.writeFileSync(path.join(engineDir, 'VERSION'), `${PKG_JSON.version}\n`, 'utf8');
@@ -390,8 +355,8 @@ async function runInstall(opts) {
     }
 
     if (!opts.quiet) {
-        process.stdout.write(`\n✓ 888qi-fortune v${PKG_JSON.version} 安裝完成！\n`);
-        process.stdout.write(`  • 共享計算引擎: ${engineDir}\n`);
+        process.stdout.write(`\n✓ 888qi-fortune v${PKG_JSON.version} 安裝完成（純線上 API-first 模式）！\n`);
+        process.stdout.write(`  • 共用輔助模組: ${engineDir}\n`);
         process.stdout.write(`  • 已安裝 ${skillNames.length} 個占算技能至:\n`);
         for (const dir of targetDirs) {
             process.stdout.write(`    - ${dir}\n`);
@@ -492,8 +457,8 @@ function runStatus(opts = {}) {
     const engineDir = getEngineDir(stateHome);
     const manifest = readJsonSafe(getManifestPath(stateHome));
     const versionFile = path.join(engineDir, 'VERSION');
-    const engineOk = fs.existsSync(path.join(engineDir, 'lib', 'qimen.js'));
-    const lunarOk = fs.existsSync(path.join(engineDir, 'node_modules', 'lunar-javascript', 'package.json'));
+    const engineOk = fs.existsSync(path.join(engineDir, 'skills', '_shared', 'runtime.js'));
+    const apiBaseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
     const engineVersion = fs.existsSync(versionFile) ? fs.readFileSync(versionFile, 'utf8').trim() : null;
     const targets = (manifest?.targets || []).map((dir) => ({
         dir,
@@ -511,21 +476,22 @@ function runStatus(opts = {}) {
         process.stdout.write(`${JSON.stringify({
             name: PKG_JSON.name,
             cliVersion: PKG_JSON.version,
+            mode: 'online-api-first',
+            apiBaseUrl,
             stateHome,
             engineDir,
             engineReady: engineOk,
             engineVersion,
-            lunarReady: lunarOk,
             skills: manifest?.skills || [],
             targets
         }, null, 2)}\n`);
         return;
     }
 
-    process.stdout.write(`888qi-fortune CLI: v${PKG_JSON.version}\n`);
+    process.stdout.write(`888qi-fortune CLI: v${PKG_JSON.version} (online API-first)\n`);
+    process.stdout.write(`API 端點: ${apiBaseUrl}\n`);
     process.stdout.write(`狀態目錄: ${stateHome}\n`);
-    process.stdout.write(`計算引擎: ${engineDir} (${engineOk ? `ready v${engineVersion || 'unknown'}` : '未安裝'})\n`);
-    process.stdout.write(`曆法核心 (lunar-javascript): ${lunarOk ? 'OK' : '缺少'}\n`);
+    process.stdout.write(`共用輔助模組: ${engineDir} (${engineOk ? `ready v${engineVersion || 'unknown'}` : '未安裝'})\n`);
     if (targets.length) {
         process.stdout.write(`已註冊技能目標:\n`);
         for (const t of targets) {
@@ -573,10 +539,10 @@ Usage:
   npx -y 888qi-fortune <command> [options]
 
 Commands:
-  install, add, i          安裝技能與共用離線計算核心（預設）
-  update, upgrade, u       更新共用計算核心與所有已安裝技能目錄
+  install, add, i          安裝技能與薄型 HTTP 腳本（預設，全走線上 API）
+  update, upgrade, u       更新所有已安裝技能目錄
   status, doctor, ls       檢視本機安裝版本與目標路徑健康度
-  uninstall, remove, rm    移除已安裝之技能與計算核心
+  uninstall, remove, rm    移除已安裝之技能與狀態目錄
 
 Options:
   --agent <list|all>   指定目標 Agent (agents, antigravity, claude, gemini, codex, cursor, opencode, all)

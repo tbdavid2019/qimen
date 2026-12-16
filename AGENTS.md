@@ -53,16 +53,16 @@ Qimen Dunjia (奇門遁甲), Ziwei Doushu (紫微斗數), Liuyao (六爻神卦),
       - Update `README.md` parameter alignment table and add a dated (`YYYY-MM-DD`) entry in `CHANGELOG.md`.
       - Run `npm test` and `npm run lint` to confirm zero regressions.
 
-4. **發布前主動同步 `888qi-fortune` 套件、版本號與 npm 發布鐵律 (Pre-Release Sync, Version Bump & npm Publish Iron Law — NEVER Wait for User to Remind)**:
-   - **觸發條件**：任何時候只要異動到 `lib/`、`skills/`、`data/`、`lang/`、`llms.txt`、`lib/api-docs.js`、或任何 API / CLI 契約，**在 `git push` 之前（不等使用者提醒）必須主動走完下列 5 步**：
-     1. **升版**：調升 `packages/888qi-fortune/package.json` 的 `version`（SemVer：修復 +patch、新增參數/功能 +minor）。
-     2. **同步打包**：執行 `node scripts/sync-fortune-package.js` 同步 `packages/888qi-fortune/bundle/`，並執行 `TZ=UTC node --test test/skills.test.js` 驗證離線打包無誤。
-     3. **同步線上版本標記**：同步更新 `llms.txt` 頂部 `Spec Version` / `Skills Package` 與 `lib/api-docs.js` 的 `specVersion` / `skillsPackageVersion` / `updatedAt`（確保外部 LLM Agent 可即時偵測更新）。
-     4. **檢查 npm 登入狀態並主動發布或提醒**：
-        - 執行 `npm whoami` 與 `npm view 888qi-fortune version` 比對本機 `package.json` 版本。
-        - 若本機已登入 npm：經確認後直接執行 `cd packages/888qi-fortune && npm publish`，並再次用 `npm view 888qi-fortune version` 確認線上已更新。
-        - 若本機未登入（`ENEEDAUTH`）：**必須在回覆最顯眼處主動提醒使用者**執行 `npm login` 與 `cd packages/888qi-fortune && npm publish`，絕不可靜默跳過或假裝已發布！
-     5. **同步記錄**：於 `CHANGELOG.md` 註明本次版本號與套件同步紀錄。
+4. **純線上單一真相來源與 `888qi-fortune` 套件發布鐵律 (Online API-First & Pre-Release Sync Iron Law)**:
+   - **禁止離線計算打包**：所有占算演算法（`lib/`、`data/`、`lang/`）一律集中於線上伺服器 `https://qi.david888.com` 執行，**嚴禁**新增或打包本機離線計算腳本（`*_cli.js`）進 `888qi-fortune`，以確保每次演算法修復推上 Vercel 後立即對所有客戶端生效，絕不讓舊版客戶端繼續算錯。
+   - **觸發條件**：
+     - 單純修改 `lib/`、`data/`、`lang/` 內部演算法（未異動 API 契約或 `skills/`）：直接推上 Vercel 即全體生效，**無需升版或重發 `888qi-fortune`**。
+     - 只要異動到 `skills/`、`packages/888qi-fortune/`、`llms.txt`、`lib/api-docs.js`、或任何 API / CLI 契約，**在 `git push` 之前（不等使用者提醒）必須主動走完下列 5 步**：
+       1. **升版**：調升 `packages/888qi-fortune/package.json` 的 `version`（SemVer：修復 +patch、新增參數/功能 +minor、破壞性變更 +major）。
+       2. **同步打包**：執行 `node scripts/sync-fortune-package.js` 同步輕量 `skills/` 至 `packages/888qi-fortune/bundle/`（不含 `lib/`/`data/`/`lang/`），並執行 `TZ=UTC node --test test/skills.test.js` 驗證。
+       3. **同步線上版本標記**：同步更新 `llms.txt` 頂部 `Spec Version` / `Skills Package` 與 `lib/api-docs.js` 的 `specVersion` / `skillsPackageVersion` / `updatedAt`。
+       4. **檢查 npm 登入狀態並主動發布或提醒**：執行 `npm whoami` 與 `npm view 888qi-fortune version`；若未登入（`E401`/`ENEEDAUTH`），**必須在回覆最顯眼處主動提醒使用者**執行 `npm login` 與 `cd packages/888qi-fortune && npm publish`。
+       5. **同步記錄**：於 `CHANGELOG.md` 註明本次版本號與套件同步紀錄。
 
 5. **文化素養與正向引導 (Professional Metaphysics Persona)**:
    - Adhere to the core motto: "傳統智慧，理性解讀；照見當下，指引行動".

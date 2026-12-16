@@ -196,14 +196,13 @@ test('住宅格局輸入防呆驗證 validateLayoutInput', () => {
     }, /pathQuality 必須為/);
 });
 
-test('風水 CLI 將 inline JSON facing 視為明確輸入並驗證度數衝突', () => {
-    const { spawnSync } = require('node:child_process');
-    const cli = require('node:path').join(__dirname, '../skills/fengshui-consultant/scripts/fengshui_cli.js');
-    const inferred = spawnSync(process.execPath, [cli, '{"heading":0,"mode":"yangzhai"}'], { encoding: 'utf8' });
-    assert.equal(inferred.status, 0);
-    const explicit = spawnSync(process.execPath, [cli, '{"heading":0,"facing":"南","mode":"yangzhai"}'], { encoding: 'utf8' });
-    assert.equal(explicit.status, 1);
-    assert.match(explicit.stderr, /FACING|互相矛盾|矛盾/);
+test('風水引擎將明確 facing 視為獨立輸入並驗證度數衝突', () => {
+    const { calculateFengShui } = require('../lib/fengshui');
+    const inferred = calculateFengShui({ heading: 0, mode: 'yangzhai' });
+    assert.ok(inferred.eightMansions);
+    assert.throws(() => {
+        calculateFengShui({ heading: 0, facing: '南', mode: 'yangzhai' });
+    }, /FACING|互相矛盾|矛盾/);
 });
 
 test('中州派玄空室內佈局評估與資料不足誠實標註', () => {

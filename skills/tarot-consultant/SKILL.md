@@ -52,14 +52,14 @@ npx -y 888qi-fortune@latest update --if-stale
 ## CLI 與 HTTP API 調用
 
 ```bash
-# 本機純 Node.js 抽牌
-node skills/tarot-consultant/scripts/tarot_cli.js --spread three --question "我該如何突破當前工作瓶頸？"
-node skills/tarot-consultant/scripts/tarot_cli.js --spread three --seed 12345 --time-factor night --question "工作發展"
+# 線上純抽牌 JSON（POST /api/tarot/reading）
+node skills/tarot-consultant/scripts/ask_tarot.js --chart-only --spread three --question "我該如何突破當前工作瓶頸？"
+node skills/tarot-consultant/scripts/ask_tarot.js --chart-only --spread three --seed 12345 --time-factor night
 
-# 生命靈數計算
-node skills/tarot-consultant/scripts/tarot_numerology.js --birth-date 1981-08-11
+# 生命靈數免 AI 直出（POST /api/tarot/numerology）
+node skills/tarot-consultant/scripts/ask_tarot.js --mode numerology --birth-date 1981-08-11
 
-# HTTP API 問答腳本
+# 線上抽牌＋AI 解讀（POST /api/tarot-question）
 node skills/tarot-consultant/scripts/ask_tarot.js --question "感情下一步怎麼走？" --spread three --variant relationship
 ```
 
@@ -68,7 +68,7 @@ node skills/tarot-consultant/scripts/ask_tarot.js --question "感情下一步怎
   - `POST /api/tarot/reading`（純抽牌 JSON）
   - `POST /api/tarot/numerology` / `GET /api/tarot/numerology?birthDate=YYYY-MM-DD`（生命靈數免 AI 直出）
   - `GET /api/tarot/cards`（78 張牌庫資料）
-- **`ask_tarot.js` / `tarot_cli.js` 參數**：`--question`、`--spread single|three|diamond|moon|horseshoe|celtic`、`--variant timeline|situation|relationship|decision`、`--seed`、`--time-factor morning|afternoon|night`、`--birth-date YYYY-MM-DD`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+- **`ask_tarot.js`（線上薄型 HTTP CLI）參數**：`--chart-only`、`--mode reading|numerology`、`--question`、`--spread single|three|diamond|moon|horseshoe|celtic`、`--variant timeline|situation|relationship|decision`、`--seed`、`--time-factor morning|afternoon|night`、`--birth-date YYYY-MM-DD`、`--lang`、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 
 ---
 

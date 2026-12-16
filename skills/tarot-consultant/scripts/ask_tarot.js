@@ -10,7 +10,13 @@ async function readInput() {
 async function main() {
     const input = await readInput();
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
-    const response = await fetch(`${baseUrl}/api/tarot-question`, {
+    let endpoint = '/api/tarot-question';
+    if (input.mode === 'numerology' || input.numerology === true || input.birthDate) {
+        endpoint = '/api/tarot/numerology';
+    } else if (input.chartOnly === true || input.mode === 'reading' || !input.question) {
+        endpoint = '/api/tarot/reading';
+    }
+    const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input)

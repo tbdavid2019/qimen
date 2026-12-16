@@ -100,30 +100,6 @@ test('三方四正宮位關聯計算正確', () => {
     assert.equal(ming.aspects.neighbors.length, 2, '命宮必須有兩個夾宮（父母宮、兄弟宮）');
 });
 
-test('Ziwei CLI 腳本 (skills/ziwei-consultant/scripts/ziwei_cli.js) 獨立運行測試', () => {
-    const scriptPath = path.join(__dirname, '..', 'skills', 'ziwei-consultant', 'scripts', 'ziwei_cli.js');
-    const stdout = execSync(`node "${scriptPath}"`, {
-        encoding: 'utf8'
-    });
-
-    const output = JSON.parse(stdout);
-    assert.ok(output.palaces, 'CLI 輸出必須包含 palaces');
-    assert.equal(output.palaces.length, 12);
-    assert.ok(output.sihua);
-});
-
-test('Qimen CLI 腳本 (skills/qimen-consultant/scripts/qimen_cli.js) 獨立運行測試', () => {
-    const scriptPath = path.join(__dirname, '..', 'skills', 'qimen-consultant', 'scripts', 'qimen_cli.js');
-    const stdout = execSync(`node "${scriptPath}"`, {
-        encoding: 'utf8'
-    });
-
-    const output = JSON.parse(stdout);
-    assert.equal(output.schema_version, 'mainline-cn-v1');
-    assert.ok(output.chart.palaces, 'CLI 輸出必須包含 chart.palaces');
-    assert.equal(output.chart.palaces.length, 9);
-});
-
 test('紫微斗數男生真實尺寸雙核評估（子位＋疾厄宮合參）', () => {
     // 1981-08-11 巳時 (10:00) 乾造：子位天同太陰、疾厄戌宮獨坐擎羊 -> 命中 11-13cm 鋒刃精鋼型
     const siResult = evaluateMaleSize({ date: '1981-08-11', time: '10:00', sex: '男' });
@@ -212,34 +188,6 @@ test('紫微斗數全盤排盤 calculateZiweiChart 自動附帶 futureSpouse 正
     assert.ok(chart.futureSpouse, '全盤排盤結果必須包含 futureSpouse');
     assert.equal(chart.futureSpouse.palace, '丑');
     assert.equal(chart.futureSpouse.ageGap.tier, '同齡或差距不大 (上下 1-3 歲以內)');
-});
-
-test('紫微斗數 CLI 支援 --spouse 模式獨立輸出未來另一半 JSON', () => {
-    const cliPath = path.join(__dirname, '../skills/ziwei-consultant/scripts/ziwei_cli.js');
-    const stdout = execSync(`node "${cliPath}" --date 1981-08-11 --time 09:00 --sex 男 --spouse`, { encoding: 'utf-8' });
-    const parsed = JSON.parse(stdout);
-    assert.ok(parsed.ageGap, 'CLI 輸出必須包含 ageGap');
-    assert.equal(parsed.ganzhi, '辛丑');
-    assert.equal(parsed.ageGap.tier, '同齡或差距不大 (上下 1-3 歲以內)');
-});
-
-test('紫微斗數 CLI 支援 --male-size 模式且嚴格校驗男性性別', () => {
-    const cliPath = path.join(__dirname, '../skills/ziwei-consultant/scripts/ziwei_cli.js');
-    // 正常男性測算
-    const stdout = execSync(`node "${cliPath}" --date 1981-08-11 --time 10:00 --sex male --male-size`, { encoding: 'utf-8' });
-    const parsed = JSON.parse(stdout);
-    assert.equal(parsed.tier, '大/中杯');
-    assert.equal(parsed.cmRange, '11 - 13 cm');
-
-    // 拒絕女性
-    assert.throws(() => {
-        execSync(`node "${cliPath}" --date 1981-08-11 --time 10:00 --sex female --male-size`, { encoding: 'utf-8', stdio: 'pipe' });
-    }, /僅適用於男性命盤/);
-
-    // 拒絕無效性別
-    assert.throws(() => {
-        execSync(`node "${cliPath}" --date 1981-08-11 --time 10:00 --sex invalid --male-size`, { encoding: 'utf-8', stdio: 'pipe' });
-    }, /請選擇有效性別/);
 });
 
 test('紫微斗數未來另一半支援 female 性別別名且判定為女性命盤看丈夫', () => {

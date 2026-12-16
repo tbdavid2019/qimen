@@ -91,15 +91,15 @@ npx -y 888qi-fortune@latest update --if-stale
 
 > **呼叫前反問規則（禁止裝死瞎猜）**：陽宅飛星分析前若缺少 **房屋坐向／羅盤度數（`facing`/`heading`）**、**入住／建屋年份（`moveInYear`）** 或 **居住者出生年與性別（`residentYear`/`sex`）**，形煞模式缺少具體煞氣現象，擇日模式缺少 **事項與目標年月**，請先用 1 則簡短條列回覆一次向使用者問齊，**嚴禁靜默套用「坐北朝南 / 1990 / 男」開算**。
 
-排盤交由本地純 Node.js CLI 腳本與 API 計算：
+排盤一律交由線上 API（`https://qi.david888.com`）透過薄型 HTTP 腳本 `ask_fengshui.js` 計算：
 
 ```bash
 node skills/fengshui-consultant/scripts/ask_fengshui.js --mode yangzhai --facing 癸山丁向 --moveInYear 2024 --residentYear 1990 --sex 男 --question "我想了解我家九運的財位與健康佈局"
 ```
 
-或發送 `POST /api/fengshui-question` 獲取結構化排盤與行動建議。
+亦可直接發送 `POST /api/fengshui/report`、`POST /api/fengshui/evaluate-layout`、`POST /api/zeri/search` 或 `POST /api/fengshui-question` 獲取結構化排盤與行動建議。
 
-### `fengshui_cli.js` 與 `ask_fengshui.js` 參數
+### `ask_fengshui.js`（線上薄型 HTTP CLI）參數
 
 支援 inline JSON、stdin JSON，以及命令列旗標：
 - `--mode yangzhai|shaqi|zeri|luantou|evaluate-layout|men-zhu-zao|qimen-zeri`：運作模式。

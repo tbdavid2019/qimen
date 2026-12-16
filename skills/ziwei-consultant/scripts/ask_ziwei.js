@@ -10,7 +10,13 @@ async function readInput() {
 async function main() {
     const input = await readInput();
     const baseUrl = (process.env.QIMEN_API_BASE_URL || 'https://qi.david888.com').replace(/\/$/, '');
-    const endpoint = input.mode === 'male-size' ? '/api/ziwei/male-size' : (input.mode === 'spouse' || input.mode === 'future-spouse') ? '/api/ziwei/spouse' : '/api/ziwei-question';
+    let endpoint = '/api/ziwei-question';
+    if (input.mode === 'male-size' || input.maleSize === true) endpoint = '/api/ziwei/male-size';
+    else if (input.mode === 'spouse' || input.mode === 'future-spouse' || input.spouse === true) endpoint = '/api/ziwei/spouse';
+    else if (input.mode === 'match' || input.match === true) endpoint = '/api/ziwei/match';
+    else if (input.mode === 'domain' || input.domain || input.allDomains === true) endpoint = '/api/ziwei/domain';
+    else if (input.chartOnly === true || input.mode === 'chart' || !input.question) endpoint = '/api/ziwei/chart';
+
     const response = await fetch(`${baseUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

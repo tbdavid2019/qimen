@@ -53,7 +53,7 @@ npx -y 888qi-fortune@latest update --if-stale
    - 要看合婚／桃花／月老籤 → `yinyuan-consultant`。
    - 要看生命靈數 → `tarot-consultant`。
 3. **使用者沒給生辰，在問一件具體事情？**
-   - 重大決策且想交叉驗證 → **三卜合參**（`POST /api/combo/decision` 或 `liuyao_cli.js --method combo`；回覆時請標明三術維度：**大勢格局（奇門）｜推進時機（六爻）｜互動磁場（梅花）**，清楚解釋分數差異來自不同決策面向）。
+   - 重大決策且想交叉驗證 → **三卜合參**（`POST /api/combo/decision` 或 `ask_liuyao.js --method combo`；回覆時請標明三術維度：**大勢格局（奇門）｜推進時機（六爻）｜互動磁場（梅花）**，清楚解釋分數差異來自不同決策面向）。
    - 要問有利方位／出門／談判時機 → `qimen-consultant`。
    - 要問單事成敗細節與應期 → `liuyao-consultant`。
    - 報了數字或要超快起一卦 → `meihua-consultant`。
