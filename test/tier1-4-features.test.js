@@ -415,6 +415,31 @@ test('Tier 2B - evaluateDecisionCombo 時區偏移不轉 UTC、確定性起卦�
     // searchAuspiciousTimes 嚴格校驗非法時區與非法月份
     assert.throws(() => searchAuspiciousTimes({ startDate: '2026-12-13', timezone: '+15:00' }), /timezone/);
     assert.throws(() => searchAuspiciousTimes({ year: 2026, month: 15 }), /month/);
+
+    // 12 時辰評分鑑別度回歸驗證：不可同旬撞分、不可選死門／傷門當吉方、擇日不可 12 時辰同為 60 分
+    const s0930 = evaluateDecisionCombo({ question: '未來合作', category: '事業', datetime: '2026-12-16 09:30' });
+    const s1330 = evaluateDecisionCombo({ question: '未來合作', category: '事業', datetime: '2026-12-16 13:30' });
+    assert.ok(s0930.liuyao.score > s1330.liuyao.score, `官鬼持世發動 (${s0930.liuyao.score}) 應高於忌神子孫旺動剋官 (${s1330.liuyao.score})`);
+    assert.notEqual(s0930.meihua.score, s1330.meihua.score, '不同卦象梅花分數應有鑑別度');
+
+    const hours12 = ['00:30', '02:30', '04:30', '06:30', '08:30', '10:30', '12:30', '14:30', '16:30', '18:30', '20:30', '22:30'];
+    const qmScores = new Set();
+    const lyScores = new Set();
+    const mhScores = new Set();
+    for (const hhmm of hours12) {
+        const r = evaluateDecisionCombo({ question: '未來合作', category: '事業', datetime: `2026-12-16 ${hhmm}` });
+        assert.ok(!['死門', '傷門', '驚門', '杜門'].includes(r.qimen.door), `奇門吉氣最佳方位不應選到凶門 ${r.qimen.door} (${hhmm})`);
+        qmScores.add(r.qimen.score);
+        lyScores.add(r.liuyao.score);
+        mhScores.add(r.meihua.score);
+    }
+    assert.ok(qmScores.size >= 6, `奇門 12 時辰應有多樣評分，實際僅 ${qmScores.size} 種`);
+    assert.ok(lyScores.size >= 6, `六爻 12 時辰應有多樣評分，實際僅 ${lyScores.size} 種`);
+    assert.ok(mhScores.size >= 6, `梅花 12 時辰應有多樣評分，實際僅 ${mhScores.size} 種`);
+
+    const zeriDay = searchAuspiciousTimes({ startDate: '2026-12-16', days: 1, purpose: '簽約' });
+    const zeriScores = new Set(zeriDay.topSlots.map(s => s.score));
+    assert.ok(zeriScores.size >= 3, `擇日 12 時辰不應全卡同分，實際分數集合：${[...zeriScores].join(',')}`);
 });
 
 // ==========================================

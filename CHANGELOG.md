@@ -2,6 +2,17 @@
 
 所有本專案的重要更新都將記錄在此文件中。
 
+## [2026-12-16]
+
+- **修復三卜合參（奇門 × 六爻 × 梅花）與擇日吉時獵手跨時辰撞分與奇門死門誤選吉方問題，並同步 `888qi-fortune@1.1.1` ([lib/qimen.js](lib/qimen.js)、[lib/advanced-wisdom.js](lib/advanced-wisdom.js)、[packages/888qi-fortune/package.json](packages/888qi-fortune/package.json)、[llms.txt](llms.txt)、[lib/api-docs.js](lib/api-docs.js))**：
+  - **奇門遁甲 ([lib/qimen.js](lib/qimen.js))**：改為先算 `geju`（十干克應／門迫／宮迫）與 `yongshen`（專題用神宮）再執行 `overallAnalysis`，將落宮格局、門迫、宮迫、空亡與天盤三奇納入 `overallScore` 連續評分與 `bestGong` 篩選；徹底排除中五宮與四凶門（死門／傷門／驚門／杜門）被誤選為「吉氣最佳方位」。
+  - **三卜合參 ([lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：
+    - 奇門改採 `qm.analysis.overallScore`，消除同旬內跨時辰連續卡死在 `46` 分的現象。
+    - 六爻除月令旺相休囚死外，納入日辰生剋沖合、用神持世／臨應、用神發動變爻回頭生剋與他爻原神／忌神發動，使「官鬼持世發動」與「忌神子孫旺動剋官」不再雙雙撞分 `38`。
+    - 梅花除本卦體用外，疊加體卦季節旺衰、變卦（結果趨勢）與互卦（過程趨勢）生剋，並清除 `evidence`/`summary` 雙句號 `。。`。
+  - **擇日吉時獵手 ([lib/advanced-wisdom.js](lib/advanced-wisdom.js))**：修復原本檢查不存在的 `overallJiXiong === 'ji'`、漏看天盤三奇、未依八門／格局／門迫／空亡加減分，導致 12 時辰全數卡在 `60` 分之問題。
+  - **套件同步與測試 ([test/tier1-4-features.test.js](test/tier1-4-features.test.js))**：新增 12 時辰評分鑑別度與凶門排除回歸測試，升版 `888qi-fortune` 至 `1.1.1` 並執行 `scripts/sync-fortune-package.js` 同步離線 bundle 及 `llms.txt` / `/api/docs` 版本標記。
+
 ## [2026-12-13]
 
 - **同步打包 `888qi-fortune` 升版至 `1.1.0` 並加上 `llms.txt`／`/api/docs` 明確版本比對機制 ([packages/888qi-fortune/package.json](packages/888qi-fortune/package.json)、[llms.txt](llms.txt)、[lib/api-docs.js](lib/api-docs.js)、[AGENTS.md](AGENTS.md))**：
