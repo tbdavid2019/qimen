@@ -21,7 +21,7 @@ This platform is **continuously evolving** (new modules, parameters, algorithm f
 
 ## Tool Selection Quick Router (Use One Primary Tool Per Intent)
 
-- **Major decision needing multi-system cross-validation (no birth chart)**: `POST /api/combo/decision` (Qimen × Liuyao × Meihua deterministic time-casting)
+- **Major decision needing multi-system cross-validation (no birth chart)**: `POST /api/combo/decision` (Qimen × Liuyao × Meihua deterministic time-casting; ALWAYS present the 3 scores by their distinct dimensions — **大勢格局（奇門）｜推進時機（六爻）｜互動磁場（梅花）** — and never average away divergence)
 - **Directional strategy, timing, negotiation, host/guest dynamics**: `POST /api/qimen-question` or `GET /api/qimen` (`qimen-consultant`)
 - **Single-event forecast, Yong Shen, moving lines, 6-line values**: `POST /api/liuyao-question` or `POST /api/liuyao` (`liuyao-consultant`)
 - **Fast intuition, 2–3 numbers, or word hexagram**: `POST /api/meihua-question` or `POST /api/meihua/qigua` (`meihua-consultant`)
