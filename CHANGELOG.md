@@ -4,6 +4,10 @@
 
 ## [2026-12-20]
 
+- **修復 `codex` / `omp` 審查全部 P1/P2 發現並淨化對外 `SKILL.md` / `llms.txt` / `/api/docs` 邊界（`888qi-fortune@2.0.4`）**：
+  - **移除對外文件內部資訊揭露**：移除 [skills/name-analysis-consultant/SKILL.md](skills/name-analysis-consultant/SKILL.md) `## 網站紀錄與資料傳送` 整段、[skills/ziwei-consultant/SKILL.md](skills/ziwei-consultant/SKILL.md) 與 [llms.txt](llms.txt) 中的 Discord 紀錄敘述、[skills/_shared/CONTRACT.md](skills/_shared/CONTRACT.md) 中的平台／檔名細節，以及 [lib/api-docs.js](lib/api-docs.js) 中的 Discord webhook 說明與測試端點描述。
+  - **修復 `codex` 4 項 P1**：[public/js/webmcp.js](public/js/webmcp.js) `meihua_qigua_time` 缺偏移時補回瀏覽器 `timezoneOffset`（避免 UTC 伺服器誤判牆上時間）；[lib/turnstile.js](lib/turnstile.js) 將 `your_turnstile_*` 佔位符視為未配置憑證；[mcp/src/tools/divination.ts](mcp/src/tools/divination.ts) 正確轉發 `category` 別名並同步重建 `mcp/dist/`。
+  - **修復 P2**：[lib/api-docs.js](lib/api-docs.js) `sajuQuestion` / `wellnessQuestion` 改標為 `"POST"` 並補齊 `qimenQuestion.category`；[public/js/webmcp.js](public/js/webmcp.js) `qimen_divination` 補齊 `category` 別名；[lib/email.js](lib/email.js) 改採 `slice(-MAX_EMAIL_HISTORY)` 保留最新 30 則對話。
 - **釐清 Skill / `llms.txt` 回傳契約（「原始資料」vs「原始資料＋伺服器 AI 解讀」）並同步 `888qi-fortune@2.0.3`**：
   - 於 [llms.txt](llms.txt) 與 [skills/_shared/CONTRACT.md](skills/_shared/CONTRACT.md) 明確區分確定性端點／`--chart-only`（只回傳原始結構化資料，不呼叫伺服器 LLM）與 `POST /api/*-question`（同時回傳原始命盤＋伺服器 AI 解讀 `answer` / `analysis`）。
   - 補齊 [skills/meihua-consultant/SKILL.md](skills/meihua-consultant/SKILL.md)、[skills/yinyuan-consultant/SKILL.md](skills/yinyuan-consultant/SKILL.md) 與 [skills/fengshui-consultant/SKILL.md](skills/fengshui-consultant/SKILL.md) 的 `--chart-only` 範例與說明（含 `yinyuan` `--mode match`）。

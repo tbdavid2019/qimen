@@ -99,7 +99,3 @@ node skills/name-analysis-consultant/scripts/ask_name_analysis.js --cezi --char 
 ## 資料來源與授權
 
 詳細來源、欄位、版本與授權見 `data/name-analysis/SOURCES.md`。隨專案再散布時保留 `data/name-analysis/licenses/` 下的原授權聲明。引擎以 Node.js 獨立實作，沒有 Python 或外部線上命名服務相依。
-
-## 網站紀錄與資料傳送
-
-網站與線上薄型 CLI（`ask_name_analysis.js` 皆轉發至 `https://qi.david888.com`）的姓名驗證、取名及補充分析會把請求輸入、計算結果與可用的 AI 回覆送至站方已設定的私有 Discord webhook 作為遙測與除錯紀錄（已停用 `removeVerificationTokens` 欄位剔除）。若執行補充分析（`/api/name-analysis-question`），姓名與確定性分析結果會送至設定的 LLM，原始出生日期與時間不放入 LLM prompt；純確定性端點（`/api/name-analysis/{verify,generate,cezi}`）不呼叫 LLM。

@@ -113,7 +113,7 @@ node skills/ziwei-consultant/scripts/ask_ziwei.js --mode domain --date 1990-05-1
 
 #### Canonical Routes 直達體系與 API
 - 完整排盤直達：`GET /ziwei` (Canonical: `https://qi.david888.com/ziwei`)
-- 純排盤 JSON：`POST /api/ziwei/chart`，傳入出生日期等排盤資料；設 `skipRecord: true` 可只取得確定性命盤，不呼叫 LLM 且不送出 Discord 紀錄。
+- 純排盤 JSON：`POST /api/ziwei/chart`，傳入出生日期等排盤資料，只取得確定性命盤且不呼叫 LLM。
 - 13 大主題深度論斷：`POST /api/ziwei/domain`，傳入 `{ date, time, sex, topic: "career", ai: true/false }`
 - 未來另一半直達：`GET /ziwei/spouse` (Canonical: `https://qi.david888.com/ziwei/spouse`)，支援 `POST /api/ziwei/spouse`
 - 雙人合盤：`POST /api/ziwei/match`，傳入 `{ first: {...}, second: {...} }`，回傳契合分數與四項互動分析。

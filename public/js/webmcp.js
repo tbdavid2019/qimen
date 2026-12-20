@@ -217,6 +217,10 @@
 						enum: ["綜合", "求財", "事業", "感情", "考試", "健康", "出行", "官司", "財運", "婚姻", "學業"],
 						description: "占卜目的，預設為「綜合」",
 					},
+					category: {
+						type: "string",
+						description: "purpose 的相容別名（例如「事業」、「財運」、「婚姻」）",
+					},
 					datetime: {
 						type: "string",
 						description:
@@ -242,7 +246,7 @@
 				if (!question) {
 					throw new Error("請提供問題內容 (question)");
 				}
-				const purpose = args?.purpose || "綜合";
+				const purpose = (!args?.purpose || args.purpose === "綜合") && args?.category ? args.category : (args?.purpose || "綜合");
 				const mode = args?.mode || "advanced";
 				const datetime = args?.datetime ? args.datetime : null;
 
@@ -937,11 +941,13 @@
 
 				let payload;
 				if (customDateTime) {
+					const hasExplicitTz = /(?:[zZ]|[+-]\d{2}:\d{2})$/.test(String(customDateTime).trim());
 					payload = {
 						method: "time",
 						datetime: customDateTime,
 						customDateTime: customDateTime,
 						userDateTime: customDateTime,
+						...(hasExplicitTz ? {} : { timezoneOffset: new Date().getTimezoneOffset() }),
 					};
 				} else {
 					const now = new Date();
@@ -1249,7 +1255,7 @@
 				if (!question) {
 					throw new Error("請提供問題內容 (question)");
 				}
-				const purpose = args?.purpose || "綜合";
+				const purpose = (!args?.purpose || args.purpose === "綜合") && args?.category ? args.category : (args?.purpose || "綜合");
 
 				showAgentFeedback(`梅花解卦中：「${question}」`);
 

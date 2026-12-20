@@ -5,7 +5,9 @@
  * Perform a POST request to qi.david888.com
  */
 export async function makeApiRequest(endpoint, data) {
-    const url = `https://qi.david888.com/api/${endpoint}`;
+    const baseUrl = (process.env.QIMEN_API_BASE_URL || "https://qi.david888.com").replace(/\/+$/, "");
+    const cleanEndpoint = endpoint.replace(/^\/+/, "");
+    const url = `${baseUrl}/api/${cleanEndpoint}`;
     try {
         const response = await fetch(url, {
             method: "POST",
@@ -13,11 +15,13 @@ export async function makeApiRequest(endpoint, data) {
                 "Content-Type": "application/json",
             },
             body: JSON.stringify(data),
+            signal: AbortSignal.timeout(30000),
         });
+        const json = await response.json().catch(() => null);
         if (!response.ok) {
-            throw new Error(`API request failed with status ${response.status} (${response.statusText})`);
+            const serverMsg = json?.error || json?.message || response.statusText;
+            throw new Error(`API request failed with status ${response.status}: ${serverMsg}`);
         }
-        const json = await response.json();
         return json;
     }
     catch (error) {

@@ -13,6 +13,7 @@ export const QimenInputSchema = z.object({
     datetime: z.string().optional().describe("Optional local wall-clock datetime (YYYY-MM-DD HH:MM, YYYY-MM-DDTHH:MM:SS, or offset ISO e.g. 2026-12-13T07:46:00+08:00). Not shifted to UTC."),
     timezone: z.string().optional().default("+08:00").describe("Timezone offset (±HH:MM, e.g. +08:00). Used when datetime is omitted or ends with Z."),
     purpose: z.string().optional().default("綜合").describe("The specific life area: '事業', '財運', '婚姻', '健康', '學業', '綜合' (short/full aliases accepted). Defaults to '綜合'."),
+    category: z.string().optional().describe("Alias for purpose (short/full aliases accepted)."),
     mode: z.enum(["advanced", "traditional"]).optional().default("advanced").describe("Time precision mode: 'advanced' (13-minute segments) or 'traditional' (2-hour shichen)."),
     lang: z.enum(["zh-tw", "zh-cn"]).optional().default("zh-tw"),
     conversationHistory: ConversationHistorySchema
@@ -228,11 +229,15 @@ export function registerDivinationTools(server) {
         inputSchema: QimenInputSchema,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
     }, async (params) => {
+        const resolvedPurpose = (!params.purpose || params.purpose === "綜合") && params.category
+            ? params.category
+            : params.purpose;
         const response = await makeApiRequest("qimen-question", {
             question: params.question,
             datetime: params.datetime,
             timezone: params.timezone,
-            purpose: params.purpose,
+            purpose: resolvedPurpose,
+            category: params.category,
             mode: params.mode,
             lang: params.lang,
             conversationHistory: params.conversationHistory

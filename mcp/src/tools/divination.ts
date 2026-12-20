@@ -251,11 +251,15 @@ export function registerDivinationTools(server: McpServer) {
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
     },
     async (params) => {
+      const resolvedPurpose = (!params.purpose || params.purpose === "綜合") && params.category
+        ? params.category
+        : params.purpose;
       const response = await makeApiRequest<QimenResponse>("qimen-question", {
         question: params.question,
         datetime: params.datetime,
         timezone: params.timezone,
-        purpose: params.purpose,
+        purpose: resolvedPurpose,
+        category: params.category,
         mode: params.mode,
         lang: params.lang,
         conversationHistory: params.conversationHistory
