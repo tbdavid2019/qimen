@@ -76,7 +76,10 @@
 1. **零心算原則**：所有排盤、起卦、干支、五行、納甲、飛星、稱骨、測字計算一律透過 `https://qi.david888.com/api/*`（或薄型 HTTP 腳本 `ask_*.js`）向線上伺服器請求執行，嚴禁由 LLM 憑記憶推算。
 2. **純線上單一真相來源（Online API-First，禁止本機離線引擎）**：
    - 所有演算法與資料表皆集中部署於線上伺服器（預設 `https://qi.david888.com`，可用 `QIMEN_API_BASE_URL` 覆寫），確保每次演算法修復與版本升級皆立即對所有客戶端生效，杜絕本機殘留舊版離線程式碼導致算錯。
-   - 所有 `ask_*.js` 腳本均為零依賴薄型 HTTP 轉發器，支援 inline JSON、stdin JSON 與 `--flag value` 旗標（傳入 `--chart-only` 或省略 `question` 時會優先呼叫確定性純排盤端點，不消耗遠端 LLM）。
+   - 所有 `ask_*.js` 腳本均為零依賴薄型 HTTP 轉發器，支援 inline JSON、stdin JSON 與 `--flag value` 旗標。
+   - **回傳內容明確區分**：
+     - 傳入 `--chart-only`、省略 `question` 或呼叫專題確定性子端點（`/api/qimen`、`/api/bazi2/chart`、`/api/ziwei/chart`、`/api/liuyao`、`/api/meihua/qigua`、`/api/tarot/reading`、`/api/fengshui/report`、`/api/yinyuan/reading`、`/api/name-analysis/{verify,generate,cezi}`、`/api/combo/decision` 等）→ **只回傳原始確定性命盤／計算結果**，不呼叫伺服器端 LLM（最快、適合外部 LLM 自行解讀）。
+     - 帶 `question` 且未加 `--chart-only`（呼叫 `POST /api/*-question`，測字需加 `--ai`）→ **同時回傳原始確定性命盤／結果（`chart` / `result` / `reading` / `report`）＋ 伺服器端 AI 解讀（`answer` / `analysis`）**。
 3. **理性與安全邊界**：
    - 核心精神：「傳統智慧，理性解讀；照見當下，指引行動」。
    - 不做絕對宿命論斷、不製造恐慌；醫療、法律、財務重大決策與危機情境應明確引導尋求專業協助。

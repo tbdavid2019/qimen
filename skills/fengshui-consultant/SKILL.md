@@ -94,14 +94,19 @@ npx -y 888qi-fortune@latest update --if-stale
 排盤一律交由線上 API（`https://qi.david888.com`）透過薄型 HTTP 腳本 `ask_fengshui.js` 計算：
 
 ```bash
+# 排盤＋伺服器 AI 解讀（同時回傳原始報告與 AI 解讀）
 node skills/fengshui-consultant/scripts/ask_fengshui.js --mode yangzhai --facing 癸山丁向 --moveInYear 2024 --residentYear 1990 --sex 男 --question "我想了解我家九運的財位與健康佈局"
+
+# 純確定性排盤（只回傳原始報告 JSON，不呼叫伺服器 LLM）
+node skills/fengshui-consultant/scripts/ask_fengshui.js --chart-only --mode yangzhai --facing 癸山丁向 --moveInYear 2024 --residentYear 1990 --sex 男
 ```
 
-亦可直接發送 `POST /api/fengshui/report`、`POST /api/fengshui/evaluate-layout`、`POST /api/zeri/search` 或 `POST /api/fengshui-question` 獲取結構化排盤與行動建議。
+亦可直接發送 `POST /api/fengshui/report`、`POST /api/fengshui/evaluate-layout`、`POST /api/zeri/search`（**只回傳確定性原始資料**），或 `POST /api/fengshui-question`（**同時回傳原始報告＋伺服器 AI 解讀**）。
 
 ### `ask_fengshui.js`（線上薄型 HTTP CLI）參數
 
 支援 inline JSON、stdin JSON，以及命令列旗標：
+- `--chart-only`：只回傳原始確定性報告 JSON，不呼叫伺服器 LLM（省略 `--question` 時亦自動走確定性端點）。
 - `--mode yangzhai|shaqi|zeri|luantou|evaluate-layout|men-zhu-zao|qimen-zeri`：運作模式。
 - `--gate-dir` / `--gateDir`：大門方位（東、東南、南、西南、西、西北、北、東北），用於《陽宅三要》門主灶吉凶配星。
 - `--master-dir` / `--masterDir`：主臥方位。

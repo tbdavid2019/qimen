@@ -48,11 +48,14 @@ node skills/meihua-consultant/scripts/ask_meihua.js --question "這項合作可�
 
 # 漢字起卦
 node skills/meihua-consultant/scripts/ask_meihua.js --question "近況轉機" --method text --text "順" --timezone "+08:00"
+
+# 純確定性起卦（只回傳原始卦象 JSON，不呼叫伺服器 LLM）
+node skills/meihua-consultant/scripts/ask_meihua.js --chart-only --method time --datetime "2026-12-13 07:46" --timezone "+08:00"
 ```
 
 - **HTTP API**：
-  - `POST /api/meihua-question`（起卦＋AI 解讀）
-  - `POST /api/meihua/qigua`（純確定性起卦 JSON）
+  - `POST /api/meihua-question`（回傳**原始卦象＋伺服器 AI 解讀**）
+  - `POST /api/meihua/qigua`（**只回傳原始確定性起卦 JSON**，不呼叫 LLM）
 - **參數說明（`ask_meihua.js` 支援 inline JSON、stdin JSON、位置參數 `question method purpose` 與旗標）**：
   - `--question`（必填）
   - `--method`：`time`（預設）| `number` | `text`
@@ -60,7 +63,7 @@ node skills/meihua-consultant/scripts/ask_meihua.js --question "近況轉機" --
   - `--timezone`：時區偏移（`±HH:MM`，預設 `+08:00`；省略 `datetime` 或傳 UTC `Z` 時生效）
   - `--num1`、`--num2`、`--num3`（數字起卦）
   - `--text`、`--hour`（漢字起卦）
-  - `--purpose`、`--lang`（`zh-tw` | `zh-cn`）、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
+  - `--purpose`、`--chart-only`（只回傳原始卦象，不呼叫伺服器 LLM）、`--lang`（`zh-tw` | `zh-cn`）、`--conversationHistory`。API base URL 可用 `QIMEN_API_BASE_URL` 覆寫。
 
 ---
 

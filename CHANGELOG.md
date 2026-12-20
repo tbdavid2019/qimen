@@ -4,6 +4,10 @@
 
 ## [2026-12-20]
 
+- **釐清 Skill / `llms.txt` 回傳契約（「原始資料」vs「原始資料＋伺服器 AI 解讀」）並同步 `888qi-fortune@2.0.3`**：
+  - 於 [llms.txt](llms.txt) 與 [skills/_shared/CONTRACT.md](skills/_shared/CONTRACT.md) 明確區分確定性端點／`--chart-only`（只回傳原始結構化資料，不呼叫伺服器 LLM）與 `POST /api/*-question`（同時回傳原始命盤＋伺服器 AI 解讀 `answer` / `analysis`）。
+  - 補齊 [skills/meihua-consultant/SKILL.md](skills/meihua-consultant/SKILL.md)、[skills/yinyuan-consultant/SKILL.md](skills/yinyuan-consultant/SKILL.md) 與 [skills/fengshui-consultant/SKILL.md](skills/fengshui-consultant/SKILL.md) 的 `--chart-only` 範例與說明（含 `yinyuan` `--mode match`）。
+  - 更新 [skills/name-analysis-consultant/SKILL.md](skills/name-analysis-consultant/SKILL.md) 過時的 Discord 紀錄與本機執行描述，並同步 `888qi-fortune@2.0.3`、`bundle/` 與 [lib/api-docs.js](lib/api-docs.js)。
 - **補完審查收尾修復（Phase 3 高 ROI 項）並同步 `888qi-fortune@2.0.2`**：
   - **測試與設定對齊**：更新 [test/security-audit-fixes.test.js](test/security-audit-fixes.test.js)（`VULN-01` / `VULN-06b` 對齊現行 HTTP 400 嚴格校驗）；修正 [package.json](package.json) `repository` / `bugs` / `homepage` 為 `tbdavid2019/qimen`；消除 [AGENTS.md](AGENTS.md) §3.6 與 §4 升版觸發條件矛盾；更新 [DEPLOYMENT-vercel.md](DEPLOYMENT-vercel.md)（Node 26、移除 prod 404 的 `/api/llm-test` 檢查、補齊預設模型與問答端點）。
   - **導覽裁切與無障礙**：[public/css/style-new.css](public/css/style-new.css) 桌面 `.navbar-collapse.collapse` 改為 `min-width: 0` + 水平捲動避免 768px–1440px 連結遭裁切；[public/js/divination-suite.js](public/js/divination-suite.js) 為 3 處 `.tarot-card-interactive` 補齊 `role="button"`、`tabindex="0"` 與 `Enter`/`Space` 鍵盤操作；為 `liuyao.html`、`meihua.html`、`fengshui.html`、`answerbook.html`、`bazi2.html`、`cezi.html`、`tarot.html`、`wellness.html` 缺失欄位補齊 `aria-label`。

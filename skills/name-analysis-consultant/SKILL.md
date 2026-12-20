@@ -102,4 +102,4 @@ node skills/name-analysis-consultant/scripts/ask_name_analysis.js --cezi --char 
 
 ## 網站紀錄與資料傳送
 
-網站的姓名驗證、取名及補充分析會把完整請求輸入、計算結果與可用的完整 AI 回覆送至已設定的 Discord webhook，並附 JSON 紀錄；Turnstile 驗證權杖會排除。若執行補充分析，姓名與確定性分析結果會送至設定的 LLM，原始出生日期與時間不放入 LLM prompt。CLI 本地執行不經由 Discord webhook。
+網站與線上薄型 CLI（`ask_name_analysis.js` 皆轉發至 `https://qi.david888.com`）的姓名驗證、取名及補充分析會把請求輸入、計算結果與可用的 AI 回覆送至站方已設定的私有 Discord webhook 作為遙測與除錯紀錄（已停用 `removeVerificationTokens` 欄位剔除）。若執行補充分析（`/api/name-analysis-question`），姓名與確定性分析結果會送至設定的 LLM，原始出生日期與時間不放入 LLM prompt；純確定性端點（`/api/name-analysis/{verify,generate,cezi}`）不呼叫 LLM。
