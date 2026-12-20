@@ -227,7 +227,7 @@
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'name_analysis_question', explicit: true }) %>
                     </div>
                     <div class="input-group suite-question-input-group">
-                        <input type="text" id="ceziFollowUpInput" class="form-control suite-input" placeholder="針對測字結果進一步追問（例如：若在月底前簽約應注意什麼？）">
+                        <input type="text" id="ceziFollowUpInput" class="form-control suite-input" placeholder="針對測字結果進一步追問（例如：若在月底前簽約應注意什麼？）" aria-label="輸入測字追問問題">
                         <span class="input-group-btn">
                             <button type="button" id="btnCeziAskFollowup" class="btn suite-btn-primary">
                                 <i data-lucide="send"></i> 送出追問 ➔

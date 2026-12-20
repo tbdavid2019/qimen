@@ -265,12 +265,19 @@ body {
         justify-content: space-between !important;
         flex: 1 1 auto !important;
         flex-wrap: nowrap !important;
+        min-width: 0 !important;
         height: 56px !important;
         padding: 0 0 0 12px !important;
         margin: 0 !important;
         border: none !important;
         box-shadow: none !important;
-        overflow: visible !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: none;
+    }
+
+    .navbar-collapse.collapse::-webkit-scrollbar {
+        display: none;
     }
 
     .navbar-inverse .navbar-nav {

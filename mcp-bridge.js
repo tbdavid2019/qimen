@@ -142,6 +142,7 @@ const tools = [
         datetime: { type: "string", description: "本地牆上日期時間（YYYY-MM-DD HH:MM、YYYY-MM-DDTHH:MM:SS 或帶偏移 ISO 如 2026-12-13T07:46:00+08:00），不轉 UTC；省略時預設台北時間" },
         timezone: { type: "string", default: "+08:00", description: "時區偏移（±HH:MM 格式，如 +08:00；省略 datetime 或傳入 UTC Z 時間時生效）" },
         purpose: { type: "string", description: "分析目的，如：事業、財運、婚姻、健康、學業、綜合（問工作請用「事業」）", default: "綜合" },
+        category: { type: "string", description: "purpose 的相容別名（例如「事業」、「財運」、「婚姻」）" },
         mode: { type: "string", enum: ["advanced", "traditional"], default: "advanced", description: "時間精度模式" },
         lang: { type: "string", enum: ["zh-tw", "zh-cn"], default: "zh-tw" },
         conversationHistory: { type: "array", description: "可選的續問對話歷史" }

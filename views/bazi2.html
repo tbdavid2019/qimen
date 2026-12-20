@@ -307,7 +307,7 @@
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
                     </div>
                     <div class="input-group suite-question-input-group">
-                        <input type="text" id="suiteFollowUpInput" class="form-control suite-input" placeholder="<%= typeof defaultMode !== 'undefined' && defaultMode === 'saju' ? '向韓式四柱人生顧問進一步追問（例如：我適合創業還是就業？今年轉職時機好嗎？）' : '向子平命理顧問進一步追問（例如：喜用神在流年如何發揮？適合往哪方向發展？）' %>">
+                        <input type="text" id="suiteFollowUpInput" class="form-control suite-input" aria-label="輸入八字追問問題" placeholder="<%= typeof defaultMode !== 'undefined' && defaultMode === 'saju' ? '向韓式四柱人生顧問進一步追問（例如：我適合創業還是就業？今年轉職時機好嗎？）' : '向子平命理顧問進一步追問（例如：喜用神在流年如何發揮？適合往哪方向發展？）' %>">
                         <span class="input-group-btn">
                             <button class="btn suite-btn-primary" type="submit">發送追問 ➔</button>
                         </span>

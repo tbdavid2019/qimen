@@ -6,19 +6,21 @@ const meihua = require('../lib/meihua.js');
 const fengshui = require('../lib/fengshui.js');
 const LLMService = require('../lib/llm-analysis.js');
 
-test('VULN-01: Solar Time engine gracefully handles Infinity and extreme coordinates', (t) => {
-    // Should safely fallback or clamp coordinates without infinite loop
-    const coords = solarTime.resolveCoordinates('Taipei', 'Infinity', 25.0);
-    assert.equal(coords.lng, 121.56, 'Should fallback to default on non-finite longitude');
+test('VULN-01: Solar Time engine strictly rejects Infinity and out-of-range coordinates with HTTP 400', () => {
+    assert.throws(
+        () => solarTime.resolveCoordinates('Taipei', 'Infinity', 25.0),
+        (err) => err && err.statusCode === 400 && err.code === 'INVALID_LONGITUDE'
+    );
 
-    const result = solarTime.calculateTrueSolarTime({
-        date: '2024-03-15',
-        hour: 12,
-        minute: 0,
-        longitude: 999999999
-    });
-    assert.ok(result.solarHour >= 0 && result.solarHour <= 23);
-    assert.ok(result.solarMinute >= 0 && result.solarMinute <= 59);
+    assert.throws(
+        () => solarTime.calculateTrueSolarTime({
+            date: '2024-03-15',
+            hour: 12,
+            minute: 0,
+            longitude: 999999999
+        }),
+        (err) => err && err.statusCode === 400 && err.code === 'INVALID_LONGITUDE'
+    );
 });
 
 test('VULN-02: Qimen JuShu correctly activates Yang Dun for spring and summer dates', (t) => {
@@ -59,9 +61,9 @@ test('VULN-06: Meihua number divination correctly handles negative numbers witho
     assert.ok(result.bengua.name);
 });
 
-test('VULN-06b: Fengshui chooseZeri correctly handles early/negative year numbers', (t) => {
-    const result = fengshui.chooseZeri('入宅/喬遷', 2, 5);
-    assert.ok(result.suiPoWarning);
-    assert.ok(result.sanShaWarning);
-    assert.ok(result.summary);
+test('VULN-06b: Fengshui chooseZeri strictly rejects out-of-range year numbers with HTTP 400', () => {
+    assert.throws(
+        () => fengshui.chooseZeri('入宅/喬遷', 2, 5),
+        (err) => err && err.statusCode === 400
+    );
 });

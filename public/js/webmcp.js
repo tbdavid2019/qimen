@@ -937,15 +937,11 @@
 
 				let payload;
 				if (customDateTime) {
-					const parsed = new Date(customDateTime);
-					if (Number.isNaN(parsed.getTime())) throw new Error("自定義時間格式無效");
 					payload = {
 						method: "time",
 						datetime: customDateTime,
 						customDateTime: customDateTime,
 						userDateTime: customDateTime,
-						timestamp: parsed.getTime(),
-						timezoneOffset: parsed.getTimezoneOffset(),
 					};
 				} else {
 					const now = new Date();
@@ -1964,6 +1960,7 @@
 				toolDefinitions.meihua_qigua_numbers,
 				toolDefinitions.meihua_qigua_text,
 				toolDefinitions.meihua_divination,
+				toolDefinitions.date_range_normalize,
 			];
 		}
 

@@ -270,7 +270,7 @@
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
                     </div>
                     <div class="input-group suite-question-input-group">
-                        <input type="text" id="suiteFollowUpInput" class="form-control suite-input" placeholder="向塔羅顧問進一步追問（例如：逆位牌具體提醒我什麼？）">
+                        <input type="text" id="suiteFollowUpInput" class="form-control suite-input" placeholder="向塔羅顧問進一步追問（例如：逆位牌具體提醒我什麼？）" aria-label="輸入塔羅追問問題">
                         <span class="input-group-btn">
                             <button class="btn suite-btn-primary" type="submit">發送追問 ➔</button>
                         </span>

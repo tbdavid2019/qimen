@@ -36,16 +36,16 @@
 ```
 LLM_PROVIDER=openai
 LLM_API_KEY=your_api_key_here
-LLM_MODEL=gpt-5.6-sol
+LLM_BASE_URL=https://llm.glsoft.ai/v1
+LLM_MODEL=group/talk
 PORT=3000
 ```
 
 **支援的 LLM 提供商：**
-- OpenAI: `LLM_PROVIDER=openai`
-- Anthropic: `LLM_PROVIDER=anthropic`  
-- Groq: `LLM_PROVIDER=groq`
+- OpenAI 相容（含 `openai` / `groq` / `gemini` / `xai` / `custom`）
+- Anthropic: `LLM_PROVIDER=anthropic`
 - 通義千問: `LLM_PROVIDER=qwen`
-- 本地 Ollama: `LLM_PROVIDER=ollama` (不適用於 Vercel)
+- 本地 Ollama: `LLM_PROVIDER=ollama`（不適用於 Vercel）
 
 ### 4. 部署完成
 - Vercel 會自動建構和部署
@@ -68,7 +68,7 @@ PORT=3000
 
 ### Dockerfile 範例：
 ```dockerfile
-FROM node:18-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
@@ -107,6 +107,6 @@ CMD ["npm", "start"]
 ### 測試部署
 部署完成後，可以測試以下端點：
 - `/` - 主頁面
-- `/api/llm-test` - LLM 連接測試
+- `/api/docs` - 即時 API 契約與版本資訊（`/api/llm-test` 僅限非生產環境，`NODE_ENV=production` 回傳 404）
 - `/api/llm-analysis` - LLM 解盤 API
-- `/api/tarot-question`、`/api/fengshui-question`、`/api/bazi2-question`、`/api/yinyuan-question`、`/api/answerbook-question` - 五個新增服務一站式問答 API（解答之書支援 direct/question 兩種模式）
+- `POST /api/tarot-question`、`/api/fengshui-question`、`/api/bazi2-question`、`/api/yinyuan-question`、`/api/answerbook-question`、`/api/liuyao-question`、`/api/saju-question`、`/api/wellness-question`、`/api/name-analysis-question` - 各服務一站式問答 API

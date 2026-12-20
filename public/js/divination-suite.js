@@ -121,7 +121,7 @@
             const imgPath = card.imageUrl || (card.image ? `/images/tarot/cards/${card.image}` : '');
             const kw = card.keywords ? (isUpright ? card.keywords.upright : card.keywords.reversed) : null;
             return `
-                <div class="tarot-card-item tarot-card-interactive" data-tarot-idx="${idx}">
+                <div class="tarot-card-item tarot-card-interactive" role="button" tabindex="0" data-tarot-idx="${idx}">
                     <span class="tarot-pos-badge">${escapeHtml(card.position || '')}</span>
                     <div class="tarot-card-img-wrap ${isUpright ? 'upright' : 'reversed'}">
                         ${imgPath ? `<img src="${escapeHtml(imgPath)}" alt="${escapeHtml(card.name)}" class="tarot-card-img ${isUpright ? '' : 'reversed'}" loading="lazy">` : ''}
@@ -182,6 +182,13 @@
                     showTarotModal(currentTarotReading.cards[idx]);
                 }
             });
+            cardsGrid.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                const item = e.target.closest('.tarot-card-interactive');
+                if (!item) return;
+                e.preventDefault();
+                item.click();
+            });
         }
     }
 
@@ -218,7 +225,7 @@
                         <span class="numerology-date-label">${escapeHtml(numerologyData.birthDate || '')}</span>
                     </div>
                     <div class="tarot-num-card-center">
-                        <div class="tarot-num-img-wrap tarot-card-interactive" id="numerologySoulCardClick">
+                        <div class="tarot-num-img-wrap tarot-card-interactive" role="button" tabindex="0" id="numerologySoulCardClick">
                             ${imgPath ? `<img src="${escapeHtml(imgPath)}" alt="${escapeHtml(soul.name)}" class="tarot-num-card-img">` : ''}
                         </div>
                         <div class="tarot-num-card-title">靈魂象徵牌 · ${escapeHtml(soul.name)} <small>(${escapeHtml(soul.nameEn || '')})</small></div>
@@ -300,6 +307,11 @@
                     position: '靈魂象徵牌'
                 });
             });
+            soulCardWrap.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                soulCardWrap.click();
+            });
         }
     }
 
@@ -338,7 +350,7 @@
 
             if (grid) {
                 grid.innerHTML = list.map((card) => `
-                    <div class="tarot-gallery-card tarot-card-interactive" data-card-id="${card.id}">
+                    <div class="tarot-gallery-card tarot-card-interactive" role="button" tabindex="0" data-card-id="${card.id}">
                         <div class="tarot-gallery-img-wrap">
                             <img src="${card.imageUrl || ('/images/tarot/cards/' + card.image)}" alt="${escapeHtml(card.name)}" loading="lazy">
                         </div>
@@ -359,6 +371,13 @@
                             position: '牌庫檢視'
                         });
                     }
+                });
+                grid.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    const el = e.target.closest('.tarot-gallery-card');
+                    if (!el) return;
+                    e.preventDefault();
+                    el.click();
                 });
             }
 

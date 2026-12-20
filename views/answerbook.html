@@ -146,7 +146,7 @@
                             <%- include('partials/turnstile-widget.html', { widgetId: 'answerbook-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
                         </div>
                         <div class="input-group suite-question-input-group">
-                            <input type="text" id="answerbookFollowUpInput" class="form-control suite-input" placeholder="針對這個答案，想更進一步結合現況討論什麼？">
+                            <input type="text" id="answerbookFollowUpInput" class="form-control suite-input" placeholder="針對這個答案，想更進一步結合現況討論什麼？" aria-label="輸入追問問題">
                             <span class="input-group-btn">
                                 <button class="btn suite-btn-primary" type="submit" id="btnAnswerbookFollowUp">發送追問 ➔</button>
                             </span>

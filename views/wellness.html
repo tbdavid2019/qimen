@@ -176,7 +176,7 @@
                         <%- include('partials/turnstile-widget.html', { widgetId: 'suite-followup-turnstile', action: 'llm_analysis', explicit: true }) %>
                     </div>
                     <div class="input-group suite-question-input-group">
-                        <input type="text" id="wellnessFollowUpInput" class="form-control suite-input" placeholder="針對體質或當令節氣繼續提問（例如：適合泡什麼茶飲或按摩哪個穴位？）">
+                        <input type="text" id="wellnessFollowUpInput" class="form-control suite-input" placeholder="針對體質或當令節氣繼續提問（例如：適合泡什麼茶飲或按摩哪個穴位？）" aria-label="輸入養生追問問題">
                         <span class="input-group-btn">
                             <button type="button" id="btnWellnessAskFollowup" class="btn suite-btn-primary">
                                 <i data-lucide="send"></i> 送出提問 ➔
