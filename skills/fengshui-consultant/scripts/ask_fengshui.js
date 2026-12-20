@@ -13,6 +13,10 @@ async function main() {
         input.moveInYear = input.moveIn;
         delete input.moveIn;
     }
+    if (input.sha !== undefined && input.shaType === undefined) {
+        input.shaType = input.sha;
+        delete input.sha;
+    }
     if (input.zeriYear !== undefined && input.year === undefined) {
         input.year = input.zeriYear;
     }
@@ -35,6 +39,10 @@ async function main() {
     if (input.mode === 'evaluate-layout') {
         endpoint = '/api/fengshui/evaluate-layout';
         delete input.question;
+    } else if (input.mode === 'luantou') {
+        endpoint = '/api/fengshui/luantou';
+    } else if (input.mode === 'men-zhu-zao') {
+        endpoint = '/api/fengshui/men-zhu-zao';
     } else if (input.mode === 'qimen-zeri' || input.mode === 'zeri-search') {
         endpoint = '/api/zeri/search';
     } else if (input.chartOnly === true || !input.question) {

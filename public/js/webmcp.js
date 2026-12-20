@@ -1474,7 +1474,7 @@
 				}
 				const payload = {
 					date,
-					time: args?.time || "12:00",
+					time: args?.time || (args?.shichen ? undefined : "12:00"),
 					shichen: args?.shichen,
 					sex: "男",
 					calendar: args?.calendar || "solar",
@@ -1527,7 +1527,7 @@
 				if (!date) throw new Error("請提供出生日期 (date)");
 				const payload = {
 					date,
-					time: args?.time || "12:00",
+					time: args?.time || (args?.shichen ? undefined : "12:00"),
 					shichen: args?.shichen,
 					sex: args?.sex || "男",
 					calendar: args?.calendar || "solar",

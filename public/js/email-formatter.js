@@ -663,7 +663,7 @@
 
     function formatChartSummary(serviceName, data, fallbackSummary = '') {
         const obj = extractJsonObject(data);
-        const dateStr = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        const dateStr = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
 
         if (!obj) {
             if (fallbackSummary && !fallbackSummary.includes('/api/')) return fallbackSummary;
@@ -735,7 +735,7 @@
 
     function formatSubject(serviceName, data, fallbackSubject = '') {
         const obj = extractJsonObject(data);
-        const dateStr = new Date().toLocaleDateString('zh-TW');
+        const dateStr = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
 
         if (!obj) {
             if (fallbackSubject && !fallbackSubject.includes('/api/')) return fallbackSubject;

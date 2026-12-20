@@ -258,7 +258,7 @@
 
 - 驗名：`POST /api/name-analysis/verify`，JSON 範例 `{"name":"歐陽明月清風","profile":"taiwanKangxi"}`。可選 `surname` 明確指定姓氏。
 - 取名：`POST /api/name-analysis/generate`，JSON 範例 `{"surname":"歐陽","givenNameLength":3,"includeChars":["安"],"excludeChars":["凶"],"desiredElements":["木"],"nameStyle":"feminine","limit":20}`。`nameStyle` 支援 `auto`（預設，參照已提供的 `birthData.sex`，無性別資料時中性）、`feminine`、`masculine`、`neutral`。候選排序結合編輯整理的風格字表、CCNC 365 萬筆姓名語料中按標註性別統計的用字與名字字組，以及明確條件；只是可覆寫的軟性習慣，不代表性別判定。候選會列出風格相符／不同的字及語料觀察數。
-- 測字：`POST /api/name-analysis/cezi`，JSON 範例 `{"text":"安","matter":"事業升遷","sex":"乾造"}`。支援輸入一個或多個漢字，解析漢字字形結構、部首象徵、康熙筆畫與五行屬性，自動起梅花易數占事卦（本互變錯綜五卦），連動 81 數理與八字五行補益，提供宗師斷語、字相吉凶與拆字解構玄機，完整支援多輪連續追問對話與結果郵件寄送。
+- 測字：`POST /api/name-analysis/cezi`，JSON 範例 `{"text":"安","matter":"事業升遷","sex":"男"}`。支援輸入一個或多個漢字，解析漢字字形結構、部首象徵、康熙筆畫與五行屬性，自動起梅花易數占事卦（本互變錯綜五卦），連動 81 數理與八字五行補益，提供宗師斷語、字相吉凶與拆字解構玄機，完整支援多輪連續追問對話與結果郵件寄送。
 
 ### 獨立專頁：測字占事 (`/cezi`)
 提供獨立直覺的單字問事專屬介面，免去傳統起卦繁瑣排盤：
@@ -391,8 +391,8 @@ cp .env.example .env
 # 編輯 .env 填入金鑰：
 # - LLM 提供商與金鑰（必要）：LLM_PROVIDER=openai, LLM_API_KEY=sk-...
 # - Cloudflare Turnstile 人機驗證（生產環境防刷必要）：
-#   TURNSTILE_SITE_KEY=0x4AAAAAA...
-#   TURNSTILE_SECRET=0x4AAAAAA...
+#   TURNSTILE_SITE_KEY=`your_turnstile_site_key_here`...
+#   TURNSTILE_SECRET=`your_turnstile_secret_here`...
 #   （註：TURNSTILE_HOSTNAMES 為選填，Vercel 部署留空即可）
 
 # 4. 運行單元與整合測試 (100% Pass Rate)
@@ -433,8 +433,8 @@ npm start
 #### 2. 環境變數規範 (Environment Variables Reference)
 | 變數名稱 | 必要性 | 預設值 | 說明 |
 | :--- | :---: | :--- | :--- |
-| `TURNSTILE_SITE_KEY` | 生產必要 | 空 (未配置) | Cloudflare Turnstile 前端 Site Key（如 `0x4AAAAAAEvqf7unH6MrhIv2`），用於前端表單渲染驗證元件。 |
-| `TURNSTILE_SECRET` | 生產必要 | 空 (未配置) | Cloudflare Turnstile 伺服端 Secret Key（如 `0x4AAAAAAEvqf_c5mhEOQxVqIasfqUddfKU`），用於向 Cloudflare `siteverify` 端點校驗憑證。 |
+| `TURNSTILE_SITE_KEY` | 生產必要 | 空 (未配置) | Cloudflare Turnstile 前端 Site Key（如 `your_turnstile_site_key_here`），用於前端表單渲染驗證元件。 |
+| `TURNSTILE_SECRET` | 生產必要 | 空 (未配置) | Cloudflare Turnstile 伺服端 Secret Key（如 `your_turnstile_secret_here`），用於向 Cloudflare `siteverify` 端點校驗憑證。 |
 | `TURNSTILE_ENABLED` | 選填 | 依金鑰自動判定 | 若明確設為 `false` 或 `0`，則在一般環境強制停用驗證；若未設定，只要配置完整金鑰即自動啟用。 |
 | `TURNSTILE_FORCE_ENABLE`| 選填 | `false` | 若設為 `true`，則擁有**最高優先權**，無論 `NODE_ENV` 或 `TURNSTILE_ENABLED` 均強制執行驗證與 Fail-Closed 檢查。 |
 | `TURNSTILE_HOSTNAMES` | 選填 | 空 (不限主機) | 允許之來源網域名稱白名單（逗號分隔，例如 `qi.david888.com,localhost,127.0.0.1`）。 |
@@ -470,9 +470,9 @@ npm start
 - **完整向後相容**：未帶 `stream: true` 的請求（CLI、MCP、WebMCP 及既定自動化腳本）維持原 `application/json` 單包回應契約不變。
 - **跨供應商與安全對齊**：後端 [lib/llm-analysis.js](lib/llm-analysis.js) 與 [lib/sse-helper.js](lib/sse-helper.js) 支援 OpenAI 相容端點（含 `https://llm.glsoft.ai/v1`）、Anthropic 與 Qwen 串流格式，並完整保留首包前自動模型備援、UTF-8 多位元組切片安全重組、BYOK SSRF 防護及 Turnstile 權杖保護；前端透過共用 [public/js/llm-stream.js](public/js/llm-stream.js) 搭配節流 Markdown 渲染即時更新畫面。
 
-### 📊 網站分析與流量統計 (Flow Analytics)
+### 📊 網站分析與流量統計 (InsightFlare)
 
-全站 10 大產品（奇門遁甲、梅花易數、紫微斗數、六爻神卦、生辰八字、易經風水、韋特塔羅、月老姻緣、解答之書、姓名分析）均於 `<head>` 區塊部署 **Flow Analytics** 統計追蹤碼：
+全站 12 大模組（奇門遁甲、梅花易數、紫微斗數、六爻神卦、生辰八字、易經風水、韋特塔羅、月老姻緣、解答之書、姓名分析、測字占事、五運六氣養生）均於 `<head>` 區塊部署 **InsightFlare** 統計追蹤碼：
 - **高效載入**：全面採用 `defer` 延遲載入機制，確保不阻塞頁面 DOM 解析與首屏渲染（FCP）。
 - **隱私優先**：輕量追蹤整體流量與停留趨勢，絕不採集任何排盤內容、生辰八字或解讀隱私資料。
 

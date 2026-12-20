@@ -964,7 +964,7 @@ $(document).ready(function() {
             success: function(resp) {
                 if (resp && resp.success) {
                     $alert.removeClass('alert-danger').addClass('alert-success')
-                          .html('✅ ' + (resp.message || '對話紀錄已成功發送至您的信箱！')).show();
+                          .text('✅ ' + (resp.message || '對話紀錄已成功發送至您的信箱！')).show();
                     $btn.html('<i data-lucide="check"></i> 發送成功');
                     if (window.lucide && typeof window.lucide.createIcons === 'function') {
                         window.lucide.createIcons();
@@ -978,7 +978,7 @@ $(document).ready(function() {
                     }, 1800);
                 } else {
                     $alert.removeClass('alert-success').addClass('alert-danger')
-                          .html('❌ 發送失敗：' + (resp.error || '請稍後再試')).show();
+                          .text('❌ 發送失敗：' + (resp.error || '請稍後再試')).show();
                     $btn.prop('disabled', false).html('<i data-lucide="send"></i> 重新發送');
                     if (window.lucide && typeof window.lucide.createIcons === 'function') {
                         window.lucide.createIcons();
@@ -989,7 +989,7 @@ $(document).ready(function() {
                 var errJson = xhr.responseJSON || {};
                 var errMsg = errJson.error || '網路請求失敗，請檢查網路連線或系統設定。';
                 $alert.removeClass('alert-success').addClass('alert-danger')
-                      .html('❌ 發送失敗：' + errMsg).show();
+                      .text('❌ 發送失敗：' + errMsg).show();
                 $btn.prop('disabled', false).html('<i data-lucide="send"></i> 重新發送');
                 if (window.lucide && typeof window.lucide.createIcons === 'function') {
                     window.lucide.createIcons();

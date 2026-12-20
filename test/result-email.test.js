@@ -31,7 +31,7 @@ test('所有非奇門（除解答之書外）直達頁都能 render 並輸出可
     const html = await response.text();
     assert.equal(response.status, 200, `${page} 無法直接開啟`);
     assert.match(html, /suiteResultEmailDialog/, `${page} 未 render 寄送視窗`);
-    assert.match(html, /src="\/js\/result-email\.js"/, `${page} 寄送腳本不是根路徑`);
+    assert.match(html, /src="\/js\/result-email\.js(?:\?v=[^"]+)?"/, `${page} 寄送腳本不是根路徑`);
   }
 });
 

@@ -45,6 +45,13 @@ test('BYOK: validateBaseURL 嚴格阻擋各類 SSRF 惡意端點 (IPv4/IPv6/環�
         'http://192.168.1.100/v1',
         'http://172.16.0.1/v1',
         'http://172.31.255.255/v1',
+        'https://100.64.0.1/v1',
+        'https://[::127.0.0.1]/v1',
+        'https://[0:0:0:0:0:0:0:1]/v1',
+        'https://[0:0:0:0:0:ffff:7f00:1]/v1',
+        'https://[64:ff9b::127.0.0.1]/v1',
+        'https://[2002:7f00:1::]/v1',
+        'http://api.example.com/v1',
         'ftp://api.example.com/v1'
     ];
 

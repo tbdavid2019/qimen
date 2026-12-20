@@ -24,18 +24,18 @@
     function getBYOKConfig() {
         try {
             const raw = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
-            if (!raw) return { provider: 'cloudflare', apiKey: '', model: '', baseURL: '', remember: true };
+            if (!raw) return { provider: 'cloudflare', apiKey: '', model: '', baseURL: '', remember: false };
             const parsed = JSON.parse(raw);
             return {
                 provider: parsed.provider || 'cloudflare',
                 apiKey: parsed.apiKey || '',
                 model: parsed.model || '',
                 baseURL: parsed.baseURL || '',
-                remember: parsed.remember !== false
+                remember: parsed.remember === true
             };
         } catch (e) {
             console.warn('[BYOK] 讀取設定失敗:', e);
-            return { provider: 'cloudflare', apiKey: '', model: '', baseURL: '', remember: true };
+            return { provider: 'cloudflare', apiKey: '', model: '', baseURL: '', remember: false };
         }
     }
 

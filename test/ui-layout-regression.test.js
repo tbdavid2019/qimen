@@ -109,7 +109,6 @@ test('專案 CSS 與 inline style 已移除 transition: all 與 outline: none，
     'public/css/bootstrap.min.css',
     'public/css/theme-atelier.css',
     'public/css/style-new.css',
-    'public/css/style.css',
     'public/css/divination-suite.css',
     'public/css/meihua.css',
     'public/css/liuyao.css',

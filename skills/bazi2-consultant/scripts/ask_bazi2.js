@@ -15,9 +15,9 @@ async function main() {
         endpoint = (input.chartOnly === true || !input.question) ? '/api/saju/chart' : '/api/saju-question';
     } else if (input.mode === 'wellness' || input.mode === 'yunqi') {
         endpoint = (input.chartOnly === true || !input.question) ? '/api/bazi2/yunqi-wellness' : '/api/wellness-question';
-    } else if (input.mode === 'inverse-lookup') {
+    } else if (input.mode === 'inverse-lookup' || input.mode === 'inverse') {
         endpoint = '/api/bazi2/inverse-lookup';
-    } else if (input.mode === 'time-sensitivity') {
+    } else if (input.mode === 'time-sensitivity' || input.mode === 'sensitivity') {
         endpoint = '/api/bazi2/time-sensitivity';
     } else if (input.chartOnly === true || input.mode === 'chart' || !input.question) {
         endpoint = '/api/bazi2/chart';

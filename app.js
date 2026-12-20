@@ -87,6 +87,8 @@ function normalizeJiuGongAnalysis(qimenPan) {
 }
 
 // 初始化 LLM 服務
+const parsedMaxTokens = Number.parseInt(process.env.LLM_MAX_TOKENS, 10);
+const parsedTemperature = Number.parseFloat(process.env.LLM_TEMPERATURE);
 const llmService = new LLMAnalysisService({
     provider: process.env.LLM_PROVIDER || 'openai',
     apiKey: process.env.LLM_API_KEY,
@@ -95,8 +97,8 @@ const llmService = new LLMAnalysisService({
         .join(','),
     model: process.env.LLM_MODEL || 'group/talk',
     baseURL: process.env.LLM_BASE_URL || 'https://llm.glsoft.ai/v1',
-    maxTokens: parseInt(process.env.LLM_MAX_TOKENS) || 9999,
-    temperature: parseFloat(process.env.LLM_TEMPERATURE) || 0.7
+    maxTokens: Number.isFinite(parsedMaxTokens) ? Math.min(Math.max(parsedMaxTokens, 256), 4096) : 4096,
+    temperature: Number.isFinite(parsedTemperature) ? parsedTemperature : 0.7
 });
 
 // 初始化 Discord Webhook
@@ -129,6 +131,9 @@ function validateZiweiQuestion(body) {
     }
     if (body.sex !== undefined && !['男', '女', 'male', 'female'].includes(body.sex)) {
         throw validationError('請選擇性別', 'INVALID_SEX', 'sex');
+    }
+    if (body.shichen !== undefined && body.shichen !== null && body.shichen !== '' && !SHICHEN_TIME_MAP[body.shichen]) {
+        throw validationError('不支援的時辰地支', 'INVALID_SHICHEN', 'shichen');
     }
     const time = body.time || (body.shichen ? SHICHEN_TIME_MAP[body.shichen] : '12:00');
     return { ...body, date: rawDate, calendar, time, sex: (body.sex === '女' || body.sex === 'female') ? '女' : '男' };
@@ -200,12 +205,16 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // 安全標頭與 WebMCP / 感測器權限政策
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use((req, res, next) => {
     res.setHeader('Permissions-Policy', 'tools=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self)');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (process.env.NODE_ENV === 'production' || req.secure) {
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     next();
 });
 
@@ -1294,7 +1303,6 @@ const ziweiQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/ziwei-question', ziweiQuestionHandler);
-app.get('/api/ziwei-question', ziweiQuestionHandler);
 
 const tarotQuestionHandler = createServiceQuestionHandler({
     moduleName: '塔羅',
@@ -1306,7 +1314,6 @@ const tarotQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/tarot-question', tarotQuestionHandler);
-app.get('/api/tarot-question', tarotQuestionHandler);
 
 const fengshuiQuestionHandler = createServiceQuestionHandler({
     moduleName: '風水',
@@ -1318,7 +1325,6 @@ const fengshuiQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/fengshui-question', fengshuiQuestionHandler);
-app.get('/api/fengshui-question', fengshuiQuestionHandler);
 
 const bazi2QuestionHandler = createServiceQuestionHandler({
     moduleName: '生辰八字2',
@@ -1339,7 +1345,6 @@ const bazi2QuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/bazi2-question', bazi2QuestionHandler);
-app.get('/api/bazi2-question', bazi2QuestionHandler);
 
 const sajuQuestionHandler = createServiceQuestionHandler({
     moduleName: '韓式四柱命理',
@@ -1351,7 +1356,6 @@ const sajuQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/saju-question', sajuQuestionHandler);
-app.get('/api/saju-question', sajuQuestionHandler);
 
 const yinyuanQuestionHandler = createServiceQuestionHandler({
     moduleName: '姻緣',
@@ -1363,7 +1367,6 @@ const yinyuanQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/yinyuan-question', yinyuanQuestionHandler);
-app.get('/api/yinyuan-question', yinyuanQuestionHandler);
 
 const answerBookClient = new AnswerBookClient();
 const answerbookQuestionHandler = createAnswerbookQuestionHandler({
@@ -1372,7 +1375,6 @@ const answerbookQuestionHandler = createAnswerbookQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/answerbook-question', answerbookQuestionHandler);
-app.get('/api/answerbook-question', answerbookQuestionHandler);
 
 const liuyaoQuestionHandler = createServiceQuestionHandler({
     moduleName: '六爻神卦',
@@ -1384,7 +1386,6 @@ const liuyaoQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/liuyao-question', liuyaoQuestionHandler);
-app.get('/api/liuyao-question', liuyaoQuestionHandler);
 
 const wellnessQuestionHandler = createServiceQuestionHandler({
     moduleName: '五運六氣養生',
@@ -1404,7 +1405,6 @@ const wellnessQuestionHandler = createServiceQuestionHandler({
     discord: discordWebhook
 });
 app.post('/api/wellness-question', wellnessQuestionHandler);
-app.get('/api/wellness-question', wellnessQuestionHandler);
 app.post('/api/wellness/question', turnstileMiddleware({ action: ['llm_analysis', 'wellness_question', 'divination_analysis'] }), wellnessQuestionHandler);
 
 const suiteModules = { ziwei: '紫微斗數', tarot: '塔羅', fengshui: '風水', bazi2: '生辰八字2', saju: '韓式四柱命理', yinyuan: '姻緣', answerbook: '解答之書', liuyao: '六爻神卦', wellness: '五運六氣養生' };
@@ -1568,7 +1568,14 @@ app.get('/custom', async (req, res) => {
 
     let date;
     try {
-        date = parseCivilTime({ date: dateStr, time: timeStr });
+        const q = req.query || {};
+        const hasExplicitWallTime = Boolean(q.userDateTime || q.datetime || (dateStr && timeStr));
+        const hasExplicitTz = Boolean(
+            (q.timezone !== undefined && q.timezone !== null && q.timezone !== '') ||
+            (q.timezoneOffset !== undefined && q.timezoneOffset !== null && q.timezoneOffset !== '')
+        );
+        const defaultTz = (!hasExplicitWallTime && !hasExplicitTz) ? '+08:00' : undefined;
+        date = parseCivilTime({ ...q, date: dateStr, time: timeStr, timezone: q.timezone || defaultTz });
     } catch (error) {
         return res.type('text/plain').status(getHttpErrorStatus(error)).send('排盤錯誤: ' + error.message);
     }
@@ -2536,6 +2543,33 @@ app.get('/api/timezone-debug', (req, res) => {
     };
     
     res.json(debugInfo);
+});
+
+// API JSON 404 與全域 JSON 錯誤處理（防止畸形 JSON 回傳 HTML/堆疊追蹤）
+app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, code: 'NOT_FOUND', error: `找不到 API 端點：${req.method} ${req.originalUrl}` });
+});
+
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err && err.type === 'entity.parse.failed') {
+        return res.status(400).json({ success: false, code: 'INVALID_JSON', error: '請求 JSON 格式錯誤' });
+    }
+    if (err && err.type === 'entity.too.large') {
+        return res.status(413).json({ success: false, code: 'PAYLOAD_TOO_LARGE', error: '請求資料超過上限' });
+    }
+    const status = getHttpErrorStatus(err);
+    if (status >= 500) {
+        console.error('Unhandled server error:', err?.message || err);
+    }
+    if (req.originalUrl && req.originalUrl.startsWith('/api/')) {
+        return res.status(status).json({
+            success: false,
+            code: status >= 500 ? 'INTERNAL_ERROR' : (err?.code || 'REQUEST_ERROR'),
+            error: status >= 500 ? '伺服器內部錯誤，請稍後再試' : (err?.message || '請求處理失敗')
+        });
+    }
+    return res.status(status).type('text/plain; charset=utf-8').send(status >= 500 ? '伺服器內部錯誤，請稍後再試' : (err?.message || '請求處理失敗'));
 });
 
 // 啟動服務器

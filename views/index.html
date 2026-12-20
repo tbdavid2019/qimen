@@ -77,13 +77,13 @@
 
     <%- include('partials/ads-head.html') %>
     <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="/css/bootstrap.min.css?v=20261101_saju_rev3">
-    <link rel="stylesheet" href="/css/style-new.css?v=20261101_saju_rev3">
-    <link rel="stylesheet" href="/css/dark-mode.css?v=20261101_saju_rev3">
-    <link rel="stylesheet" href="/css/divination-suite.css?v=20261101_saju_rev3">
-    <link rel="stylesheet" href="/css/pwa-update.css?v=20261101_saju_rev3">
-    <link rel="stylesheet" href="/css/byok.css?v=20261101_saju_rev3">
-    <link rel="stylesheet" href="/css/theme-atelier.css?v=20261101_saju_rev3">
+    <link rel="stylesheet" href="/css/bootstrap.min.css?v=20261220_r1">
+    <link rel="stylesheet" href="/css/style-new.css?v=20261220_r1">
+    <link rel="stylesheet" href="/css/dark-mode.css?v=20261220_r1">
+    <link rel="stylesheet" href="/css/divination-suite.css?v=20261220_r1">
+    <link rel="stylesheet" href="/css/pwa-update.css?v=20261220_r1">
+    <link rel="stylesheet" href="/css/byok.css?v=20261220_r1">
+    <link rel="stylesheet" href="/css/theme-atelier.css?v=20261220_r1">
     <script defer src="https://insightflare.raspy-salad-a4b7.workers.dev/script.js?siteId=a8e17917-7ef9-49c8-ae2c-8c562bf23b96"></script>
 </head>
 
@@ -474,10 +474,10 @@
                             <button class="btn suite-btn-primary" type="submit" id="askLLMQuestion">
                                 <i data-lucide="sparkles"></i> 立即詢問 ➔
                             </button>
-                            <button class="btn suite-btn-secondary" type="button" id="emailConversation" style="display: none;" title="寄送對話紀錄到 Email">
+                            <button class="btn suite-btn-secondary" type="button" id="emailConversation" style="display: none;" title="寄送對話紀錄到 Email" aria-label="寄送對話紀錄到 Email">
                                 <i data-lucide="mail"></i>
                             </button>
-                            <button class="btn suite-btn-secondary" type="button" id="clearConversation" style="display: none;" title="清除對話，開始新問題">
+                            <button class="btn suite-btn-secondary" type="button" id="clearConversation" style="display: none;" title="清除對話，開始新問題" aria-label="清除對話，開始新問題">
                                 <i data-lucide="trash-2"></i>
                             </button>
                         </span>
@@ -488,7 +488,7 @@
         <% } else { %>
         <div class="suite-card" style="padding: 20px; margin-bottom: 24px;">
             <div class="alert alert-info" role="alert" style="margin-bottom: 0;">
-                <strong>提示：</strong> 解盤功能需要先完成服務設定。<a href="/api/llm-config" target="_blank">查看配置</a>
+                <strong>提示：</strong> 解盤功能需要先完成服務設定。<a href="/api/llm-config" target="_blank" rel="noopener noreferrer">查看配置</a>
             </div>
         </div>
         <% } %>
@@ -1055,9 +1055,9 @@
     <%- include('partials/site-footer.html') %>
 
     <!-- jQuery -->
-    <script src="js/jquery.min.js?v=20261101_saju_rev2"></script>
+    <script src="/js/jquery.min.js?v=20261220_r1"></script>
     <!-- Bootstrap JavaScript -->
-    <script src="js/bootstrap.min.js?v=20261101_saju_rev2"></script>
+    <script src="/js/bootstrap.min.js?v=20261220_r1"></script>
     
     <!-- 將奇門數據傳遞給前端 -->
     <script id="qimen-data" type="application/json"><%- JSON.stringify(qimen).replace(/</g, '\\u003c') %></script>
@@ -1065,12 +1065,12 @@
         window.enableLLM = <%= enableLLM ? 'true' : 'false' %>;
     </script>
     
-    <script src="js/theme.js?v=20261101_saju_rev3"></script>
-    <script src="js/lucide.min.js?v=20261101_saju_rev3"></script>
-    <script src="js/markdown-renderer.js?v=20261101_saju_rev3"></script>
-    <script src="js/app.js?v=20261202_sse_rev2"></script>
-    <script src="js/webmcp.js?v=20261101_saju_rev3"></script>
-    <script src="js/pwa-update.js?v=20261101_saju_rev3"></script>
+    <script src="/js/theme.js?v=20261220_r1"></script>
+    <script src="/js/lucide.min.js?v=20261220_r1"></script>
+    <script src="/js/markdown-renderer.js?v=20261220_r1"></script>
+    <script src="/js/app.js?v=20261220_r1"></script>
+    <script src="/js/webmcp.js?v=20261220_r1"></script>
+    <script src="/js/pwa-update.js?v=20261220_r1"></script>
 </body>
 
 </html>

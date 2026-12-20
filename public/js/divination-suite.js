@@ -2957,6 +2957,12 @@
             btnModeGallery?.classList.toggle('active', mode === 'gallery');
 
             if (tarotModeInput) tarotModeInput.value = mode;
+            const birthDateInput = document.getElementById('tarotBirthDate');
+            if (birthDateInput) {
+                const isNumerology = mode === 'numerology';
+                birthDateInput.required = isNumerology;
+                birthDateInput.disabled = !isNumerology;
+            }
 
             if (mode === 'numerology') {
                 if (numerologyBanner) numerologyBanner.style.display = 'block';
@@ -2999,11 +3005,9 @@
         btnModeNumerology?.addEventListener('click', () => setTarotMode('numerology', true));
         btnModeGallery?.addEventListener('click', () => setTarotMode('gallery', true));
 
-        // Initial setup from URL / state
+        // Initial setup from URL / state (always sync required/disabled state on tarotBirthDate)
         const initialMode = tarotModeInput?.value || (window.location.pathname.includes('numerology') ? 'numerology' : window.location.pathname.includes('gallery') ? 'gallery' : 'spread');
-        if (initialMode && initialMode !== 'spread') {
-            setTarotMode(initialMode, false);
-        }
+        setTarotMode(initialMode, false);
 
         window.addEventListener('popstate', (e) => {
             const path = window.location.pathname;

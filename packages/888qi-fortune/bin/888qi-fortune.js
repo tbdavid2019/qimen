@@ -122,7 +122,8 @@ function copyDirClean(src, dest, excludeNames = new Set(['.DS_Store'])) {
         if (excludeNames.has(entry)) continue;
         const srcPath = path.join(src, entry);
         const destPath = path.join(dest, entry);
-        const stat = fs.statSync(srcPath);
+        const stat = fs.lstatSync(srcPath);
+        if (stat.isSymbolicLink()) continue;
         if (stat.isDirectory()) {
             copyDirClean(srcPath, destPath, excludeNames);
         } else {
@@ -529,18 +530,25 @@ function runUninstall(opts) {
     const stateHome = getStateHome();
     const manifest = readJsonSafe(getManifestPath(stateHome));
     const targetDirs = [...new Set([...(opts.dirs || []), ...(manifest?.targets || [])])];
-    const skills = manifest?.skills || [
+    const skills = (manifest?.skills || [
+        'fortune-router',
         'answerbook-consultant', 'bazi2-consultant', 'fengshui-consultant', 'liuyao-consultant',
         'meihua-consultant', 'name-analysis-consultant', 'qimen-consultant', 'tarot-consultant',
         'yinyuan-consultant', 'ziwei-consultant'
-    ];
+    ]).filter((s) => typeof s === 'string' && /^[a-z0-9-]+$/.test(s));
 
+    const resolvedHome = path.resolve(os.homedir());
     for (const dir of targetDirs) {
+        const resolvedDir = path.resolve(dir);
+        if (resolvedDir === path.parse(resolvedDir).root || resolvedDir === resolvedHome) continue;
         for (const s of skills) {
-            fs.rmSync(path.join(dir, s), { recursive: true, force: true });
+            fs.rmSync(path.join(resolvedDir, s), { recursive: true, force: true });
         }
     }
-    fs.rmSync(stateHome, { recursive: true, force: true });
+    const resolvedState = path.resolve(stateHome);
+    if (resolvedState !== path.parse(resolvedState).root && resolvedState !== resolvedHome) {
+        fs.rmSync(resolvedState, { recursive: true, force: true });
+    }
     if (opts.json) {
         process.stdout.write(`${JSON.stringify({
             ok: true,
@@ -551,7 +559,7 @@ function runUninstall(opts) {
         return;
     }
     if (!opts.quiet) {
-        process.stdout.write(`✓ 已移除 888qi-fortune 計算引擎與 ${targetDirs.length} 個目標目錄下的占算技能。\n`);
+        process.stdout.write(`✓ 已移除 888qi-fortune 輔助模組與 ${targetDirs.length} 個目標目錄下的占算技能。\n`);
     }
 }
 
