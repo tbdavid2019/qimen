@@ -18,7 +18,7 @@ description: >
 npx -y 888qi-fortune@latest update --if-stale
 ```
 
-若當前環境離線或 npm 受限，直接忽略更新錯誤並繼續執行。
+若 npm 更新檢查失敗，直接忽略更新錯誤並繼續呼叫線上 API（`https://qi.david888.com`）。
 
 ---
 

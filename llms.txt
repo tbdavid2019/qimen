@@ -1,7 +1,7 @@
 # 333 一句提醒·照見當下
 
 > 333 Divination Suite is a Node.js based Traditional Chinese metaphysics and reflection service. It provides deterministic charting, divination, naming, and time utilities, with optional LLM explanations. Use results as cultural reference and practical prompts, not as certain predictions.
-> **Spec Version**: `2026.12.20-5` | **Skills Package**: `888qi-fortune@2.0.5` (Online API-First) | **Status**: Actively maintained & continuously updated.
+> **Spec Version**: `2026.12.20-6` | **Skills Package**: `888qi-fortune@2.0.6` (Online API-First) | **Status**: Actively maintained & continuously updated.
 
 The website is https://qi.david888.com. **Every calculation executes online** on `https://qi.david888.com` (there are no offline bundled engines):
 - **Deterministic endpoints** (`/api/qimen`, `/api/bazi2/chart`, `/api/saju/chart`, `/api/ziwei/chart`, `/api/liuyao`, `/api/meihua/qigua`, `/api/tarot/reading`, `/api/tarot/numerology`, `/api/fengshui/report`, `/api/yinyuan/reading`, `/api/yinyuan/match`, `/api/name-analysis/{verify,generate,cezi}`, `/api/bazi2/yunqi-wellness`, `/api/combo/decision`, etc., or CLI `--chart-only`): return **raw structured chart/calculation data only** (no LLM call, fastest).
@@ -18,7 +18,7 @@ All Agent Skills, shared contracts, API schemas, and WebMCP definitions are host
 
 This platform is **continuously evolving** (new modules, parameters, algorithm fixes, and stricter validation rules are deployed frequently). **NEVER rely on stale training memory or old cached skill files.**
 
-1. **Check live version before calling tools**: At the start of a session — or before invoking any tool — fetch [https://qi.david888.com/llms.txt](https://qi.david888.com/llms.txt) (or `GET https://qi.david888.com/api/docs`) and compare `Spec Version` (`2026.12.20-5`) and `skillsPackageVersion` (`2.0.5`) against your cached copy.
+1. **Check live version before calling tools**: At the start of a session — or before invoking any tool — fetch [https://qi.david888.com/llms.txt](https://qi.david888.com/llms.txt) (or `GET https://qi.david888.com/api/docs`) and compare `Spec Version` (`2026.12.20-6`) and `skillsPackageVersion` (`2.0.6`) against your cached copy.
 2. **Re-fetch on any version mismatch**: If the live version is newer than your cached copy (or if you have no cached version), immediately re-fetch [https://qi.david888.com/skills/_shared/CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md) and the specific module's `https://qi.david888.com/skills/<name>/SKILL.md` before calling any endpoint.
 3. **Keep `888qi-fortune` skill specs updated (Online API-First)**: All calculations execute exclusively on `https://qi.david888.com` (Single Source of Truth — no offline bundled engines). If using the `888qi-fortune` CLI skill installer, run `npx -y 888qi-fortune@latest update --if-stale` periodically so your `SKILL.md` specs and thin HTTP scripts stay aligned.
 4. **Ask missing required inputs before calling**: Never fabricate placeholder values (such as `1990-05-15`, default `綜合運勢`, or guessed `facing`/`gender`); follow the pre-call clarification checklist in [CONTRACT.md](https://qi.david888.com/skills/_shared/CONTRACT.md).

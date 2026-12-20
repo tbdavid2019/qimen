@@ -323,6 +323,7 @@
 				properties: {
 					question: { type: "string", description: "想針對目前盤面詢問的具體問題" },
 					purpose: { type: "string", enum: ["綜合", "求財", "事業", "感情", "考試", "健康", "出行", "官司"], description: "占問事項類別" },
+					category: { type: "string", description: "purpose 的相容別名（例如「事業」、「財運」、「婚姻」）" },
 					conversationHistory: { type: "array", description: "可選的續問對話歷史" },
 					lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 					turnstileToken: {
@@ -349,7 +350,7 @@
 				const payload = {
 					qimenData: typeof window !== "undefined" ? window.qimenData || {} : {},
 					userQuestion: question,
-					purpose: args?.purpose || "綜合",
+					purpose: (!args?.purpose || args.purpose === "綜合") && args?.category ? args.category : (args?.purpose || "綜合"),
 					conversationHistory: args?.conversationHistory || [],
 					lang: args?.lang || "zh-tw"
 				};
@@ -1121,6 +1122,7 @@
 				properties: {
 					question: { type: "string", description: "想針對目前卦象詢問的具體問題" },
 					purpose: { type: "string", enum: ["綜合", "求財", "事業", "感情", "考試", "健康", "出行", "官司"], description: "占問事項類別" },
+					category: { type: "string", description: "purpose 的相容別名（例如「事業」、「財運」、「婚姻」）" },
 					conversationHistory: { type: "array", description: "可選的續問對話歷史" },
 					lang: { type: "string", enum: ["zh-tw", "zh-cn"], description: "回答語言" },
 					turnstileToken: {
@@ -1163,7 +1165,7 @@
 				const payload = {
 					meihuaData,
 					userQuestion: question,
-					purpose: args?.purpose || "綜合",
+					purpose: (!args?.purpose || args.purpose === "綜合") && args?.category ? args.category : (args?.purpose || "綜合"),
 					conversationHistory: Array.isArray(args?.conversationHistory)
 						? args.conversationHistory
 						: (typeof window !== "undefined" && Array.isArray(window.meihuaConversationHistory) ? window.meihuaConversationHistory : []),

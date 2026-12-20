@@ -4,6 +4,9 @@
 
 ## [2026-12-20]
 
+- **修復 `omp` / `codex` Round 3 最後 2 項發現並同步 `888qi-fortune@2.0.6`**：
+  - [public/js/webmcp.js](public/js/webmcp.js)：為 `qimen_question` 與 `meihua_question` 補齊 `category` schema 與轉發優先序（`purpose` 省略或為「綜合」時採用 `category`）。
+  - [skills/fortune-router/SKILL.md](skills/fortune-router/SKILL.md)：統一更新檢查容錯為純線上 API 說明；同步 `888qi-fortune@2.0.6`、`bundle/`、[llms.txt](llms.txt) 與 [lib/api-docs.js](lib/api-docs.js)。
 - **修復 `omp` / `codex` Round 2 剩餘 P1/P2 並同步 `888qi-fortune@2.0.5`**：
   - [lib/turnstile.js](lib/turnstile.js)：抽離共用 `isTurnstilePlaceholder()`，讓 `isTurnstileEnabled()` 與 `getTurnstileConfigError()` 一致將 `your_turnstile_*` 佔位符視為未配置（確保 `TURNSTILE_FORCE_ENABLE=true` 嚴格 Fail-Closed）。
   - [mcp-bridge.js](mcp-bridge.js)：對齊 `qimen_divination` 的 `purpose`/`category` 優先序與 `mcp/src/tools/divination.ts`。
