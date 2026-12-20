@@ -19,7 +19,7 @@ npx -y 888qi-fortune@latest update --if-stale
 ```
 
 - 若需立即強制比對最新遠端版本，可改執行 `npx -y 888qi-fortune@latest update`。
-- **離線與受限環境容錯**：若當前環境無網路、npm 受限或更新失敗，請直接忽略更新錯誤並繼續使用本機已安裝腳本完成占算，切勿中斷使用者流程。
+- **更新檢查容錯**：若 npm 更新檢查失敗，直接忽略更新錯誤並繼續呼叫線上 API（`https://qi.david888.com`），切勿中斷使用者流程。
 
 ---
 

@@ -1238,6 +1238,10 @@
 						enum: ["綜合", "求財", "事業", "感情", "考試", "健康", "出行", "官司", "財運", "婚姻", "學業"],
 						description: "占卜目的，預設「綜合」",
 					},
+					category: {
+						type: "string",
+						description: "purpose 的相容別名（例如「事業」、「財運」、「婚姻」）",
+					},
 					conversationHistory: {
 						type: "array",
 						description: "可選的續問對話歷史",

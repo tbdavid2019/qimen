@@ -488,7 +488,8 @@ rl.on('line', async (line) => {
           question: args.question,
           datetime: args.datetime || null,
           timezone: args.timezone || '+08:00',
-          purpose: args.purpose || args.category || '綜合',
+          purpose: (!args.purpose || args.purpose === '綜合') && args.category ? args.category : (args.purpose || '綜合'),
+          ...(args.category !== undefined ? { category: args.category } : {}),
           mode: args.mode || 'advanced',
           lang: args.lang || 'zh-tw'
         };
