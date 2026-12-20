@@ -5,7 +5,7 @@
 ## [2026-12-20]
 
 - **修復 `codex` / `omp` 審查全部 P1/P2 發現並淨化對外 `SKILL.md` / `llms.txt` / `/api/docs` 邊界（`888qi-fortune@2.0.4`）**：
-  - **移除對外文件內部資訊揭露**：移除 [skills/name-analysis-consultant/SKILL.md](skills/name-analysis-consultant/SKILL.md) `## 網站紀錄與資料傳送` 整段、[skills/ziwei-consultant/SKILL.md](skills/ziwei-consultant/SKILL.md) 與 [llms.txt](llms.txt) 中的 Discord 紀錄敘述、[skills/_shared/CONTRACT.md](skills/_shared/CONTRACT.md) 中的平台／檔名細節，以及 [lib/api-docs.js](lib/api-docs.js) 中的 Discord webhook 說明與測試端點描述。
+  - **移除對外文件與網頁小字之內部紀錄揭露**：移除 [views/name-analysis.html](views/name-analysis.html) 與 [views/tarot.html](views/tarot.html) 網頁隱私小字、[public/js/webmcp.js](public/js/webmcp.js) `ziwei_chart_only` / `skipRecord` 中的 Discord 字眼、[skills/name-analysis-consultant/SKILL.md](skills/name-analysis-consultant/SKILL.md) `## 網站紀錄與資料傳送` 整段、[skills/ziwei-consultant/SKILL.md](skills/ziwei-consultant/SKILL.md) 與 [llms.txt](llms.txt) 中的 Discord 紀錄敘述、[skills/_shared/CONTRACT.md](skills/_shared/CONTRACT.md) 中的平台／檔名細節，以及 [lib/api-docs.js](lib/api-docs.js) 中的 Discord webhook 說明與測試端點描述。
   - **修復 `codex` 4 項 P1**：[public/js/webmcp.js](public/js/webmcp.js) `meihua_qigua_time` 缺偏移時補回瀏覽器 `timezoneOffset`（避免 UTC 伺服器誤判牆上時間）；[lib/turnstile.js](lib/turnstile.js) 將 `your_turnstile_*` 佔位符視為未配置憑證；[mcp/src/tools/divination.ts](mcp/src/tools/divination.ts) 正確轉發 `category` 別名並同步重建 `mcp/dist/`。
   - **修復 P2**：[lib/api-docs.js](lib/api-docs.js) `sajuQuestion` / `wellnessQuestion` 改標為 `"POST"` 並補齊 `qimenQuestion.category`；[public/js/webmcp.js](public/js/webmcp.js) `qimen_divination` 補齊 `category` 別名；[lib/email.js](lib/email.js) 改採 `slice(-MAX_EMAIL_HISTORY)` 保留最新 30 則對話。
 - **釐清 Skill / `llms.txt` 回傳契約（「原始資料」vs「原始資料＋伺服器 AI 解讀」）並同步 `888qi-fortune@2.0.3`**：

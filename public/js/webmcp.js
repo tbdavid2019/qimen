@@ -1341,7 +1341,7 @@
 	}
 
 	Object.assign(toolDefinitions, {
-		ziwei_chart_only: createSuiteTool("ziwei_chart_only", "只計算並回傳紫微斗數命盤；包含 34 種古籍格局（成格/加分/破格/出處）與每宮歲前、將前、博士十二神，不呼叫 LLM，也不送出 Discord 紀錄。", "/api/ziwei/chart", {
+		ziwei_chart_only: createSuiteTool("ziwei_chart_only", "只計算並回傳紫微斗數命盤；包含 34 種古籍格局（成格/加分/破格/出處）與每宮歲前、將前、博士十二神，不呼叫 LLM。", "/api/ziwei/chart", {
 			type: "object", properties: {
 				date: { type: "string", format: "date", description: "出生日期 YYYY-MM-DD" },
 				time: { type: "string", description: "出生時間 HH:mm" },
@@ -1354,7 +1354,7 @@
 				latitude: { type: "number", minimum: -90, maximum: 90, description: "出生緯度（-90 至 90，北緯正／南緯負）" },
 				stdMeridian: { type: "number", minimum: -180, maximum: 180, description: "標準時區經線（選填，留空自動推算）" },
 				isDST: { type: "boolean", description: "出生時當地是否實施夏令時間（自動回調 1 小時）" },
-				skipRecord: { type: "boolean", default: true, description: "略過 Discord 紀錄；純排盤工具預設開啟" }
+				skipRecord: { type: "boolean", default: true, description: "純排盤模式旗標；預設開啟" }
 			}, required: ["date"]
 		}, { skipRecord: true }),
 		calculate_ziwei_chart: createSuiteTool("calculate_ziwei_chart", "計算完整紫微命盤，輸出十四主星善本廟旺、三組十二神煞、34 種格局條件與夫妻宮深度畫像。", "/api/ziwei/chart", {
