@@ -2512,7 +2512,6 @@ textarea::placeholder,
 
 .male-size-banner {
     border: 1.5px solid #fcd34d;
-    border-left: 5px solid #f59e0b;
     background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
     border-radius: 12px;
     padding: 16px 20px;
@@ -2523,7 +2522,6 @@ textarea::placeholder,
 
 [data-theme="dark"] .male-size-banner {
     border: 1.5px solid rgba(252, 211, 77, 0.5);
-    border-left: 5px solid #f59e0b;
     background: linear-gradient(135deg, rgba(217, 119, 6, 0.2) 0%, rgba(180, 83, 9, 0.12) 100%);
     color: #f8fafc;
 }
@@ -2627,7 +2625,6 @@ textarea::placeholder,
 
 .spouse-banner {
     border: 1.5px solid #fda4af;
-    border-left: 5px solid #f43f5e;
     background: linear-gradient(135deg, #fff0f3 0%, #ffe4e8 100%);
     border-radius: 12px;
     padding: 16px 20px;
@@ -2638,7 +2635,6 @@ textarea::placeholder,
 
 [data-theme="dark"] .spouse-banner {
     border: 1.5px solid rgba(251, 113, 133, 0.5);
-    border-left: 5px solid #f43f5e;
     background: linear-gradient(135deg, rgba(225, 29, 72, 0.2) 0%, rgba(159, 18, 57, 0.12) 100%);
     color: #f8fafc;
 }

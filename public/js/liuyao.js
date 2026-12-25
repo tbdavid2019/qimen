@@ -1213,13 +1213,13 @@
 
                             <!-- 三術共識點與微調相悖點 -->
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 14px;">
-                                <div style="background: rgba(16, 185, 129, 0.08); border-left: 4px solid #10b981; padding: 14px 16px; border-radius: 8px;">
+                                <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); padding: 14px 16px; border-radius: 8px;">
                                     <strong style="color: #065f46; font-size: 16px;">🎯 三術共識點 (Convergent Points)：</strong>
                                     <ul style="margin: 8px 0 0 16px; padding: 0; font-size: 15.5px; color: var(--suite-text); line-height: 1.75;">
                                         ${convergent.length ? convergent.map(c => `<li>${escapeHtml(c)}</li>`).join('') : '<li>各數術體系在核心走向與大勢吉凶上高度契合。</li>'}
                                     </ul>
                                 </div>
-                                <div style="background: rgba(245, 158, 11, 0.08); border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px;">
+                                <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.4); padding: 14px 16px; border-radius: 8px;">
                                     <strong style="color: #b45309; font-size: 16px;">⚖️ 細節微調點 (Divergent Nuances)：</strong>
                                     <ul style="margin: 8px 0 0 16px; padding: 0; font-size: 15.5px; color: var(--suite-text); line-height: 1.75;">
                                         ${divergent.length ? divergent.map(d => `<li>${escapeHtml(d)}</li>`).join('') : '<li>注意節奏把控，時機未成熟前避免急躁衝動。</li>'}
@@ -1239,7 +1239,7 @@
                     comboCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 } catch (err) {
                     if (comboCard) {
-                        comboCard.innerHTML = `<div style="background: rgba(239,68,68,0.1); border-left: 4px solid #ef4444; padding: 14px; border-radius: 8px; font-size: 15px; color: #ef4444;">⚠️ 三術同參失敗：${escapeHtml(err.message)}</div>`;
+                        comboCard.innerHTML = `<div style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.45); padding: 14px; border-radius: 8px; font-size: 15px; color: #ef4444;">⚠️ 三術同參失敗：${escapeHtml(err.message)}</div>`;
                     }
                 } finally {
                     btnCombo.disabled = false;
