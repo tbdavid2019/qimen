@@ -263,6 +263,7 @@ body {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
+        gap: 8px !important;
         flex: 1 1 auto !important;
         flex-wrap: nowrap !important;
         min-width: 0 !important;
@@ -271,21 +272,24 @@ body {
         margin: 0 !important;
         border: none !important;
         box-shadow: none !important;
+        overflow: hidden !important;
+    }
+
+    .navbar-inverse .navbar-nav:not(.navbar-right) {
+        display: flex !important;
+        align-items: center !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        flex-wrap: nowrap !important;
+        float: none !important;
+        margin: 0 !important;
         overflow-x: auto !important;
         overflow-y: hidden !important;
         scrollbar-width: none;
     }
 
-    .navbar-collapse.collapse::-webkit-scrollbar {
+    .navbar-inverse .navbar-nav:not(.navbar-right)::-webkit-scrollbar {
         display: none;
-    }
-
-    .navbar-inverse .navbar-nav {
-        display: flex !important;
-        align-items: center !important;
-        flex-wrap: nowrap !important;
-        float: none !important;
-        margin: 0 !important;
     }
 
     .navbar-inverse .navbar-nav > li {
@@ -301,25 +305,27 @@ body {
         float: none !important;
         display: flex !important;
         align-items: center !important;
+        flex: 0 0 auto !important;
+        flex-wrap: nowrap !important;
         flex-shrink: 0 !important;
     }
 }
 
-@media (min-width: 768px) and (max-width: 1200px) {
+@media (min-width: 768px) and (max-width: 1460px) {
     .navbar.navbar-inverse.navbar-fixed-top {
-        padding: 0 8px;
+        padding: 0 10px;
     }
     .navbar-inverse .navbar-brand {
         font-size: 15px;
         padding-right: 6px;
     }
     .navbar-inverse .navbar-nav > li > a {
-        font-size: 15px;
-        padding: 0 8px !important;
+        font-size: 13.5px;
+        padding: 0 7px !important;
         margin: 0 1px;
     }
     .dark-mode-toggle {
-        font-size: 15px;
+        font-size: 13.5px;
         padding: 0 9px !important;
     }
 }
@@ -617,13 +623,13 @@ select.form-control, select.form-control.input-sm, .form-control.input-sm {
     overflow: hidden;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1539px) {
     .ad-mobile-container {
         display: block;
     }
 }
 
-@media (min-width: 1201px) {
+@media (min-width: 1540px) {
     .ad-sidebar {
         display: block;
     }
