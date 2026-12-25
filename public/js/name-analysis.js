@@ -133,7 +133,7 @@
           <div class="name-section-title" style="margin-bottom:8px;">
             <span>03</span><h3>八字命理五行喜忌對照</h3>
           </div>
-          <div style="background:rgba(16,185,129,0.08); border-left:4px solid #10b981; padding:12px 16px; border-radius:8px; font-size:15.5px; line-height:1.75;">
+          <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.35); padding:12px 16px; border-radius:8px; font-size:15.5px; line-height:1.75;">
             <strong>🌱 八字互補：</strong>${esc(bazi.analysis || bazi.summary || '')}
           </div>
         </section>

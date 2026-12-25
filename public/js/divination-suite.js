@@ -755,7 +755,7 @@
                             </div>
                             <span class="suite-tag" style="background: #fde68a; color: #92400e; font-weight: 700;">${escapeHtml(cg.grade || '吉凶平穩')}</span>
                         </div>
-                        <div class="chenggu-poem" style="background: rgba(255, 255, 255, 0.7); border-left: 4px solid #f59e0b; padding: 12px 14px; border-radius: 6px; font-size: 15.5px; font-weight: 700; color: #78350f; line-height: 1.7; margin-bottom: 10px; font-family: var(--font-serif, serif);">
+                        <div class="chenggu-poem" style="background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(245, 158, 11, 0.45); padding: 12px 14px; border-radius: 6px; font-size: 15.5px; font-weight: 700; color: #78350f; line-height: 1.7; margin-bottom: 10px; font-family: var(--font-serif, serif);">
                             ${escapeHtml(cg.poem || '')}
                         </div>
                         <p style="margin: 0; font-size: 15.5px; color: #92400e; line-height: 1.65;">
@@ -795,7 +795,7 @@
                                 <div style="font-size: 15px; color: var(--suite-text); line-height: 1.6;">${escapeHtml(yq.annualYunqi?.summary || '司天在泉調和氣運')}</div>
                             </div>
                         </div>
-                        <div style="background: rgba(240, 253, 244, 0.15); border-left: 4px solid #10b981; padding: 12px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 15px; line-height: 1.7;">
+                        <div style="background: rgba(240, 253, 244, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 12px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 15px; line-height: 1.7;">
                             <strong>🍲 節氣飲食調養：</strong>${escapeHtml(solar.dietAdvice || '')}<br>
                             <strong>🧘 起居與導引：</strong>${escapeHtml(solar.lifestyleAdvice || '')}<br>
                             <strong>📍 推薦養生穴位：</strong>${escapeHtml(solar.acupointAdvice || '')}
@@ -863,12 +863,12 @@
         function buildMenZhuZaoHtml(m) {
             if (!m) return '';
             const warnHtml = Array.isArray(m.warnings) && m.warnings.length > 0 ? `
-                <div style="background:rgba(239,68,68,0.1); border-left:4px solid #ef4444; padding:10px 14px; border-radius:6px; margin-top:8px; font-size:15px; color:#ef4444; line-height:1.6;">
+                <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); padding:10px 14px; border-radius:6px; margin-top:8px; font-size:15px; color:#ef4444; line-height:1.6;">
                     <strong>⚠️ 格局提醒：</strong>${escapeHtml(m.warnings.join('；'))}
                 </div>
             ` : '';
             const remHtml = Array.isArray(m.remedies) && m.remedies.length > 0 ? `
-                <div style="background:rgba(16,185,129,0.1); border-left:4px solid #10b981; padding:10px 14px; border-radius:6px; margin-top:6px; font-size:15px; color:#065f46; line-height:1.6;">
+                <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); padding:10px 14px; border-radius:6px; margin-top:6px; font-size:15px; color:#065f46; line-height:1.6;">
                     <strong>💡 調理化解：</strong>${escapeHtml(m.remedies.join('；'))}
                 </div>
             ` : '';
@@ -895,7 +895,7 @@
                 <div style="background:var(--suite-bg-card, rgba(255,255,255,0.03)); border:1px solid var(--suite-border); border-radius:8px; padding:16px;">
                     <div style="font-size: var(--type-label); font-weight:700; color:var(--suite-primary); margin-bottom:8px;">${escapeHtml(report.shaName)} · ${escapeHtml(report.type)}</div>
                     <p style="font-size: var(--type-reading); margin-bottom:12px;">${escapeHtml(report.desc)}</p>
-                    <div style="background:rgba(239, 68, 68, 0.1); border-left:4px solid #ef4444; padding:10px; border-radius:4px; font-size: var(--type-label);">
+                    <div style="background:rgba(239, 68, 68, 0.1); border:1px solid rgba(239, 68, 68, 0.45); padding:10px; border-radius:4px; font-size: var(--type-label);">
                         <strong>💡 化解之道：</strong>${escapeHtml(report.remedy)}
                     </div>
                 </div>
@@ -1272,7 +1272,7 @@
             if (result.sceneAdvice) {
                 const advList = Array.isArray(result.sceneAdvice) ? result.sceneAdvice : [result.sceneAdvice];
                 sceneAdviceHtml = `
-                    <div style="background:rgba(236,72,153,0.08); border-left:4px solid #ec4899; padding:12px 14px; border-radius:6px; margin-top:12px; font-size:15px;">
+                    <div style="background:rgba(236,72,153,0.08); border:1px solid rgba(236,72,153,0.35); padding:12px 14px; border-radius:6px; margin-top:12px; font-size:15px;">
                         <strong style="color:#db2777; font-size:15.5px;">💡 ${escapeHtml(sceneLabel)} 專屬處方建議：</strong>
                         <ul style="margin:6px 0 0 16px; padding:0; color:var(--suite-text); line-height:1.65;">
                             ${advList.map(a => `<li>${escapeHtml(a)}</li>`).join('')}
@@ -1316,7 +1316,7 @@
                 ? result.timeWindows
                 : (Array.isArray(result.timeWindows?.windows) ? result.timeWindows.windows : []);
             const timeWindowsHtml = timeWindowsList.map((tw) => `
-                <div style="background:rgba(236,72,153,0.08); border-left:3px solid #ec4899; padding:8px 10px; border-radius:4px; margin-bottom:6px; font-size: var(--type-meta);">
+                <div style="background:rgba(236,72,153,0.08); border:1px solid rgba(236,72,153,0.35); padding:8px 10px; border-radius:4px; margin-bottom:6px; font-size: var(--type-meta);">
                     <strong>📅 ${escapeHtml(tw.period)}</strong>（${escapeHtml(tw.trigger)}）：${escapeHtml(tw.advice)}
                 </div>
             `).join('');
@@ -3200,7 +3200,7 @@
 
                 const matches = data.results || data.matches || [];
                 if (matches.length === 0) {
-                    inverseResults.innerHTML = `<div style="background:rgba(239,68,68,0.1); border-left:4px solid #ef4444; padding:12px 14px; border-radius:6px; font-size:15px; color:#ef4444; line-height:1.6;">⚠️ 在 ${escapeHtml(startYear)}~${escapeHtml(endYear)} 年間未找到符合四柱「${escapeHtml(pillars)}」之公曆生辰。請檢查干支是否合乎月令與日上起時口訣。</div>`;
+                    inverseResults.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); padding:12px 14px; border-radius:6px; font-size:15px; color:#ef4444; line-height:1.6;">⚠️ 在 ${escapeHtml(startYear)}~${escapeHtml(endYear)} 年間未找到符合四柱「${escapeHtml(pillars)}」之公曆生辰。請檢查干支是否合乎月令與日上起時口訣。</div>`;
                     return;
                 }
 
@@ -3261,7 +3261,7 @@
                 });
             } catch (err) {
                 if (inverseResults) {
-                    inverseResults.innerHTML = `<div style="background:rgba(239,68,68,0.1); border-left:4px solid #ef4444; padding:12px 14px; border-radius:6px; font-size:15px; color:#ef4444; line-height:1.6;">⚠️ 反查失敗：${escapeHtml(err.message)}</div>`;
+                    inverseResults.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); padding:12px 14px; border-radius:6px; font-size:15px; color:#ef4444; line-height:1.6;">⚠️ 反查失敗：${escapeHtml(err.message)}</div>`;
                 }
             } finally {
                 btnInverse.disabled = false;
@@ -3331,7 +3331,7 @@
                 `).join('');
 
                 const questionsHtml = questions.length > 0 ? `
-                    <div style="margin-top:14px; background:rgba(254,243,199,0.2); border-left:4px solid #f59e0b; padding:12px 14px; border-radius:6px;">
+                    <div style="margin-top:14px; background:rgba(254,243,199,0.2); border:1px solid rgba(245,158,11,0.4); padding:12px 14px; border-radius:6px;">
                         <strong style="color:#b45309; font-size:15.5px;">💡 時辰定時校準引導（若在相鄰時辰猶豫，對照下列經歷核實）：</strong>
                         <ul style="margin:6px 0 0 16px; padding:0; font-size:15px; color:var(--suite-text); line-height:1.65;">
                             ${questions.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
@@ -3380,7 +3380,7 @@
                 });
             } catch (err) {
                 if (sensResults) {
-                    sensResults.innerHTML = `<div style="background:rgba(239,68,68,0.1); border-left:4px solid #ef4444; padding:12px 14px; border-radius:6px; font-size:15px; color:#ef4444; line-height:1.6;">⚠️ 校準失敗：${escapeHtml(err.message)}</div>`;
+                    sensResults.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); padding:12px 14px; border-radius:6px; font-size:15px; color:#ef4444; line-height:1.6;">⚠️ 校準失敗：${escapeHtml(err.message)}</div>`;
                 }
             } finally {
                 btnSensitivity.disabled = false;
