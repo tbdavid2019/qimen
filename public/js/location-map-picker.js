@@ -333,9 +333,25 @@
             }
         }
 
+        let isSearchComposing = false;
+        let lastSearchCompositionEndAt = 0;
+        searchInput?.addEventListener('compositionstart', () => {
+            isSearchComposing = true;
+        });
+        searchInput?.addEventListener('compositionend', () => {
+            isSearchComposing = false;
+            lastSearchCompositionEndAt = Date.now();
+        });
         searchBtn?.addEventListener('click', runCitySearch);
         searchInput?.addEventListener('keydown', (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            const isSafariPostCompositionEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastSearchCompositionEndAt < 100);
+            const isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e);
+            if (isSearchComposing || e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process' || isGlobalIme || isSafariPostCompositionEnter) {
+                if (isSafariPostCompositionEnter && !isSearchComposing && !e.isComposing && e.keyCode !== 229) {
+                    e.preventDefault();
+                }
+                return;
+            }
             if (e.key === 'Enter') {
                 e.preventDefault();
                 runCitySearch();

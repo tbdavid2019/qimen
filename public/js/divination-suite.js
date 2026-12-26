@@ -2609,8 +2609,41 @@
 
     // --- Follow-up Questions Flow ---
 
+    function isSuiteImeComposing(e) {
+        if (!e) return false;
+        if (typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e)) {
+            return true;
+        }
+        const oe = e.originalEvent || e;
+        return Boolean(oe.isComposing || e.isComposing || oe.keyCode === 229 || e.keyCode === 229 || oe.which === 229 || e.which === 229 || oe.key === 'Process' || e.key === 'Process');
+    }
+
+    let isFollowUpComposing = false;
+    let lastFollowUpCompEndAt = 0;
+    followUpInput?.addEventListener('compositionstart', () => {
+        isFollowUpComposing = true;
+    });
+    followUpInput?.addEventListener('compositionend', () => {
+        isFollowUpComposing = false;
+        lastFollowUpCompEndAt = Date.now();
+    });
+    followUpInput?.addEventListener('keydown', (e) => {
+        const isPostCompEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastFollowUpCompEndAt < 100);
+        if (isFollowUpComposing || isSuiteImeComposing(e) || isPostCompEnter) {
+            if (isPostCompEnter && !isFollowUpComposing && !e.isComposing && e.keyCode !== 229) {
+                e.preventDefault();
+            }
+            return;
+        }
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (!isFollowUpRunning) followUpForm?.requestSubmit?.();
+        }
+    });
+
     followUpForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isFollowUpComposing || (Date.now() - lastFollowUpCompEndAt < 150)) return;
         if (isFollowUpRunning) return;
         const question = followUpInput.value.trim();
         if (!question || !lastResult) return;

@@ -540,8 +540,24 @@
         resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    let isWellnessFollowUpComposing = false;
+    let lastWellnessFollowUpCompEndAt = 0;
+    followUpInput?.addEventListener('compositionstart', () => {
+        isWellnessFollowUpComposing = true;
+    });
+    followUpInput?.addEventListener('compositionend', () => {
+        isWellnessFollowUpComposing = false;
+        lastWellnessFollowUpCompEndAt = Date.now();
+    });
     followUpInput?.addEventListener('keydown', (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        const isPostCompEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastWellnessFollowUpCompEndAt < 100);
+        const isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e);
+        if (isWellnessFollowUpComposing || e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process' || isGlobalIme || isPostCompEnter) {
+            if (isPostCompEnter && !isWellnessFollowUpComposing && !e.isComposing && e.keyCode !== 229) {
+                e.preventDefault();
+            }
+            return;
+        }
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             if (askFollowupBtn && !askFollowupBtn.disabled) askFollowupBtn.click();

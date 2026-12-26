@@ -575,8 +575,24 @@ function bindMeihuaEvents() {
 
     var meihuaQuestionInput = document.getElementById('meihuaQuestion');
     if (meihuaQuestionInput) {
+        var isMeihuaComposing = false;
+        var lastMeihuaCompEndAt = 0;
+        meihuaQuestionInput.addEventListener('compositionstart', function() {
+            isMeihuaComposing = true;
+        });
+        meihuaQuestionInput.addEventListener('compositionend', function() {
+            isMeihuaComposing = false;
+            lastMeihuaCompEndAt = Date.now();
+        });
         meihuaQuestionInput.addEventListener('keydown', function(e) {
-            if (e.isComposing || e.keyCode === 229) return;
+            var isPostCompEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastMeihuaCompEndAt < 100);
+            var isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e);
+            if (isMeihuaComposing || e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process' || isGlobalIme || isPostCompEnter) {
+                if (isPostCompEnter && !isMeihuaComposing && !e.isComposing && e.keyCode !== 229) {
+                    e.preventDefault();
+                }
+                return;
+            }
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 if (askBtn && !askBtn.disabled) askBtn.click();

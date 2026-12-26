@@ -306,8 +306,25 @@
         }
     });
 
+    let isAnswerbookFollowUpComposing = false;
+    let lastAnswerbookFollowUpCompEndAt = 0;
+    followUpInput?.addEventListener('compositionstart', () => {
+        isAnswerbookFollowUpComposing = true;
+    });
+    followUpInput?.addEventListener('compositionend', () => {
+        isAnswerbookFollowUpComposing = false;
+        lastAnswerbookFollowUpCompEndAt = Date.now();
+    });
+
     followUpInput?.addEventListener('keydown', (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        const isPostCompEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastAnswerbookFollowUpCompEndAt < 100);
+        const isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e);
+        if (isAnswerbookFollowUpComposing || e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process' || isGlobalIme || isPostCompEnter) {
+            if (isPostCompEnter && !isAnswerbookFollowUpComposing && !e.isComposing && e.keyCode !== 229) {
+                e.preventDefault();
+            }
+            return;
+        }
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             if (!isFollowUpSubmitting) followUpForm?.requestSubmit?.();
@@ -316,6 +333,7 @@
 
     followUpForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (isAnswerbookFollowUpComposing || (Date.now() - lastAnswerbookFollowUpCompEndAt < 150)) return;
         if (isFollowUpSubmitting) return;
         const q = (followUpInput?.value || '').trim();
         if (!q || !latestAnswerContext) return;

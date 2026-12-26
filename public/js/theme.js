@@ -201,6 +201,131 @@
         }
     }
 
+    function installGlobalImeGuard() {
+        if (window.__suiteImeGuardInstalled) return;
+        window.__suiteImeGuardInstalled = true;
+
+        var composing = false;
+        var lastComposingTarget = null;
+        var lastCompositionEndAt = 0;
+        var lastImeEnterAt = 0;
+        var lastImeEnterTarget = null;
+
+        function isEnterEvent(event) {
+            var oe = (event && event.originalEvent) || event;
+            if (!oe) return false;
+            return oe.key === 'Enter' || oe.keyCode === 13 || oe.which === 13;
+        }
+
+        function isImeKeySignal(event) {
+            var oe = (event && event.originalEvent) || event;
+            if (!oe) return false;
+            return Boolean(
+                oe.isComposing ||
+                (event && event.isComposing) ||
+                oe.keyCode === 229 ||
+                (event && event.keyCode === 229) ||
+                oe.which === 229 ||
+                (event && event.which === 229) ||
+                oe.key === 'Process' ||
+                (event && event.key === 'Process')
+            );
+        }
+
+        function isWithinPostCompositionWindow(target) {
+            if (!lastCompositionEndAt) return false;
+            if (Date.now() - lastCompositionEndAt >= 100) return false;
+            if (lastComposingTarget && target && target !== lastComposingTarget) return false;
+            return true;
+        }
+
+        function isImeComposingEvent(event) {
+            if (!event) return composing;
+            var target = event.target || null;
+            if (composing && (!lastComposingTarget || !target || target === lastComposingTarget)) {
+                return true;
+            }
+            if (isImeKeySignal(event)) {
+                return true;
+            }
+            if (isEnterEvent(event) && isWithinPostCompositionWindow(target)) {
+                return true;
+            }
+            return false;
+        }
+
+        window.isImeComposingEvent = isImeComposingEvent;
+
+        if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') {
+            return;
+        }
+
+        document.addEventListener('compositionstart', function(event) {
+            composing = true;
+            lastComposingTarget = event ? event.target : null;
+        }, true);
+
+        document.addEventListener('compositionend', function(event) {
+            composing = false;
+            lastComposingTarget = event ? event.target : null;
+            lastCompositionEndAt = Date.now();
+        }, true);
+
+        document.addEventListener('pointerdown', function(event) {
+            var target = event && event.target;
+            if (target && typeof target.closest === 'function' && target.closest('button[type="submit"], input[type="submit"], button:not([type])')) {
+                lastImeEnterAt = 0;
+                lastImeEnterTarget = null;
+            }
+        }, true);
+
+        document.addEventListener('keydown', function(event) {
+            if (!event) return;
+            var target = event.target;
+            var tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+            var isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target && target.isContentEditable);
+            if (!isEditable) return;
+
+            var enterPressed = isEnterEvent(event);
+            var imeSignal = isImeKeySignal(event);
+            if (!enterPressed && !imeSignal) return;
+
+            if (isImeComposingEvent(event)) {
+                lastImeEnterAt = Date.now();
+                lastImeEnterTarget = target;
+                // Safari/WebKit fires compositionend before keydown Enter; composition has already finished,
+                // so blocking this trailing Enter prevents premature form/search submission without breaking IME commit.
+                if (enterPressed && !composing && !imeSignal && isWithinPostCompositionWindow(target)) {
+                    if (typeof event.preventDefault === 'function') event.preventDefault();
+                    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+                }
+            }
+        }, true);
+
+        document.addEventListener('submit', function(event) {
+            if (!event) return;
+            var form = event.target;
+            var activeInside = Boolean(
+                lastImeEnterTarget &&
+                form &&
+                typeof form.contains === 'function' &&
+                form.contains(lastImeEnterTarget)
+            );
+            var composingInside = Boolean(
+                composing &&
+                (!lastComposingTarget || !form || (typeof form.contains === 'function' && form.contains(lastComposingTarget)))
+            );
+            var recentImeEnter = Boolean(lastImeEnterAt && (Date.now() - lastImeEnterAt < 180) && (!lastImeEnterTarget || activeInside));
+            if (composingInside || recentImeEnter) {
+                if (typeof event.preventDefault === 'function') event.preventDefault();
+                if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+                else if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            }
+        }, true);
+    }
+
+    installGlobalImeGuard();
+
     window.applySuiteTheme = applyTheme;
     window.showToast = showToast;
     window.showSuiteToast = showToast;

@@ -428,3 +428,134 @@ test('result-email FallbackFormatter 產出可被伺服器 isRawJsonPayload 辨�
   assert.equal(isRawJsonPayload(output), true);
   assert.match(formatHumanReadableReport('奇門遁甲', output), /測試結果/);
 });
+
+test('theme.js 全域 IME 防護與全站搜尋／輸入模組均防範組字與 Safari compositionend 誤送出', () => {
+  const prevWin = global.window;
+  const prevDoc = global.document;
+  const prevLS = global.localStorage;
+  const docListeners = new Map();
+  const rootAttrs = new Map();
+  const store = new Map();
+
+  const inputEl = { tagName: 'INPUT', isContentEditable: false };
+  const formEl = {
+    tagName: 'FORM',
+    contains: (el) => el === inputEl
+  };
+
+  global.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  global.window = {
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    addEventListener: () => {}
+  };
+  global.document = {
+    readyState: 'complete',
+    documentElement: {
+      setAttribute: (k, v) => rootAttrs.set(k, v),
+      getAttribute: (k) => rootAttrs.get(k) ?? null,
+      removeAttribute: (k) => rootAttrs.delete(k)
+    },
+    body: { appendChild: (el) => el },
+    querySelector: () => null,
+    getElementById: () => null,
+    querySelectorAll: () => [],
+    createElement: () => ({ setAttribute() {}, appendChild() {}, style: {} }),
+    addEventListener: (type, fn) => {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    }
+  };
+
+  const dispatchDoc = (type, eventObj) => {
+    const handlers = docListeners.get(type) || [];
+    for (const h of handlers) h(eventObj);
+  };
+
+  try {
+    delete require.cache[require.resolve('../public/js/theme.js')];
+    require('../public/js/theme.js');
+    assert.equal(typeof global.window.isImeComposingEvent, 'function');
+
+    // 1. Chrome/Edge: isComposing === true / keyCode === 229 不應阻止 IME 選字 keydown，但應攔截後續 submit
+    let kdPrevented = false;
+    dispatchDoc('compositionstart', { target: inputEl });
+    assert.equal(global.window.isImeComposingEvent({ target: inputEl, key: 'Enter', isComposing: true, keyCode: 229 }), true);
+    dispatchDoc('keydown', {
+      target: inputEl,
+      key: 'Enter',
+      keyCode: 229,
+      isComposing: true,
+      preventDefault: () => { kdPrevented = true; },
+      stopPropagation: () => {}
+    });
+    assert.equal(kdPrevented, false, '組字中 keyCode 229 不應阻斷原生 IME 選字');
+    let submitBlockedDuringCompose = false;
+    dispatchDoc('submit', {
+      target: formEl,
+      preventDefault: () => { submitBlockedDuringCompose = true; },
+      stopImmediatePropagation: () => {}
+    });
+    assert.equal(submitBlockedDuringCompose, true, '組字期間按 Enter 應阻擋表單送出');
+
+    // 2. Safari/WebKit: compositionend 先觸發，緊接 keyCode=13 / isComposing=false 的 Enter 應被攔截
+    dispatchDoc('compositionend', { target: inputEl });
+    let safariKdPrevented = false;
+    let safariKdStopped = false;
+    const safariEnterEvent = {
+      target: inputEl,
+      key: 'Enter',
+      keyCode: 13,
+      isComposing: false,
+      preventDefault: () => { safariKdPrevented = true; },
+      stopPropagation: () => { safariKdStopped = true; }
+    };
+    assert.equal(global.window.isImeComposingEvent(safariEnterEvent), true);
+    dispatchDoc('keydown', safariEnterEvent);
+    assert.equal(safariKdPrevented, true, 'Safari compositionend 後接 Enter 應阻斷預設送出');
+    assert.equal(safariKdStopped, true, 'Safari compositionend 後接 Enter 應停止冒泡至輸入框監聽器');
+
+    let safariSubmitBlocked = false;
+    dispatchDoc('submit', {
+      target: formEl,
+      preventDefault: () => { safariSubmitBlocked = true; },
+      stopImmediatePropagation: () => {}
+    });
+    assert.equal(safariSubmitBlocked, true);
+
+    // 3. 使用者滑鼠點擊 submit 按鈕應立即放行送出
+    const submitBtnEl = { closest: (sel) => (sel.includes('submit') ? {} : null) };
+    dispatchDoc('pointerdown', { target: submitBtnEl });
+    let normalClickSubmitBlocked = false;
+    dispatchDoc('submit', {
+      target: formEl,
+      preventDefault: () => { normalClickSubmitBlocked = true; },
+      stopImmediatePropagation: () => {}
+    });
+    assert.equal(normalClickSubmitBlocked, false, '滑鼠點擊送出按鈕不應被 IME 防護誤擋');
+  } finally {
+    if (prevWin === undefined) delete global.window; else global.window = prevWin;
+    if (prevDoc === undefined) delete global.document; else global.document = prevDoc;
+    if (prevLS === undefined) delete global.localStorage; else global.localStorage = prevLS;
+  }
+
+  // 靜態稽核：全站所有互動輸入／搜尋 JS 模組皆具備 compositionstart/end 與 isImeComposingEvent 檢查
+  const imeGuardedModules = [
+    'public/js/location-map-picker.js',
+    'public/js/divination-suite.js',
+    'public/js/answerbook.js',
+    'public/js/app.js',
+    'public/js/cezi.js',
+    'public/js/wellness.js',
+    'public/js/name-analysis.js',
+    'public/js/meihua.js',
+    'public/js/liuyao.js'
+  ];
+  for (const mod of imeGuardedModules) {
+    const code = read(mod);
+    assert.match(code, /isImeComposingEvent/, `${mod} 應串接全域 window.isImeComposingEvent`);
+    if (mod !== 'public/js/liuyao.js') {
+      assert.match(code, /compositionend/, `${mod} 應監聽 compositionend 防範 Safari 選字誤送`);
+    }
+  }
+});
+

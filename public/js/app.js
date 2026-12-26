@@ -1014,17 +1014,31 @@ $(document).ready(function() {
         });
     });
 
-    // 回車鍵提交問題（含 IME 中文組字防誤送檢查）
-    $('#userQuestion').on('keydown', function(e) {
-        var oe = e.originalEvent || e;
-        if (oe.isComposing || e.isComposing || oe.keyCode === 229 || e.keyCode === 229) {
-            return;
-        }
-        if (e.key === 'Enter' || e.which === 13) {
-            e.preventDefault();
-            $('#askLLMQuestion').click();
-        }
+    // 回車鍵提交問題（含 IME 中文組字防誤送檢查，並防範 Safari compositionend 後接 Enter 競態）
+    var isUserQuestionComposing = false;
+    var lastUserQuestionCompEndAt = 0;
+    $('#userQuestion').on('compositionstart', function() {
+        isUserQuestionComposing = true;
     });
+    $('#userQuestion').on('compositionend', function() {
+        isUserQuestionComposing = false;
+        lastUserQuestionCompEndAt = Date.now();
+    });
+    $('#userQuestion').on('keydown', function(e) {
+            var oe = e.originalEvent || e;
+            var isPostCompEnter = (e.key === 'Enter' || e.which === 13) && (Date.now() - lastUserQuestionCompEndAt < 100);
+            var isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(oe);
+            if (isUserQuestionComposing || oe.isComposing || e.isComposing || oe.keyCode === 229 || e.keyCode === 229 || oe.key === 'Process' || isGlobalIme || isPostCompEnter) {
+                if (isPostCompEnter && !isUserQuestionComposing && !oe.isComposing && !e.isComposing && oe.keyCode !== 229 && e.keyCode !== 229) {
+                    e.preventDefault();
+                }
+                return;
+            }
+            if (e.key === 'Enter' || e.which === 13) {
+                e.preventDefault();
+                $('#askLLMQuestion').click();
+            }
+        });
 
     // 初始化頁面上的 Lucide Icons
     if (window.lucide && typeof window.lucide.createIcons === 'function') {

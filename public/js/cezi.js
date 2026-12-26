@@ -488,8 +488,24 @@
         resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    let isCeziFollowUpComposing = false;
+    let lastCeziFollowUpCompEndAt = 0;
+    followUpInput?.addEventListener('compositionstart', () => {
+        isCeziFollowUpComposing = true;
+    });
+    followUpInput?.addEventListener('compositionend', () => {
+        isCeziFollowUpComposing = false;
+        lastCeziFollowUpCompEndAt = Date.now();
+    });
     followUpInput?.addEventListener('keydown', (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        const isPostCompEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastCeziFollowUpCompEndAt < 100);
+        const isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e);
+        if (isCeziFollowUpComposing || e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process' || isGlobalIme || isPostCompEnter) {
+            if (isPostCompEnter && !isCeziFollowUpComposing && !e.isComposing && e.keyCode !== 229) {
+                e.preventDefault();
+            }
+            return;
+        }
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             if (askFollowupBtn && !askFollowupBtn.disabled) askFollowupBtn.click();

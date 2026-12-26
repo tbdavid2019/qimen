@@ -497,8 +497,25 @@
     answer.innerHTML = convHtml;
   }
 
-  byId('nameQuestion')?.addEventListener('keydown', (event) => {
-    if (event.isComposing || event.keyCode === 229) return;
+  let isNameQuestionComposing = false;
+  let lastNameQuestionCompEndAt = 0;
+  const nameQuestionEl = byId('nameQuestion');
+  nameQuestionEl?.addEventListener('compositionstart', () => {
+    isNameQuestionComposing = true;
+  });
+  nameQuestionEl?.addEventListener('compositionend', () => {
+    isNameQuestionComposing = false;
+    lastNameQuestionCompEndAt = Date.now();
+  });
+  nameQuestionEl?.addEventListener('keydown', (event) => {
+    const isPostCompEnter = (event.key === 'Enter' || event.keyCode === 13) && (Date.now() - lastNameQuestionCompEndAt < 100);
+    const isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(event);
+    if (isNameQuestionComposing || event.isComposing || event.keyCode === 229 || event.which === 229 || event.key === 'Process' || isGlobalIme || isPostCompEnter) {
+      if (isPostCompEnter && !isNameQuestionComposing && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+      }
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       byId('nameQuestionForm')?.requestSubmit?.();

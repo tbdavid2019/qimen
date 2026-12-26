@@ -457,7 +457,7 @@
                     undoLastToss();
                 }
             } else if (e.key === 'Enter') {
-                if (e.isComposing || e.keyCode === 229) return;
+                if (e.isComposing || e.keyCode === 229 || (typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e))) return;
                 if (currentMode === 'manual' && document.activeElement && document.activeElement.id === 'manualLinesInput') {
                     e.preventDefault();
                     document.getElementById('btnManualCast')?.click();
@@ -1256,8 +1256,24 @@
         const askInput = document.getElementById('followupQuestionInput');
 
         if (askBtn && askInput) {
+            let isAskComposing = false;
+            let lastAskCompEndAt = 0;
+            askInput.addEventListener('compositionstart', () => {
+                isAskComposing = true;
+            });
+            askInput.addEventListener('compositionend', () => {
+                isAskComposing = false;
+                lastAskCompEndAt = Date.now();
+            });
             askInput.addEventListener('keydown', (e) => {
-                if (e.isComposing || e.keyCode === 229) return;
+                const isPostCompEnter = (e.key === 'Enter' || e.keyCode === 13) && (Date.now() - lastAskCompEndAt < 100);
+                const isGlobalIme = typeof window.isImeComposingEvent === 'function' && window.isImeComposingEvent(e);
+                if (e.isComposing || e.keyCode === 229 || isAskComposing || e.which === 229 || e.key === 'Process' || isGlobalIme || isPostCompEnter) {
+                    if (isPostCompEnter && !isAskComposing && !e.isComposing && e.keyCode !== 229) {
+                        e.preventDefault();
+                    }
+                    return;
+                }
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     if (!askBtn.disabled) askBtn.click();
