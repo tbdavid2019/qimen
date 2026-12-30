@@ -2,6 +2,10 @@
 
 所有本專案的重要更新都將記錄在此文件中。
 
+## [2026-12-30]
+
+- **Dependabot 安全更新**：`axios` 更新至 `1.23.0`（修復 `GHSA-26pv-57r2-4g6r`）；`mcp/` 以 overrides 將傳遞相依 `hono` 更新至 `4.13.28`（修復 `GHSA-fchq-xxfc-3c5m`）。
+
 ## [2026-12-20]
 
 - **修復 `omp` / `codex` Round 3 最後 2 項發現並同步 `888qi-fortune@2.0.6`**：
